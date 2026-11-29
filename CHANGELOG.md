@@ -4,6 +4,12 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-11-29: Live figure demos (Compendium and Inventory)
+- New `scripts/demo/`: `DemoScript` / `DemoPlacement` / `DemoAction` resources (table size, placements, timed actions: flick with automatic power, tap, self tap, spray, reverse; 4-6 s loops), `DemoLibrary` (file lookup + a generic fallback: the figure flicks into 2 Grunts), `DemoStage` (runs the script with the real figures and physics and stands in for combat for the abilities) and `DemoView` (a SubViewport with its own physics world; fade and fresh stage at every loop; one demo at a time; muted via `AudioManager.demo_muted`; frees the stage when hidden; no demo during a real fight, a note instead).
+- Shown on the Compendium figure page (with Base / Path A tier 3 / Path B tier 3 preview buttons: `show_figure(data, Vector2i(path, tier))`) and in the Inventory figure details (with the upgrades the figure owns).
+- 23 figures have their own demo (`resources/demos/*.tres`, generated once and hand-editable); FALLBACK (flick into 2 Grunts): Duwall, Powerhouse, Crazy Man, Cha-ching, Glue Guy, Splitter, Piggy Bank, Bummer (their effects are passive or need the turn logic of a real fight). Demos are not verified visually here (headless, no renderer): the test checks that every loop runs without script errors, that figures move or fall, the restart and the hide / fight rules; timings may want a look in the editor.
+- Test: `tools/demo_test.gd` (also prints each demo's survivors).
+
 ## 2026-11-29: Wrap Gift turn rule, Fat Man 7/10 any touch, Transfigure, seven elites become regular encounters
 - Ghost / Wrap Gift (Phase 3): a gifted ally only uses its wrap on its own side's turn (`Main._knock_off_fallen_figures` checks `turret_side == figure.team`); on the other side's turn it falls like anyone. The ghost badge stays. Upgrade text updated.
 - Fat Man: 7 hits at base, 10 at Boss Upgrades (`fat_man_extra_hits` 3). The impact-speed threshold (`min_hit_speed`) and the blast-force threshold (`min_blast_force`) are gone: any contact by a player figure or any player-side explosion that reaches the stomach counts, still at most once per player flick and only on the player's turn.

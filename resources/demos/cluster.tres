@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="DemoScript" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/demo/demo_script.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/demo/demo_placement.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/demo/demo_action.gd" id="3"]
+[ext_resource type="Resource" path="res://resources/figures/grunt.tres" id="4"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+is_subject = true
+team = 0
+position = Vector2(280, 340)
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+figure = ExtResource("4")
+team = 1
+position = Vector2(220, 110)
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+figure = ExtResource("4")
+team = 1
+position = Vector2(340, 120)
+
+[sub_resource type="Resource" id="a0"]
+script = ExtResource("3")
+time = 0.6
+kind = 1
+actor = 0
+target_actor = 1
+power = 0.0
+arrive_speed = 380.0
+
+[sub_resource type="Resource" id="a1"]
+script = ExtResource("3")
+time = 1.7
+kind = 1
+actor = 0
+target_actor = 2
+power = 0.0
+arrive_speed = 380.0
+
+[sub_resource type="Resource" id="a2"]
+script = ExtResource("3")
+time = 3.0
+kind = 0
+actor = 0
+target_actor = 1
+power = 0.0
+arrive_speed = 300.0
+
+[resource]
+script = ExtResource("1")
+loop_seconds = 6.0
+caption = "Tap to toss a clustling"
+placements = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2")])
+actions = Array[ExtResource("3")]([SubResource("a0"), SubResource("a1"), SubResource("a2")])

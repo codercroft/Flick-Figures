@@ -76,6 +76,8 @@ var _next_ui := 0
 var _streams := {}
 var _last_ms := {}  # sound name -> when it last played
 var _last_strength := {}  # sound name -> how loud that was (0 to 1)
+## True while a figure demo plays (Compendium / Inventory): game sounds stay silent.
+var demo_muted := false
 var _pending_button := ""  # the button sound waiting for the end of the frame (an explicit sound cancels it)
 
 
@@ -263,7 +265,7 @@ func _play_ui(sound: String) -> void:
 
 func _play(players: Array[AudioStreamPlayer], sound: String, volume_db: float, pitch: float, is_sfx: bool) -> void:
 	var stream: AudioStream = _streams.get(sound)
-	if stream == null:
+	if stream == null or (demo_muted and is_sfx):
 		return
 	var index := _next_sfx if is_sfx else _next_ui
 	var player := players[index]

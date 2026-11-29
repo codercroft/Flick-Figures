@@ -25,6 +25,7 @@ var _pages: Array[Control] = []
 var _tab_buttons: Array[Button] = []
 var _note := Label.new()
 var _details := Label.new()
+var _demo := DemoView.new()  # a looping live demo of the selected figure (not during a fight)
 var _tree_view := UpgradeTreeView.new()  # the selected figure's two upgrade paths
 var _unequip_button := Button.new()
 var _strip := DeckStrip.new()
@@ -101,6 +102,9 @@ func _ready() -> void:
 	details_row.add_theme_constant_override("separation", 8)
 	details_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	details_scroll.add_child(details_row)
+	_demo.view_height = 260.0
+	_demo.hide()
+	details_row.add_child(_demo)
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_details.add_theme_font_size_override("font_size", 28)
@@ -131,6 +135,7 @@ func open(tab := 0, selected = null) -> void:
 	_select_tab(clampi(tab, 0, TAB_NAMES.size() - 1))
 	_details.text = "Tap a figure to see all about it."
 	_tree_view.hide()
+	_demo.hide()
 	_strip.selected = -1
 	_unequip_button.hide()
 	if selected is RelicData:
@@ -256,6 +261,12 @@ func _fill_relics() -> void:
 
 # --- Actions ---------------------------------------------------------------------------
 
+## The demo of the selected figure, with the upgrades it owns.
+func _show_demo(slot: int) -> void:
+	_demo.show()
+	_demo.show_figure(RunManager.deck[slot], RunManager.deck_upgrade[slot])
+
+
 func _show_tree(slot: int) -> void:
 	_tree_view.show()
 	_tree_view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot])
@@ -263,6 +274,7 @@ func _show_tree(slot: int) -> void:
 
 func _on_slot_pressed(slot: int) -> void:
 	_details.text = _figure_text(slot)
+	_show_demo(slot)
 	_show_tree(slot)
 	_update_unequip_button()
 

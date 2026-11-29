@@ -28,6 +28,10 @@ func show_figure(data: FigureData) -> void:
 	var inspector := FigureInspector.new()  # (the slot for a future 3D viewer)
 	add_child(inspector)
 	inspector.show_figure(data)
+	var demo := DemoView.new()  # a looping live demo, with buttons to preview an upgrade path
+	demo.show_preview_buttons = true
+	add_child(demo)
+	demo.show_figure(data)
 
 	add_child(_label("Ability", 38, Color(0.9, 0.92, 0.98)))
 	add_child(_label(data.description if data.description != "" else "No special ability.", 32, Color(0.78, 0.81, 0.9)))

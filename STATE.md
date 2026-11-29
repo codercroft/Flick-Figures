@@ -607,7 +607,7 @@ The opponent in the versus games flicks with aim and power error (accuracy 0.6 /
 - **Reward screen**: steps one at a time (figures draft -> which figure to replace on a deck strip, relics, power, equipment, finish, upgrade), each skippable; lucky drops get a flourish.
 - **Shop**, **Trader/minigame event screens** as above; "which figure?" picker uses the deck strip (tap a slot then confirm).
 - **Run History**: overall stats, per-Ascension wins, figure stats (most picked / win rate), runs newest first (tap to expand deck, relics, picks).
-- **Compendium**: Grunt + every draftable figure by rarity, then a Bosses section (all nine; a boss unlocks when fought, older saves count a boss whose first body was met; tap for its page: picture, description, bodies' text); unseen entries are silhouettes; figure page with a "3D model viewer (coming soon)" placeholder.
+- **Compendium**: Grunt + every draftable figure by rarity, then a Bosses section (all nine; a boss unlocks when fought, older saves count a boss whose first body was met; tap for its page: picture, description, bodies' text); unseen entries are silhouettes; figure page with a "3D model viewer (coming soon)" placeholder. FIGURE DEMOS: the figure page and the Inventory figure details show a looping live demo (see section "Figure demos" below).
 - Run saving: autosave on map open; Quit-in-node restarts that node identically (seeded). Combat state and rewards are not saved.
 
 ---
@@ -650,6 +650,9 @@ The opponent in the versus games flicks with aim and power error (accuracy 0.6 /
 ### Not implemented (asked for earlier, not present)
 - Nothing outstanding that a prompt asked for is known to be missing. Open design questions: whether Open Corners should be the Pinball Wizard arena; whether Ascension 5 act 1 elites should get gear; whether trimmed 5-figure encounters should be redesigned for 4.
 
+
+## Figure demos (Compendium page and Inventory details)
+A `DemoView` (`scripts/demo/demo_view.gd`) shows a short looping LIVE demo of a figure: a small SubViewport with its own physics world runs the real figures, abilities and physics (`DemoStage`), driven by a data-driven `DemoScript` (`resources/demos/<figure file name>.tres`: table size, `DemoPlacement`s = who stands where and on which side, `DemoAction`s = timed FLICK / TAP / TAP_SELF / SPRAY_START / SPRAY_END / REVERSE, `loop_seconds` 4-6, a caption). A FLICK with power 0 is automatic: it arrives at its target with `arrive_speed`. Every loop ends with a quick fade and a fresh stage (all state resets). Rules: one demo at a time, muted (`AudioManager.demo_muted`), the stage is freed when the view is hidden or the Inventory closes, and nothing plays during a real fight (the Inventory shows a note) because figures are found through tree-wide groups and the stage registers itself as `RunManager.combat`. The Compendium page has Base / Path A tier 3 / Path B tier 3 buttons (`show_preview_buttons`, `show_figure(data, Vector2i(path, tier))`); the Inventory plays the selected figure with the upgrades it owns. Own demos (23 files): Aggro-bom, Absorber, Alchemist, Blastoid, Bloodluster, Bombo, Bumper, Cluster, Eater, Energizer, Engineer, Ghost, Juicer, Land Miner, Magnet, Pinhead, Pusher, Rally, Shieldon Ooper, Sneaky Bomber, Speedo, Spitter, Wikka Wat. GENERIC FALLBACK (the figure flicks into 2 Grunts, `DemoLibrary.fallback()`): Duwall, Powerhouse, Crazy Man, Cha-ching, Glue Guy, Splitter, Piggy Bank, Bummer. To add or change a demo: edit / add the .tres. Test: `tools/demo_test.gd` (every figure's loop runs without errors, restarts, stops when hidden; page, Inventory and fight cases).
 
 ## Sandbox mode
 
