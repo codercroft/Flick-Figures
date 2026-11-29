@@ -1666,6 +1666,24 @@ func _on_split_requested(parent: Figure, pieces: Array, grants_flicks: bool) -> 
 	parent.knock_off(knock_off_fade_time, true)
 
 
+## Transfigure: `figure` is replaced by a fresh, plain `data` figure at the same spot, with the same speed and side.
+func transfigure(figure: Figure, data: FigureData) -> Figure:
+	var velocity := figure.linear_velocity
+	var spawned := _spawn_figure(figure.team, data, figure.position, null, null, RunManager.NO_UPGRADE, figure.scale_factors)
+	spawned.linear_velocity = velocity
+	spawned.on_deck = figure.on_deck
+	if figure.team == Figure.Team.ENEMY:
+		_enemies.append(spawned)
+	else:
+		spawned.flickable = figure.flickable
+		spawned.deck_position = figure.deck_position
+		spawned.deck_slot = figure.deck_slot
+		_players.append(spawned)
+	spawned.show_popup("Transfigured!", Color(0.8, 0.65, 1.0))
+	retire_figure(figure)
+	return spawned
+
+
 func _all_figures() -> Array[Figure]:
 	var all: Array[Figure] = []
 	all.append_array(_players)
@@ -1682,7 +1700,7 @@ func _knock_off_fallen_figures() -> void:
 			if figure.bubble_rounds > 0:
 				_stop_at_edge(figure, table)  # Bubble Shield
 				continue
-			if figure.has_meta("ghost_wrap"):  # an ally a Ghost passed through (Wrap Gift): one wrap
+			if figure.has_meta("ghost_wrap") and turret_side == figure.team:  # an ally a Ghost passed through (Wrap Gift): one wrap, on its own side's turn only
 				figure.remove_meta("ghost_wrap")
 				var wrapped := figure.global_position
 				wrapped.x = table.position.x + fposmod(wrapped.x - table.position.x, table.size.x)
@@ -2009,6 +2027,10 @@ func _try_power_target(pos: Vector2) -> void:
 		PowerEffect.Target.ENEMY:
 			var enemy := _figure_at(pos, Figure.Team.ENEMY)
 			if enemy != null:
+				var problem := effect.target_problem(self, enemy, null)
+				if problem != "":
+					notice(problem)  # an invalid target: the power is not used up
+					return
 				_activate_power(_power_slot, [enemy])
 		PowerEffect.Target.OWN_FIGURE:
 			var own := _figure_at(pos, Figure.Team.PLAYER)

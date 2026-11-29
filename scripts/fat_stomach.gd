@@ -1,15 +1,11 @@
 class_name FatStomach
 extends StaticBody2D
 ## Fat Man's stomach: a huge fixed circle at the top of the table (a static body, it can never be knocked off). A hit counts
-## when a PLAYER figure strikes it on the player's turn at a closing speed above `min_hit_speed`, or a player-side explosion
-## reaches it with enough force; at most ONE counted hit per player flick. Reaching `hits_needed` wins the fight.
+## when a PLAYER figure touches it on the player's turn (however lightly) or a player-side explosion reaches it; at most ONE counted
+## hit per player flick (so a figure resting against him cannot count again and again). Reaching `hits_needed` wins the fight.
 
 signal hit_counted(remaining: int)
 
-## A figure's closing speed (px/s) along the stomach's surface that counts as a hit.
-@export var min_hit_speed := 700.0
-## An explosion counts when its push at the stomach's surface is at least this.
-@export var min_blast_force := 500.0
 @export var bounce := 0.6
 @export var skin_color := Color(0.96, 0.76, 0.62)
 @export var outline_color := Color(0.62, 0.38, 0.3)
@@ -56,12 +52,10 @@ func _player_turn() -> bool:
 
 
 ## A player figure hit the stomach with `velocity` (just before the impact).
-func hit_by(figure: Figure, velocity: Vector2) -> void:
+func hit_by(figure: Figure, _velocity: Vector2) -> void:
 	if figure.team != Figure.Team.PLAYER or not _player_turn():
 		return
-	var normal := (figure.global_position - global_position).normalized()
-	if absf(velocity.dot(normal)) >= min_hit_speed:
-		_register()
+	_register()
 
 
 ## An explosion at `center`; only the player's side counts.
@@ -71,8 +65,7 @@ func take_explosion(center: Vector2, blast_radius: float, force: float, source_t
 	var gap := maxf(center.distance_to(global_position) - radius, 0.0)
 	if gap >= blast_radius:
 		return
-	if force * (1.0 - gap / blast_radius) >= min_blast_force:
-		_register()
+	_register()
 
 
 func _register() -> void:

@@ -9,6 +9,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Ultimate Shieldon"
+unique_enemy = true
 description = "Raises a 240 degree shield toward the nearest figure after each turn. The back is open."
 rarity = 2
 label = "US"

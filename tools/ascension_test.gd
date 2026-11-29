@@ -115,16 +115,17 @@ func _all() -> void:
 	_check(upgraded == 0, "no enemy upgrades at levels 1-4 over 80 act 3 elite lineups (%d)" % upgraded)
 	run.start_new_run(5)
 	run.act = 2
-	for i in 40:
+	run.first_combat_played = true
+	for i in 80:
 		var node := MapNode.new()
-		node.type = MapNode.Type.ELITE
+		node.type = MapNode.Type.COMBAT
 		node.column = 4
 		run.node = node
 		run._build_lineup()
 		for g in run.enemy_gear:
 			if g.upgrade.x >= 0:
 				upgraded += 1
-	_check(upgraded > 0, "level 5 elites do carry upgrades (%d)" % upgraded)
+	_check(upgraded > 0, "level 5 enemies do carry upgrades (%d)" % upgraded)
 
 	print("Skull-o-tron: any pin contact breaks an arm at once")
 	var skull = load("res://resources/figures/boss_skull_o_tron.tres")

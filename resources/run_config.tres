@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RunConfig" load_steps=132 format=3]
+[gd_resource type="Resource" script_class="RunConfig" load_steps=134 format=3]
 
 [ext_resource type="Script" path="res://scripts/run_config.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/figure_registry.tres" id="2"]
@@ -31,6 +31,7 @@
 [ext_resource type="Resource" path="res://resources/powers/earthquake.tres" id="47"]
 [ext_resource type="Resource" path="res://resources/powers/brick.tres" id="48"]
 [ext_resource type="Resource" path="res://resources/powers/extra_turn.tres" id="49"]
+[ext_resource type="Resource" path="res://resources/powers/transfigure.tres" id="pw_transfigure"]
 [ext_resource type="Resource" path="res://resources/powers/magnet_throw.tres" id="50"]
 [ext_resource type="Resource" path="res://resources/powers/glue_puddle.tres" id="51"]
 [ext_resource type="Resource" path="res://resources/powers/shrink_ray.tres" id="52"]
@@ -76,7 +77,7 @@
 [ext_resource type="Resource" path="res://resources/relics/safety_net.tres" id="relic_sn"]
 [ext_resource type="Resource" path="res://resources/relics/out_the_gate.tres" id="relic_og"]
 [ext_resource type="Script" path="res://scripts/encounter_data.gd" id="149"]
-[ext_resource type="Resource" path="res://resources/encounters/banshee.tres" id="150"]
+[ext_resource type="Resource" path="res://resources/encounters/regular/banshee.tres" id="150"]
 [ext_resource type="Resource" path="res://resources/encounters/swarm.tres" id="151"]
 [ext_resource type="Resource" path="res://resources/encounters/bumper_duo.tres" id="152"]
 [ext_resource type="Resource" path="res://resources/encounters/fireworks.tres" id="153"]
@@ -112,12 +113,12 @@
 [ext_resource type="Resource" path="res://resources/encounters/big_brother.tres" id="el_big_brother"]
 [ext_resource type="Resource" path="res://resources/encounters/shield_wall.tres" id="el_shield_wall"]
 [ext_resource type="Resource" path="res://resources/encounters/pinball_wizard.tres" id="el_pinball_wizard"]
-[ext_resource type="Resource" path="res://resources/encounters/powder_keg.tres" id="el_powder_keg"]
-[ext_resource type="Resource" path="res://resources/encounters/glue_gang.tres" id="el_glue_gang"]
-[ext_resource type="Resource" path="res://resources/encounters/juice_bar.tres" id="el_juice_bar"]
-[ext_resource type="Resource" path="res://resources/encounters/the_collector.tres" id="el_the_collector"]
-[ext_resource type="Resource" path="res://resources/encounters/siege.tres" id="el_siege"]
-[ext_resource type="Resource" path="res://resources/encounters/bloodbath.tres" id="el_bloodbath"]
+[ext_resource type="Resource" path="res://resources/encounters/regular/powder_keg.tres" id="el_powder_keg"]
+[ext_resource type="Resource" path="res://resources/encounters/regular/glue_gang.tres" id="el_glue_gang"]
+[ext_resource type="Resource" path="res://resources/encounters/regular/juice_bar.tres" id="el_juice_bar"]
+[ext_resource type="Resource" path="res://resources/encounters/regular/the_collector.tres" id="el_the_collector"]
+[ext_resource type="Resource" path="res://resources/encounters/regular/siege.tres" id="el_siege"]
+[ext_resource type="Resource" path="res://resources/encounters/regular/bloodbath.tres" id="el_bloodbath"]
 [ext_resource type="Script" path="res://scripts/elite_config.gd" id="elite_script"]
 [ext_resource type="Resource" path="res://resources/elite_config.tres" id="elite_cfg"]
 
@@ -179,7 +180,7 @@ shop = ExtResource("30")
 power_slots = 3
 start_with_powers = false
 starting_power_count = 2
-power_pool = Array[ExtResource("40")]([ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("46"), ExtResource("47"), ExtResource("48"), ExtResource("49"), ExtResource("50"), ExtResource("51"), ExtResource("52")])
+power_pool = Array[ExtResource("40")]([ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("46"), ExtResource("47"), ExtResource("48"), ExtResource("49"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("pw_transfigure")])
 start_with_equipment = false
 starting_equipment_count = 2
 equipment_pool = Array[ExtResource("60")]([ExtResource("61"), ExtResource("62"), ExtResource("63"), ExtResource("64"), ExtResource("65"), ExtResource("66"), ExtResource("67"), ExtResource("68"), ExtResource("69"), ExtResource("70"), ExtResource("71"), ExtResource("72"), ExtResource("skull")])
@@ -192,11 +193,11 @@ relic_pool = Array[ExtResource("120")]([ExtResource("121"), ExtResource("122"), 
 acts = 3
 difficulty = ExtResource("140")
 map = ExtResource("141")
-regular_encounters = Array[ExtResource("149")]([ExtResource("enc_bodyguards"), ExtResource("enc_bent_lane"), ExtResource("enc_glass_cannons"), ExtResource("enc_pushover"), ExtResource("enc_tinderbox"), ExtResource("enc_ghost_patrol"), ExtResource("enc_the_setup"), ExtResource("enc_sticky_situation"), ExtResource("enc_fortress"), ExtResource("enc_speed_trap"), ExtResource("enc_demolition_crew"), ExtResource("154"), ExtResource("153"), ExtResource("el_pinball_wizard")])
+regular_encounters = Array[ExtResource("149")]([ExtResource("enc_bodyguards"), ExtResource("enc_bent_lane"), ExtResource("enc_glass_cannons"), ExtResource("enc_pushover"), ExtResource("enc_tinderbox"), ExtResource("enc_ghost_patrol"), ExtResource("enc_the_setup"), ExtResource("enc_sticky_situation"), ExtResource("enc_fortress"), ExtResource("enc_speed_trap"), ExtResource("enc_demolition_crew"), ExtResource("154"), ExtResource("153"), ExtResource("el_pinball_wizard"), ExtResource("150"), ExtResource("el_powder_keg"), ExtResource("el_glue_gang"), ExtResource("el_juice_bar"), ExtResource("el_the_collector"), ExtResource("el_siege"), ExtResource("el_bloodbath")])
 event_pool = Array[ExtResource("evt_script")]([ExtResource("evt_trader"), ExtResource("evt_gamer"), ExtResource("evt_finisher"), ExtResource("evt_gear_man"), ExtResource("evt_punching_bag"), ExtResource("evt_cup_toss"), ExtResource("evt_vending_machine"), ExtResource("evt_recycler"), ExtResource("evt_duelist"), ExtResource("evt_king_of_the_hill")])
 gamer_games = Array[ExtResource("evt_script")]([ExtResource("evt_bocce"), ExtResource("evt_curling"), ExtResource("evt_bowling"), ExtResource("evt_golf")])
 minigames = ExtResource("evt_minigames")
-elite_encounters = Array[ExtResource("149")]([ExtResource("152"), ExtResource("el_big_brother"), ExtResource("el_shield_wall"), ExtResource("151"), ExtResource("150"), ExtResource("el_powder_keg"), ExtResource("el_glue_gang"), ExtResource("el_juice_bar"), ExtResource("enc_mirror_match"), ExtResource("el_the_collector"), ExtResource("el_siege"), ExtResource("el_bloodbath"), ExtResource("el_ultimate_shieldon")])
+elite_encounters = Array[ExtResource("149")]([ExtResource("152"), ExtResource("el_big_brother"), ExtResource("el_shield_wall"), ExtResource("151"), ExtResource("enc_mirror_match"), ExtResource("el_ultimate_shieldon")])
 elite_config = ExtResource("elite_cfg")
 rewards = ExtResource("142")
 enemy_gear = ExtResource("143")

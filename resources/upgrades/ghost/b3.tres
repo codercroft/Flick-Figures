@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Wrap Gift"
-description = "Allies it passes through can wrap around once on either turn."
+description = "Allies it passes through can wrap around once, on their own side's turn."
 ability_overrides = {"gift_wraps": true}

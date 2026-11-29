@@ -88,7 +88,7 @@ func _all() -> void:
 	_check(is_equal_approx(jim.radius, 75.0) and is_equal_approx(jim.mass, 1.8) and is_equal_approx(jim.flick_power_multiplier, 1.3), "Jim: radius 75, mass 1.8, power x1.3")
 	_check(jim.ability.stacks == 5, "Jim starts with 5 stacks")
 	_check(jim_boss.enemy_flicks_per_turn == 1 and not jim_boss.back_wall, "Jim: 1 flick per turn, no back wall")
-	_check(fat_boss.fat_man and fat_boss.enemies.is_empty() and fat_boss.fat_man_hits == 5, "Fat Man: no bodies, 5 hits")
+	_check(fat_boss.fat_man and fat_boss.enemies.is_empty() and fat_boss.fat_man_hits == 7, "Fat Man: no bodies, 7 hits")
 	_check(duo_boss.flick_per_unit and duo_boss.enemies.size() == 2, "Bomb Duo: two bodies, a flick for each")
 
 	print("Lineups and Boss Upgrades")
@@ -120,10 +120,10 @@ func _all() -> void:
 	run.ascension = 0
 	run.boss = fat_boss
 	run._build_lineup()
-	_check(run.enemies.is_empty() and run.fat_man_hits_needed == 5, "Fat Man lineup: no bodies, 5 hits")
+	_check(run.enemies.is_empty() and run.fat_man_hits_needed == 7, "Fat Man lineup: no bodies, 7 hits")
 	run.ascension = 9
 	run._build_lineup()
-	_check(run.fat_man_hits_needed == 6, "Fat Man at Boss Upgrades: 6 hits")
+	_check(run.fat_man_hits_needed == 10, "Fat Man at Boss Upgrades: 10 hits")
 	run.ascension = 0
 
 	await _slippery(grunt, jim, jim_boss)
@@ -260,20 +260,17 @@ func _fat_man(grunt, fat_boss) -> void:
 	print("Fat Man")
 	await _start([_entry(grunt, 0, Vector2(540, 1500)), _entry(grunt, 0, Vector2(300, 1500)), _entry(grunt, 0, Vector2(780, 1500))], fat_boss, false)
 	var fat = _main._fat_man
-	_check(fat != null and fat.stomach.remaining() == 5 and fat.hands.size() == 2, "stomach (5 hits) and two hands are built")
+	_check(fat != null and fat.stomach.remaining() == 7 and fat.hands.size() == 2, "stomach (7 hits) and two hands are built")
 	_check(_main._enemies.is_empty(), "no enemy figures")
 	var stomach = fat.stomach
 	var p0 = _main._players[0]
 	var stomach_pos: Vector2 = stomach.global_position
-	# a soft touch does not count
-	stomach.hit_by(p0, Vector2(0, -300))
-	_check(stomach.hits == 0, "a gentle touch does not count")
-	# a real shot up the middle
+	# any touch counts, however light, but only once per flick
 	_flick(p0, Vector2(0, 700))
 	await _until(func(): return stomach.hits >= 1, 20.0)
-	_check(stomach.hits == 1, "a hard hit counts")
+	_check(stomach.hits == 1, "a hit counts")
 	var shot_flick = _main.player_flicks
-	stomach.hit_by(p0, Vector2(0, -2000))
+	stomach.hit_by(p0, Vector2(0, -20))
 	_check(stomach.hits == 1, "only one counted hit per flick")
 	# wait for Fat Man's grab
 	await _until(func(): return not fat.held_figures().is_empty(), 40.0)

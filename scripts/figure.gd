@@ -243,7 +243,6 @@ func _rebuild_ability() -> void:
 var grip := 1.0
 
 
-## Sets the Grippy Table damping factor, keeping everything else that scales linear_damp.
 ## A small padlock centred at `at`, `size` px wide.
 func _draw_lock(at: Vector2, size: float) -> void:
 	draw_arc(at + Vector2(0.0, -size * 0.2), size * 0.32, PI, TAU, 12, Color(0.85, 0.85, 0.9), maxf(size * 0.14, 2.0), true)
@@ -260,6 +259,7 @@ func _draw_bandage(at: Vector2, size: float) -> void:
 	draw_set_transform(Vector2.ZERO, -rotation, Vector2.ONE)
 
 
+## Sets the Grippy Table damping factor, keeping everything else that scales linear_damp.
 func set_grip(multiplier: float) -> void:
 	if is_equal_approx(multiplier, grip):
 		return

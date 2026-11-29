@@ -301,7 +301,7 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Ghost | Haunt | 3 | Full Haunt | Also wraps once on an opponent's turn (once per combat). |
 | Ghost | Phase | 1 | Ghost Walk | Passes through allies. |
 | Ghost | Phase | 2 | Teleport | Tap a free spot to teleport there (refused off the table or on top of another figure; the message and the once-per-turn use only count after a successful move); it can still flick that turn. |
-| Ghost | Phase | 3 | Wrap Gift | Allies it passes through can wrap around once on either turn (a small ghost badge shows above a figure holding a wrap until it is used). |
+| Ghost | Phase | 3 | Wrap Gift | Allies it passes through can wrap around once, on their own side's turn only (a small ghost badge shows above a figure holding a wrap until it is used). |
 | Piggy Bank | Hoard | 1 | Strong Savings | Scales its flick power along with its mass. |
 | Piggy Bank | Hoard | 2 | Bigger Vault | Soft cap 5x (from 4x). |
 | Piggy Bank | Hoard | 3 | Interest | Gains +1% knockback for every $ you have. |
@@ -415,6 +415,7 @@ The enemy-side versions (Ascension 8+/act 3 elites) exist for Blast Cap, Home Fi
 | Extra Turn | Flick once more after the next flick settles, before the enemy acts. |
 | Magnet Throw | Tap the board: magnet field radius 225 (inner 90, pull 1400) for 1 round. |
 | Glue Puddle | Tap the board: puddle radius 130 stops figures that slide INTO it, rest of the combat. |
+| Transfigure | Tap an enemy: it becomes a random plain Common figure (no upgrades, finish or equipment; never an economy figure), keeping its place, speed and side. Boss bodies, boss pieces and unique enemies (Ultimate Shieldon, `FigureData.unique_enemy`) show a refusal message and the power is kept (`Main.transfigure`, `TransfigureEffect`). In the shop and sandbox pools like every power. |
 | Shrink Ray | Tap an enemy: 25% smaller (radius and mass x0.75, `size_factor` / `mass_factor` @export) for the combat. |
 Powers can be discarded in the Inventory at any time (including mid-combat).
 
@@ -497,24 +498,25 @@ Regular combats pick an unplayed encounter available in the act (all used = rese
 | 3 | Speed Trap | Juicer, 2 Speedo, Pinhead | Speedway |
 | 1 | Pinball Wizard | Crazy Man + 2 Speedo inside his aura (topped up with a Grunt), no elite boosts or gear | Corner Posts | 1 |
 | 3 | Demolition Crew | Crazy Man, 2 Pusher, Bombo, Sneaky Bomber (5, trimmed to 4 below Ascension 3) | Pinball |
+Moved from the elites on 2026-11-29 (regular combats now: no elite boosts, gear or elite rewards; Collector's size x1.3 / mass x1.3 removed):
+| 2 | Banshee | 5 Ghost | Open Field | 1 |
+| 2 | Powder Keg | Land Miner, Aggro-bom, 2 Bombo (clustered) (+ Grunts when the count is higher) | random | 1 |
+| 2 | Glue Gang | Glue Guy with Sticky Grip (3 at once) + 2 Splitter | random | 1 |
+| 2 | Juice Bar | Juicer, 2 Speedo, Bummer | random | 1 |
+| 3 | The Collector | Eater (feeds on its own Grunts) + 4 Grunt (trimmed to the combat count) | random | 1 |
+| 3 | Siege | Engineer (turret placed before your first flick), 2 Shieldon Ooper, Duwall | Fortress Walls | 1 |
+| 3 | Bloodbath | 2 Bloodluster + Alchemist (+ Grunts when the count is higher) | random | 1 |
 Every encounter has fixed start positions inside its arena (checked headless: nothing overlaps a wall).
 
-### Elites (12; picked at random among those available in the act)
+### Elites (6; picked at random among those available in the act: act 1 has 4, act 2 only Ultimate Shieldon, act 3 only Mirror Match until new elites are added)
 | Act | Elite | Lineup | Arena | Flicks/turn |
 |---|---|---|---|---|
 | 1 | Bumper Duo | 2 Bumper (mass x1.5, bounce +0.1, bump ratio x1.4) | random | 1 |
 | 1 | Big Brother | Duwall (radius x1.5, mass x1.5, shell 8000) + 2 Grunt | random | 1 |
 | 1 | Shield Wall | 3 Shieldon Ooper + Grunt | random | 1 |
 | 1 | Swarm | 8 Swarmling | random | 3 |
-| 2 | Banshee | 5 Ghost | Open Field | 1 |
-| 2 | Powder Keg | Land Miner, Aggro-bom, 2 Bombo (clustered) (+ Grunts when the count is higher) | random | 1 |
-| 2 | Glue Gang | Glue Guy with Sticky Grip (3 at once) + 2 Splitter | random | 1 |
-| 2 | Juice Bar | Juicer, 2 Speedo, Bummer | random | 1 |
 | 2 | Ultimate Shieldon | just the Ultimate Shieldon (enemy-only, radius 110, mass 5, average flick power; it starts the combat with the shield already up (all segments, facing the nearest player figure); at the end of each of its turns, once settled, it raises a 240 degree steel-blue shield made of 3 segments (80 degrees each, `segment_count`), centered on the nearest player figure; the back 120 degrees stay open (dashed orange ring); each segment is its own collision polygon with its own health (`segment_health` 6000 = 2 full-power Grunt hits, damaged by hits like Duwall's shell and by explosions on the side facing the blast, cracks at 1/3 and 2/3) and BREAKS for the rest of the combat ("Shield broken!"); hits from an intact segment take 10% of the normal knockback and bounce the attacker off, open-side hits, broken-segment hits (and any hit while no shield is up) take x2 knockback (`open_knockback_multiplier`); it drops when the Ultimate Shieldon is flicked and the intact segments go up again after its turn, turned so an intact segment faces the nearest player figure (then as many others as possible); AI: after a move it prefers no player figures on a side no intact segment covers (broken segments count) and the open side pointing along a long way to a table edge) | Open Field | 1 |
 | 3 | Mirror Match | one enemy per combat slot cycling through YOUR deck's figure types (economy ones become Grunts), each with copies of your equipment/finish/upgrade for that slot; mass/power/accuracy x1.1 | random | 1 |
-| 3 | The Collector | Eater (size and mass x1.3, feeds on its own Grunts) + 4 Grunt | random | 1 |
-| 3 | Siege | Engineer (turret placed before your first flick), 2 Shieldon Ooper, Duwall | Fortress Walls | 1 |
-| 3 | Bloodbath | 2 Bloodluster + Alchemist (+ Grunts when the count is higher) | random | 1 |
 Elite fights pay +$2 and the elite rewards (section 2). Banner at the start of a fight shows the encounter name (gold), the arena with its difficulty ("Pinball (Hard)") and any enemy relic.
 
 ---
@@ -530,7 +532,7 @@ Elite fights pay +$2 and the elite rewards (section 2). Banner at the start of a
 | 3 | Mad Creator | Creator (r60, m3, bounce 0.9) in a 480 px box of 4 breakable walls (8000 health each) | 2 (first flick is always the Creator's) | no | While in the box it flicks itself 150-520 px; where it stops, the floor space under it (Grunt, Speedo, Bumper, Powerhouse) summons that figure in front of the box (max 5 summons). Player hits and explosions break walls. |
 | 1 | Slippery Jim | 1 body: r75, m1.8, flick x1.3, accuracy 0.9 (a strong Grunt) | 1 | no | Starts with 5 Slippery stacks (7 at Boss Upgrades; pips). While he has stacks he is also immune to every magnet-type effect (Magnet pull and Repel Pulse, Magnet Charm, Magnet Throw, all implosions, Land Miner homing) and to glue (Glue Guy, glue chains, Glue Puddle); both work normally once the stacks are gone. While he has stacks every hit and explosion on him is nullified (no knockback; the hitter bounces off like off a wall, rebound 0.6). Every separate hit (>= 120 px/s) or explosion on the PLAYER's turn uses a stack up; one figure grinding against him counts once until it separates; hits on his own side's turn are nullified for free. Stacks never come back; at 0 he is a normal figure. A "Slip!" popup and a ring flash show each stack lost. Aggressive normal AI. BLASTOID ROCKETS PIERCE the coat (direct hit, blast, Twin, set-off, Ring and Nuke rockets): each rocket strips one stack on the player's turn and pushes him with full force ("Pierced!" popup + orange starburst; `FigureAbility.on_pierced`, `Figure.take_explosion(..., rocket_id)`). |
 | 2 | Bomb Duo | An Aggro-bom (r85, m2.5) and a Land Miner (r70, m2.5), flick power x2.2 each; they are the stock figures resized by `BossData.body_*` (Aggro-bom Fuse tier 1 = Hair Trigger, Land Miner Multi-Mine tier 1 = More Mines) | 1 per body alive (2 while both live) | no | Their explosions push each other (enemy explosions push everyone); mines only trigger on player figures. While the Aggro-bom lives the miner (`support_partner`) never attacks: it flicks to lay mines across the player's lanes and around the bomb; alone it plays normally. Win when both are off. Back wall: ON (full-width wall along the top edge, like Slime, Trangle and Skull-o-tron). |
-| 3 | Fat Man | No figures: a fixed stomach (static body, radius 290) at the top and two solid hands resting beside it (they block shots) | 1 action per turn (grab / throw alternate) | no | Hit the stomach 5 times (a player figure at >= 700 px/s along the surface, or a player-side explosion with >= 500 push; at most one counted hit per player flick; only on the player's turn). GRAB turn: a hand takes the most valuable / most exposed player figure (rarity, closeness to the edge) within 1500 px and carries it home; the held figure cannot be flicked, hit or pushed but still counts as alive. THROW turn: the hand throws it at 2200 px/s along the line that knocks off the most figures (the thrown one counts; a lone figure goes toward the nearest edge); it stays the player's. A player figure hitting the holding hand at >= 800 px/s makes it drop the figure there. If every living figure is held the player's turn passes by itself. |
+| 3 | Fat Man | No figures: a fixed stomach (static body, radius 290) at the top and two solid hands resting beside it (they block shots) | 1 action per turn (grab / throw alternate) | no | Hit the stomach 7 times (10 at Boss Upgrades): ANY touch by a player figure or any player-side explosion that reaches it counts, however light; at most one counted hit per player flick; only on the player's turn. GRAB turn: a hand takes the most valuable / most exposed player figure (rarity, closeness to the edge) within 1500 px and carries it home; the held figure cannot be flicked, hit or pushed but still counts as alive. THROW turn: the hand throws it at 2200 px/s along the line that knocks off the most figures (the thrown one counts; a lone figure goes toward the nearest edge); it stays the player's. A player figure hitting the holding hand at >= 800 px/s makes it drop the figure there. If every living figure is held the player's turn passes by itself. |
 Each act picks one of its three bosses at random at run start (no repeats). Boss accuracy is 0.7-0.98 (data), scaled by act only from Ascension 3. "Boss body" tag (Wall pieces, Trangle, Skull-o-tron core, Slime large, Mad Creator): when a Bummer takes one over, its shot must never go off the table.
 
 ---
