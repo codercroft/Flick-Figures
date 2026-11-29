@@ -999,6 +999,7 @@ func _build_lineup() -> void:
 	elite_encounter = false
 	encounter_name = ""
 	encounter_arena = null
+	random_spot_indices.clear()
 	easy_start = false
 	enemy_flick_per_unit = false
 	harder_fight = false
@@ -1097,6 +1098,7 @@ func _build_lineup() -> void:
 		_pick_enemy_relics()
 	_apply_minigame_penalty()
 	_pick_arena()
+	_place_random_spots()
 
 
 ## Enemies in a regular combat: 4 in every act in the base game. Ascension 3 (Rising Threat) brings back the
@@ -1331,6 +1333,25 @@ func _pick_regular_encounter() -> EncounterData:
 	return chosen
 
 
+## Enemies whose encounter entry says `random_spot` (indices into `enemies`): they get a random free spot on the enemy side.
+var random_spot_indices: Array[int] = []
+
+
+func _place_random_spots() -> void:
+	for index in random_spot_indices:
+		if index >= enemies.size():
+			continue
+		var radius: float = enemies[index].radius
+		var spot := Vector2(450.0, 220.0)
+		for attempt in 60:
+			var candidate := Vector2(randf_range(radius + 70.0, 900.0 - radius - 70.0), randf_range(radius + 70.0, 420.0))
+			if arena == null or not arena.blocks_circle(candidate, radius + 25.0):
+				spot = candidate
+				break
+		enemy_positions[index] = spot
+	random_spot_indices.clear()
+
+
 func _build_encounter(encounter: EncounterData) -> void:
 	encounter_name = encounter.display_name
 	encounter_arena = encounter.arena
@@ -1343,6 +1364,8 @@ func _build_encounter(encounter: EncounterData) -> void:
 			enemy_forced_finish.append(entry.finish)
 			enemy_forced_upgrade.append(Vector2i(entry.upgrade_path, entry.upgrade_tier))
 			enemy_positions.append(entry.positions[i] if i < entry.positions.size() else Vector2.INF)
+			if entry.random_spot:
+				random_spot_indices.append(enemies.size() - 1)
 			if elite_encounter and asc(config.ascension.level_elites) and config.elite_config != null:  # the act's elite stat boost (small in act 1)
 				var extra := config.elite_config.boost_for(act)
 				enemy_boosts[-1].mass *= extra.mass

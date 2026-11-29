@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FigureData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/abilities/invisible_guy_ability.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/figures/grunt.tres" id="3"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2")
+shell_strength = 8000.0
+broken_form = ExtResource("3")
+
+[resource]
+script = ExtResource("1")
+display_name = "The Invisible Guy"
+unique_enemy = true
+uneatable = true
+description = "You cannot see him, except when he bumps into something. Heavy and hard-hitting, with a very strong shell."
+rarity = 2
+label = "IG"
+icon = 2
+color = Color(0.7, 0.75, 0.85, 1)
+radius = 70.0
+mass = 2.5
+bounce = 0.5
+damping_multiplier = 1.0
+flick_power_multiplier = 1.6
+knockback_taken_multiplier = 0.5
+accuracy = 0.8
+ability = SubResource("Resource_1")

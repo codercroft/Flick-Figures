@@ -8,6 +8,8 @@ extends Resource
 ## Where each copy starts, in board space ((0, 0) = top-left of the board, y grows toward the player's
 ## deck, enemies live in the top half). Missing entries (or none) use the normal spread-out row.
 @export var positions: Array[Vector2] = []
+## Start at a random free spot on the enemy side instead of `positions` (The Invisible Guy).
+@export var random_spot := false
 ## Equipment every copy of this enemy always carries (on top of nothing else: it replaces the random roll).
 @export var equipment: EquipmentData
 ## A finish and an upgrade every copy always carries: `upgrade_path` (0 = A, 1 = B, -1 none) up to `upgrade_tier`
