@@ -6,7 +6,7 @@
 			508.54,
 			-814.24
 		],
-		"ms": 39,
+		"ms": 53,
 		"target": "Bodyguards"
 	},
 	{
@@ -16,7 +16,7 @@
 			-472.43,
 			-835.71
 		],
-		"ms": 197,
+		"ms": 186,
 		"target": "Bent Lane"
 	},
 	{
@@ -26,7 +26,7 @@
 			888.42,
 			-363.75
 		],
-		"ms": 48,
+		"ms": 52,
 		"target": "Glass Cannons"
 	},
 	{
@@ -36,7 +36,7 @@
 			-546.26,
 			-539.84
 		],
-		"ms": 49,
+		"ms": 56,
 		"target": "Pushover"
 	},
 	{
@@ -46,7 +46,7 @@
 			-1198.77,
 			-54.38
 		],
-		"ms": 33,
+		"ms": 32,
 		"target": "Tinderbox"
 	},
 	{
@@ -56,7 +56,7 @@
 			276.52,
 			-392.35
 		],
-		"ms": 35,
+		"ms": 34,
 		"target": "Ghost Patrol"
 	},
 	{
@@ -66,7 +66,7 @@
 			-336,
 			-717.19
 		],
-		"ms": 202,
+		"ms": 216,
 		"target": "The Setup"
 	},
 	{
@@ -76,7 +76,7 @@
 			-573.55,
 			435.25
 		],
-		"ms": 63,
+		"ms": 104,
 		"target": "Sticky Situation"
 	},
 	{
@@ -86,7 +86,7 @@
 			1237.08,
 			-737.04
 		],
-		"ms": 69,
+		"ms": 66,
 		"target": "Fortress"
 	},
 	{
@@ -96,7 +96,7 @@
 			288.27,
 			-814.49
 		],
-		"ms": 558,
+		"ms": 498,
 		"target": "Speed Trap"
 	},
 	{
@@ -106,7 +106,7 @@
 			-441.37,
 			-568.85
 		],
-		"ms": 28,
+		"ms": 25,
 		"target": "Demolition Crew"
 	},
 	{
@@ -116,7 +116,7 @@
 			1194.69,
 			-112.74
 		],
-		"ms": 115,
+		"ms": 111,
 		"target": "Well-Rounded Squad"
 	},
 	{
@@ -126,7 +126,7 @@
 			-1003.7,
 			-857.32
 		],
-		"ms": 143,
+		"ms": 138,
 		"target": "Fireworks"
 	},
 	{
@@ -136,7 +136,7 @@
 			-946.91,
 			-157.97
 		],
-		"ms": 49,
+		"ms": 35,
 		"target": "Pinball Wizard"
 	},
 	{
@@ -146,7 +146,7 @@
 			708.98,
 			125.51
 		],
-		"ms": 56,
+		"ms": 40,
 		"target": "Banshee"
 	},
 	{
@@ -156,7 +156,7 @@
 			-578.04,
 			-541.42
 		],
-		"ms": 173,
+		"ms": 97,
 		"target": "Powder Keg"
 	},
 	{
@@ -166,7 +166,7 @@
 			189.57,
 			-941.1
 		],
-		"ms": 134,
+		"ms": 86,
 		"target": "Glue Gang"
 	},
 	{
@@ -176,7 +176,7 @@
 			-1251.67,
 			711.98
 		],
-		"ms": 39,
+		"ms": 22,
 		"target": "Juice Bar"
 	},
 	{
@@ -186,7 +186,7 @@
 			1026.13,
 			523.6
 		],
-		"ms": 429,
+		"ms": 256,
 		"target": "The Collector"
 	},
 	{
@@ -196,7 +196,7 @@
 			-162.53,
 			-451.65
 		],
-		"ms": 33,
+		"ms": 32,
 		"target": "Siege"
 	},
 	{
@@ -206,7 +206,7 @@
 			128.59,
 			-854.38
 		],
-		"ms": 34,
+		"ms": 38,
 		"target": "Bloodbath"
 	},
 	{
@@ -216,7 +216,7 @@
 			-282.06,
 			967.73
 		],
-		"ms": 74,
+		"ms": 80,
 		"target": "Bumper Duo"
 	},
 	{
@@ -226,7 +226,7 @@
 			1073.59,
 			-117.47
 		],
-		"ms": 102,
+		"ms": 82,
 		"target": "Big Brother"
 	},
 	{
@@ -236,7 +236,7 @@
 			-930.46,
 			-236.29
 		],
-		"ms": 100,
+		"ms": 84,
 		"target": "Shield Wall"
 	},
 	{
@@ -246,7 +246,7 @@
 			171.96,
 			248.75
 		],
-		"ms": 1421,
+		"ms": 1274,
 		"target": "Swarm"
 	},
 	{
@@ -256,7 +256,7 @@
 			2258.17,
 			-1150.6
 		],
-		"ms": 123,
+		"ms": 90,
 		"target": "Mirror Match"
 	},
 	{
@@ -266,7 +266,7 @@
 			33.93,
 			-1439.6
 		],
-		"ms": 21,
+		"ms": 13,
 		"target": "Ultimate Shieldon"
 	},
 	{
@@ -276,7 +276,7 @@
 			-860.19,
 			-337.42
 		],
-		"ms": 302,
+		"ms": 242,
 		"target": "Count Downula"
 	},
 	{
@@ -286,309 +286,305 @@
 			-1021.72,
 			1146.9
 		],
-		"ms": 67,
+		"ms": 58,
 		"target": "The Invisible Guy"
 	},
 	{
-		"choice": "pass",
+		"enemy": 0,
 		"i": 29,
+		"impulse": [
+			-828.83,
+			-484.39
+		],
+		"ms": 27,
+		"target": "The Evil Wizard"
+	},
+	{
+		"enemy": 0,
+		"i": 30,
+		"impulse": [
+			-1151.67,
+			27.42
+		],
+		"ms": 52,
+		"target": "Brainrot Bros"
+	},
+	{
+		"choice": "pass",
+		"i": 31,
 		"ms": 0,
 		"target": "The Wall"
 	},
 	{
-		"enemy": 2,
-		"i": 30,
-		"impulse": [
-			-266.52,
-			-477.08
-		],
-		"ms": 394,
-		"target": "Sniper Squad"
-	},
-	{
-		"enemy": 0,
-		"i": 31,
-		"impulse": [
-			3013.01,
-			-2380.63
-		],
-		"ms": 45,
-		"target": "Slime"
-	},
-	{
-		"enemy": 0,
+		"enemy": 4,
 		"i": 32,
 		"impulse": [
-			-4633.2,
-			-1254.38
+			-63.65,
+			-427.29
 		],
-		"ms": 27,
-		"target": "Skull-o-tron"
+		"ms": 333,
+		"target": "Sniper Squad"
 	},
 	{
 		"enemy": 0,
 		"i": 33,
 		"impulse": [
-			-2876.72,
-			5166.74
+			-2098.12,
+			3666.07
 		],
-		"ms": 34,
-		"target": "Trangle"
+		"ms": 32,
+		"target": "Slime"
 	},
 	{
 		"enemy": 0,
 		"i": 34,
 		"impulse": [
-			-239.11,
-			-1662.9
+			-1343.32,
+			-7561.61
 		],
-		"ms": 20,
-		"target": "Mad Creator"
+		"ms": 18,
+		"target": "Skull-o-tron"
 	},
 	{
 		"enemy": 0,
 		"i": 35,
 		"impulse": [
-			-1241.33,
-			128.87
+			-4656.04,
+			670.03
 		],
-		"ms": 51,
+		"ms": 44,
+		"target": "Trangle"
+	},
+	{
+		"choice": "pass",
+		"i": 36,
+		"ms": 0,
+		"target": "Mad Creator"
+	},
+	{
+		"enemy": 0,
+		"i": 37,
+		"impulse": [
+			-1248.3,
+			642.63
+		],
+		"ms": 50,
 		"target": "Slippery Jim"
 	},
 	{
-		"enemy": 1,
-		"i": 36,
+		"enemy": 0,
+		"i": 38,
 		"impulse": [
-			-2287.48,
-			-405.8
+			-3077.89,
+			750.2
 		],
-		"ms": 176,
+		"ms": 56,
 		"target": "Bomb Duo"
 	},
 	{
 		"choice": "pass",
-		"i": 37,
+		"i": 39,
 		"ms": 0,
 		"target": "Fat Man"
 	},
 	{
 		"enemy": 1,
-		"i": 38,
-		"impulse": [
-			2048.41,
-			-685.29
-		],
-		"ms": 48,
-		"target": "Bodyguards"
-	},
-	{
-		"enemy": 1,
-		"i": 39,
-		"impulse": [
-			460.29,
-			-136.13
-		],
-		"ms": 99,
-		"target": "Bent Lane"
-	},
-	{
-		"enemy": 1,
 		"i": 40,
 		"impulse": [
-			-944.56,
-			-171.5
+			-745.81,
+			2027.16
 		],
-		"ms": 38,
-		"target": "Glass Cannons"
+		"ms": 35,
+		"target": "Bodyguards"
 	},
 	{
 		"enemy": 2,
 		"i": 41,
 		"impulse": [
-			435.48,
-			-1118.19
+			-659.26,
+			289.44
 		],
-		"ms": 35,
+		"ms": 113,
+		"target": "Bent Lane"
+	},
+	{
+		"enemy": 2,
+		"i": 42,
+		"impulse": [
+			206.71,
+			-433.21
+		],
+		"ms": 26,
+		"target": "Glass Cannons"
+	},
+	{
+		"enemy": 3,
+		"i": 43,
+		"impulse": [
+			-128.14,
+			-1193.14
+		],
+		"ms": 43,
 		"target": "Pushover"
 	},
 	{
 		"enemy": 0,
-		"i": 42,
+		"i": 44,
 		"impulse": [
-			1018.68,
-			-1212.99
+			-933.95,
+			222.11
 		],
-		"ms": 49,
+		"ms": 26,
 		"target": "Tinderbox"
 	},
 	{
-		"enemy": 1,
-		"i": 43,
-		"impulse": [
-			118.35,
-			-465.18
-		],
-		"ms": 50,
-		"target": "Ghost Patrol"
-	},
-	{
-		"enemy": 3,
-		"i": 44,
-		"impulse": [
-			757.82,
-			-589.32
-		],
-		"ms": 29,
-		"target": "The Setup"
-	},
-	{
-		"enemy": 3,
+		"enemy": 2,
 		"i": 45,
 		"impulse": [
-			1051.27,
-			-99.81
+			-612.49,
+			502.12
 		],
-		"ms": 189,
-		"target": "Sticky Situation"
+		"ms": 59,
+		"target": "Ghost Patrol"
 	},
 	{
 		"enemy": 3,
 		"i": 46,
 		"impulse": [
-			-553.48,
-			784.39
+			-688.12,
+			211.86
 		],
-		"ms": 91,
+		"ms": 34,
+		"target": "The Setup"
+	},
+	{
+		"enemy": 1,
+		"i": 47,
+		"impulse": [
+			444.25,
+			181.78
+		],
+		"ms": 59,
+		"target": "Sticky Situation"
+	},
+	{
+		"enemy": 4,
+		"i": 48,
+		"impulse": [
+			799.02,
+			2161.01
+		],
+		"ms": 292,
 		"target": "Fortress"
 	},
 	{
-		"enemy": 0,
-		"i": 47,
+		"enemy": 2,
+		"i": 49,
 		"impulse": [
-			187.24,
-			-695.23
+			-450.49,
+			-53.03
 		],
-		"ms": 84,
+		"ms": 105,
 		"target": "Speed Trap"
 	},
 	{
 		"enemy": 3,
-		"i": 48,
+		"i": 50,
 		"impulse": [
-			1521.3,
-			1533.38
+			-438.61,
+			1371.58
 		],
-		"ms": 67,
+		"ms": 26,
 		"target": "Demolition Crew"
 	},
 	{
-		"enemy": 1,
-		"i": 49,
+		"enemy": 0,
+		"i": 51,
 		"impulse": [
-			-1216.23,
-			1123.89
+			1100.47,
+			88.25
 		],
-		"ms": 121,
+		"ms": 169,
 		"target": "Well-Rounded Squad"
 	},
 	{
-		"enemy": 1,
-		"i": 50,
+		"enemy": 0,
+		"i": 52,
 		"impulse": [
-			376.59,
-			613.66
+			653.81,
+			-1283.02
 		],
-		"ms": 116,
+		"ms": 33,
 		"target": "Fireworks"
 	},
 	{
-		"enemy": 3,
-		"i": 51,
+		"enemy": 0,
+		"i": 53,
 		"impulse": [
-			-898.73,
-			-337.47
+			-581.94,
+			-423.97
 		],
-		"ms": 28,
+		"ms": 39,
 		"target": "Pinball Wizard"
 	},
 	{
-		"enemy": 2,
-		"i": 52,
-		"impulse": [
-			-438.65,
-			-853.93
-		],
-		"ms": 38,
-		"target": "Banshee"
-	},
-	{
-		"enemy": 3,
-		"i": 53,
-		"impulse": [
-			1097.04,
-			-486.31
-		],
-		"ms": 93,
-		"target": "Powder Keg"
-	},
-	{
-		"enemy": 3,
+		"enemy": 1,
 		"i": 54,
 		"impulse": [
-			-563.52,
-			556.51
+			-472.14,
+			-635.88
 		],
-		"ms": 27,
-		"target": "Glue Gang"
+		"ms": 55,
+		"target": "Banshee"
 	},
 	{
 		"enemy": 3,
 		"i": 55,
 		"impulse": [
-			453.07,
-			158.52
+			656.29,
+			296.11
 		],
-		"ms": 161,
+		"ms": 48,
+		"target": "Powder Keg"
+	},
+	{
+		"enemy": 0,
+		"i": 56,
+		"impulse": [
+			-665.42,
+			998.61
+		],
+		"ms": 25,
+		"target": "Glue Gang"
+	},
+	{
+		"enemy": 3,
+		"i": 57,
+		"impulse": [
+			-562.27,
+			-557.78
+		],
+		"ms": 29,
 		"target": "Juice Bar"
 	},
 	{
-		"enemy": 1,
-		"i": 56,
-		"impulse": [
-			-1243.26,
-			726.57
-		],
-		"ms": 19,
-		"target": "The Collector"
-	},
-	{
-		"enemy": 0,
-		"i": 57,
-		"impulse": [
-			-841.86,
-			194.36
-		],
-		"ms": 67,
-		"target": "Siege"
-	},
-	{
-		"enemy": 0,
+		"enemy": 3,
 		"i": 58,
 		"impulse": [
-			-365.11,
-			1143.11
+			-403.84,
+			259.45
 		],
-		"ms": 29,
-		"target": "Bloodbath"
+		"ms": 79,
+		"target": "The Collector"
 	},
 	{
 		"enemy": 1,
 		"i": 59,
 		"impulse": [
-			68.3,
-			-752.91
+			-16.38,
+			-479.72
 		],
-		"ms": 12,
-		"target": "Bumper Duo"
+		"ms": 22,
+		"target": "Siege"
 	}
 ]

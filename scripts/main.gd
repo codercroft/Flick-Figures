@@ -127,6 +127,9 @@ var _power_targets: Array = []
 var _snapshot := {}  # every figure as it was before the player's last flick (for Rewind)
 
 var _creator_box: CreatorBox  # the Mad Creator's box (only in that boss fight)
+var _wizard: Figure  # The Evil Wizard (his own 3-action turn: move, summon, curse)
+var _wizard_moving := false  # true until his move flick and spells of this turn are done
+var _wizard_acted := {}  # instance ids that already flicked (or were summoned) this enemy turn
 var _fat_man: FatMan  # Fat Man's stomach and hands (only in that boss fight)
 
 @onready var board := $Board
@@ -154,6 +157,7 @@ func _ready() -> void:
 	_update_status()
 	var boss_wall := RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS \
 			and RunManager.boss != null and RunManager.boss.back_wall
+	boss_wall = boss_wall or RunManager.encounter_back_wall  # (Brainrot Bros: a back wall like the boss arenas)
 	arena.build(RunManager.arena, board.board_rect, boss_wall)
 	var banner: Array[String] = []
 	if RunManager.encounter_name != "":
@@ -188,7 +192,14 @@ func _ready() -> void:
 		_fat_man.build(board.board_rect, RunManager.fat_man_hits_needed)
 	_enemy_flicks = maxi(RunManager.enemy_flicks_per_turn, 1)
 	board.show_deck_line = _has_creeper()
-	_start_player_turn()
+	for enemy in _enemies:
+		if enemy.ability is WizardAbility:
+			_wizard = enemy
+	if RunManager.enemy_goes_first and not (SandboxSetup.active and SandboxSetup.ai_off):
+		_state = State.ENEMY_TURN  # the enemy side takes the opening turn (EncounterData.enemy_goes_first)
+		_run_enemy_turn()
+	else:
+		_start_player_turn()
 	_place_opening_turrets()
 	if SandboxSetup.active:
 		sandbox = SandboxPanel.new()
@@ -1025,6 +1036,8 @@ func _run_enemy_turn() -> void:
 		if serial != _turn_serial:
 			return
 	_enemy_turns_taken += 1
+	_wizard_acted.clear()
+	_wizard_moving = _wizard != null and _is_alive(_wizard)
 	# The enemy side takes _enemy_flicks flicks. Each one is the best shot of ANY enemy figure.
 	# The total is read every round: in the per-unit boss fights it changes as pieces appear or fall off.
 	var flicks_taken := 0
@@ -1053,6 +1066,7 @@ func _run_enemy_turn() -> void:
 			break  # nothing good and nothing safe: the enemy side passes
 		_last_flicker = choice.enemy
 		_enemy_cycle[choice.enemy.get_instance_id()] = true
+		_wizard_acted[choice.enemy.get_instance_id()] = true
 		choice = await _takeover_choice(choice, serial)  # a Bummer's aura replaces the shot
 		if serial != _turn_serial or not _is_alive(choice.enemy):
 			return
@@ -1122,6 +1136,12 @@ func _run_enemy_turn() -> void:
 				return
 			if _check_game_over():
 				return
+		if _wizard_moving and _wizard != null:  # the Wizard has moved: now his summon and his curse
+			if await _wizard_spells(serial):
+				return
+	if _wizard_moving and _wizard != null:  # (his move was a pass: the spells still happen)
+		if await _wizard_spells(serial):
+			return
 	# Creepers (like The Wall's pieces) all slide toward your deck TOGETHER at the end of every
 	# enemy turn, each by the same distance from wherever it is now.
 	var creepers: Array[Figure] = []
@@ -1211,9 +1231,107 @@ func _creator_turn(serial: int) -> bool:
 	return serial != _turn_serial
 
 
+## Wizard fight: during his move phase only he flicks; afterwards the summons that have not acted yet.
+func _wizard_candidate_ok(enemy: Figure) -> bool:
+	if _wizard_moving:
+		return enemy == _wizard
+	return enemy != _wizard and not _wizard_acted.has(enemy.get_instance_id())
+
+
+## The Evil Wizard's actions 2 and 3 (action 1, his move, is a normal AI flick): SUMMON a helper, then CURSE the player's strongest
+## figure. Returns true if the turn (or the fight) is over and the caller should stop.
+func _wizard_spells(serial: int) -> bool:
+	_wizard_moving = false
+	var wizard := _wizard
+	if not _is_alive(wizard):
+		return _check_game_over()
+	var ability: WizardAbility = wizard.ability
+	# 2. SUMMON
+	ui.show_enemy_turn("Evil Wizard 2/3: SUMMON")
+	wizard.show_popup("SUMMON!", ability.summon_color)
+	SpellRing.spawn(arena, wizard.global_position, 220.0, ability.summon_color)
+	await get_tree().create_timer(enemy_think_time).timeout
+	if serial != _turn_serial:
+		return true
+	var alive_summons := 0
+	for enemy in _enemies:
+		if _is_alive(enemy) and enemy != wizard:
+			alive_summons += 1
+	if alive_summons >= ability.max_summons or ability.summon_pool.is_empty():
+		wizard.show_popup("Too many!", Color(0.8, 0.8, 0.9))
+	else:
+		var data: FigureData = ability.summon_pool.pick_random()
+		var spot := _free_spot_near(wizard, data.radius, ability.summon_gap)
+		if spot != Vector2.INF:
+			var summoned := _spawn_figure(Figure.Team.ENEMY, data, spot, null, null, RunManager.NO_UPGRADE, RunManager.enemy_scale(0))
+			_enemies.append(summoned)
+			_wizard_acted[summoned.get_instance_id()] = true  # (summoned figures start flicking next turn)
+			_enemy_cycle[summoned.get_instance_id()] = true
+			summoned.show_popup("%s!" % data.display_name, ability.summon_color)
+			SpellRing.spawn(arena, spot, 110.0, ability.summon_color)
+	await get_tree().create_timer(enemy_think_time * 1.5).timeout
+	if serial != _turn_serial:
+		return true
+	# 3. CURSE
+	var target := _strongest_player_figure()
+	if target != null:
+		ui.show_enemy_turn("Evil Wizard 3/3: CURSE")
+		wizard.show_popup("CURSE!", Color(1.0, 0.35, 0.5))
+		var strip := randf() < ability.strip_chance and WizardAbility.has_gear(target)
+		var base_data: FigureData = RunManager.deck[target.deck_slot] if target.deck_slot >= 0 and target.deck_slot < RunManager.deck.size() else target.data
+		var at := target.global_position
+		var radius := target.radius
+		if strip:
+			transfigure(target, base_data)  # the same figure, plain: no upgrades, equipment or finish (for this combat only)
+			SpellRing.spawn(arena, at, radius + 90.0, ability.strip_color)
+			_players[-1].show_popup("Stripped!", ability.strip_color)
+		else:
+			var options := TransfigureEffect.candidates()
+			if not options.is_empty():
+				var form: FigureData = options.pick_random()
+				transfigure(target, form)
+				SpellRing.spawn(arena, at, radius + 90.0, ability.transform_color)
+				_players[-1].show_popup("Now a %s!" % form.display_name, ability.transform_color)
+	await get_tree().create_timer(enemy_think_time * 1.5).timeout
+	if serial != _turn_serial:
+		return true
+	return _check_game_over()
+
+
+## The player figure the Wizard fears most (see WizardAbility.strength_of), or null.
+func _strongest_player_figure() -> Figure:
+	var best: Figure = null
+	var best_score := -INF
+	for figure in _players:
+		if _is_alive(figure) and not figure.held:
+			var score := WizardAbility.strength_of(figure)
+			if score > best_score:
+				best = figure
+				best_score = score
+	return best
+
+
+## A free spot next to `figure` (gap px from its edge) where a figure of `radius` fits on the table, or Vector2.INF.
+func _free_spot_near(figure: Figure, radius: float, gap: float) -> Vector2:
+	var start := randf() * TAU
+	var table: Rect2 = board.board_rect
+	for i in 16:
+		var angle := start + TAU * i / 16.0
+		var spot := figure.global_position + Vector2.from_angle(angle) * (figure.radius + radius + gap)
+		if table.grow(-radius).has_point(spot) and arena.is_spot_free(get_world_2d().direct_space_state, table, spot, radius):
+			return spot
+	return Vector2.INF
+
+
 ## How many flicks the enemy side takes this turn: the fight's fixed number, or (Slime, Skull-o-tron) one per
 ## enemy unit currently on the table, capped at `max_enemy_flicks`.
 func _enemy_flicks_now() -> int:
+	if _wizard != null:  # his own move flick, then one flick for each summon that has not acted yet
+		var count := 1  # (his own move flick, taken first)
+		for enemy in _enemies:
+			if _is_alive(enemy) and enemy != _wizard and not _wizard_acted.has(enemy.get_instance_id()):
+				count += 1
+		return clampi(count, 0, max_enemy_flicks)
 	if not RunManager.enemy_flick_per_unit:
 		return _enemy_flicks
 	var units := 0
@@ -1343,6 +1461,8 @@ func _flick_candidates() -> Array:
 		if _is_alive(enemy) and enemy.data.can_flick and not enemy.is_frozen() and enemy.stunned_rounds == 0:
 			if _creator_box != null and enemy == _creator_box.creator and _creator_box.creator_inside():
 				continue  # the Creator in its box only makes its own summon flick (_creator_turn)
+			if _wizard != null and not _wizard_candidate_ok(enemy):
+				continue
 			able.append(enemy)
 	if no_repeat_enemy and able.size() > 1 and _is_alive(_last_flicker):
 		able.erase(_last_flicker)
@@ -1441,6 +1561,12 @@ func _check_game_over() -> bool:
 		if _fat_man.defeated():
 			_end_game(true)
 			return true
+	elif _wizard != null and not _is_alive(_wizard):
+		# The Evil Wizard is off the table: his summons vanish.
+		for enemy in _enemies:
+			if _is_alive(enemy):
+				enemy.knock_off(knock_off_fade_time, true)
+		_enemies.clear()
 	elif _creator_box != null and not _is_alive(_creator_box.creator):
 		# The Mad Creator is off the table: everything it summoned vanishes.
 		for enemy in _enemies:

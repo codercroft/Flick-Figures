@@ -15,6 +15,12 @@ extends Resource
 ## Regular encounters: if fewer figures are listed than the act's enemy count (4/5/6), the rest are
 ## Grunts placed in free spots. (Elite encounters leave this off.)
 @export var fill_with_grunts := false
+## The enemy side takes the FIRST turn (before the player's first flick). The Evil Wizard fight uses it.
+@export var enemy_goes_first := false
+## A full-width wall along the top edge behind the enemies (like the boss arenas). Brainrot Bros.
+@export var back_wall := false
+## The enemy side flicks once per living enemy unit instead of a fixed number (like Slime). Brainrot Bros.
+@export var flick_per_unit := false
 
 @export_group("Mirror match")
 ## Build the lineup from the figure types in the player's current deck (economy figures become Grunts).

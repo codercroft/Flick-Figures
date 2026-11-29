@@ -134,6 +134,8 @@
 [ext_resource type="Resource" path="res://resources/encounters/ultimate_shieldon.tres" id="el_ultimate_shieldon"]
 [ext_resource type="Resource" path="res://resources/encounters/count_downula.tres" id="el_count_downula"]
 [ext_resource type="Resource" path="res://resources/encounters/invisible_guy.tres" id="el_invisible_guy"]
+[ext_resource type="Resource" path="res://resources/encounters/evil_wizard.tres" id="el_evil_wizard"]
+[ext_resource type="Resource" path="res://resources/encounters/brainrot_bros.tres" id="el_brainrot_bros"]
 [ext_resource type="Resource" path="res://resources/upgrades/glue_guy/tree.tres" id="tree_glue_guy"]
 [ext_resource type="Resource" path="res://resources/upgrades/juicer/tree.tres" id="tree_juicer"]
 [ext_resource type="Resource" path="res://resources/upgrades/magnet/tree.tres" id="tree_magnet"]
@@ -199,7 +201,7 @@ regular_encounters = Array[ExtResource("149")]([ExtResource("enc_bodyguards"), E
 event_pool = Array[ExtResource("evt_script")]([ExtResource("evt_trader"), ExtResource("evt_gamer"), ExtResource("evt_finisher"), ExtResource("evt_gear_man"), ExtResource("evt_punching_bag"), ExtResource("evt_cup_toss"), ExtResource("evt_vending_machine"), ExtResource("evt_recycler"), ExtResource("evt_duelist"), ExtResource("evt_king_of_the_hill")])
 gamer_games = Array[ExtResource("evt_script")]([ExtResource("evt_bocce"), ExtResource("evt_curling"), ExtResource("evt_bowling"), ExtResource("evt_golf")])
 minigames = ExtResource("evt_minigames")
-elite_encounters = Array[ExtResource("149")]([ExtResource("152"), ExtResource("el_big_brother"), ExtResource("el_shield_wall"), ExtResource("151"), ExtResource("enc_mirror_match"), ExtResource("el_ultimate_shieldon"), ExtResource("el_count_downula"), ExtResource("el_invisible_guy")])
+elite_encounters = Array[ExtResource("149")]([ExtResource("152"), ExtResource("el_big_brother"), ExtResource("el_shield_wall"), ExtResource("151"), ExtResource("enc_mirror_match"), ExtResource("el_ultimate_shieldon"), ExtResource("el_count_downula"), ExtResource("el_invisible_guy"), ExtResource("el_evil_wizard"), ExtResource("el_brainrot_bros")])
 elite_config = ExtResource("elite_cfg")
 rewards = ExtResource("142")
 enemy_gear = ExtResource("143")

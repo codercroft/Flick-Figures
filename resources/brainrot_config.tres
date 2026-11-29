@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BrainrotConfig" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/brainrot_config.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/figures/blastoid.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/figures/bombo.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/figures/alchemist.tres" id="4"]
+[ext_resource type="Resource" path="res://resources/figures/juicer.tres" id="5"]
+[ext_resource type="Resource" path="res://resources/figures/land_miner.tres" id="6"]
+[ext_resource type="Resource" path="res://resources/figures/magnet.tres" id="7"]
+[ext_resource type="Resource" path="res://resources/figures/pinhead.tres" id="8"]
+[ext_resource type="Resource" path="res://resources/figures/rally.tres" id="9"]
+[ext_resource type="Script" path="res://scripts/figure_data.gd" id="10"]
+
+[resource]
+script = ExtResource("1")
+moves = Array[ExtResource("10")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])

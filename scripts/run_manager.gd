@@ -94,6 +94,9 @@ var reward_steps: Array[Dictionary] = []
 var enemy_flicks_per_turn := 1
 ## Slime and Skull-o-tron fights: one enemy flick per unit on the table (see BossData.flick_per_unit).
 var enemy_flick_per_unit := false
+## The combat is started by the ENEMY side (EncounterData.enemy_goes_first) and has a full-width back wall (EncounterData.back_wall).
+var enemy_goes_first := false
+var encounter_back_wall := false
 ## True when the enemies start in one straight row (The Wall).
 var enemies_in_row := false
 ## The arena layout for the current combat.
@@ -1000,6 +1003,8 @@ func _build_lineup() -> void:
 	encounter_name = ""
 	encounter_arena = null
 	random_spot_indices.clear()
+	enemy_goes_first = false
+	encounter_back_wall = false
 	easy_start = false
 	enemy_flick_per_unit = false
 	harder_fight = false
@@ -1355,6 +1360,9 @@ func _place_random_spots() -> void:
 func _build_encounter(encounter: EncounterData) -> void:
 	encounter_name = encounter.display_name
 	encounter_arena = encounter.arena
+	enemy_goes_first = encounter.enemy_goes_first
+	encounter_back_wall = encounter.back_wall
+	enemy_flick_per_unit = encounter.flick_per_unit
 	for entry in encounter.enemies:
 		for i in entry.count:
 			enemies.append(entry.figure)
