@@ -21,6 +21,13 @@ signal item_tapped(slot: int)
 
 ## Accept equipment items dragged onto the slots (the Inventory turns it off in combat).
 var drop_enabled := false
+## Optional check for a dragged item over a slot: returns "" if it can be equipped there, else the reason (the slot turns red; the drop is
+## still delivered so the Inventory can explain).
+var drop_check := Callable()
+## The slot whose highlight is shown while an item is being dragged or held (-1 = none).
+var hover_slot: int:
+	get:
+		return _drop_hover
 
 ## Highlighted slot (-1 = none).
 var selected := -1:
@@ -33,6 +40,7 @@ var _down := -1
 var _down_x := 0.0
 var _down_pos := Vector2.ZERO
 var _drop_hover := -1
+var _drop_ok := true
 var _dragging := false
 
 
@@ -96,10 +104,10 @@ func _draw() -> void:
 		if i == selected:
 			box.set_border_width_all(4)
 			box.border_color = Color(1.0, 0.9, 0.3)
-		if i == _drop_hover:  # an item is being dragged over this slot
+		if i == _drop_hover:  # an item is being dragged over this slot: green = it will work, red = it will not
 			box.set_border_width_all(6)
-			box.border_color = Color(0.4, 1.0, 0.5)
-			box.bg_color = Color(0.25, 0.4, 0.3)
+			box.border_color = Color(0.4, 1.0, 0.5) if _drop_ok else Color(1.0, 0.4, 0.35)
+			box.bg_color = Color(0.25, 0.4, 0.3) if _drop_ok else Color(0.4, 0.22, 0.22)
 		draw_style_box(box, rect)
 		draw_string(ThemeDB.fallback_font, rect.position + Vector2(10.0, 26.0), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT,
 				-1, 22, Color(1, 1, 1, 0.45))
@@ -161,19 +169,39 @@ func _hit_item_badge(slot: int, point: Vector2) -> bool:
 
 # --- Dropping equipment on a slot (Godot's built-in drag and drop) --------------------------
 
+## Every slot is a drop target over the strip's whole height (the slot under the finger lights up). An equipment drop is ALWAYS delivered
+## (even when it cannot be equipped, so the Inventory can say why instead of failing silently); the slot is green when it will work and
+## red when it will not.
 func _can_drop_data(at_position: Vector2, data) -> bool:
-	var ok: bool = drop_enabled and data is Dictionary and data.has("equipment")
-	var hover := _slot_at(at_position.x) if ok else -1
+	if not (data is Dictionary and data.has("equipment")) or _badges.is_empty():
+		if data is Dictionary and data.has("equipment"):
+			print("[equip] drop refused: the roster has no figures")
+		return false
+	var hover := _slot_at(at_position.x)
 	if hover != _drop_hover:
 		_drop_hover = hover
+		_drop_ok = _reject_reason(hover, data.equipment) == ""
 		queue_redraw()
-	return ok
+	return true
+
+
+## "" if `item` can be equipped on `slot` right now, else why not.
+func _reject_reason(slot: int, item: EquipmentData) -> String:
+	if not drop_enabled:
+		return "equipping is locked right now"
+	if drop_check.is_valid():
+		return drop_check.call(slot, item)
+	return ""
 
 
 func _drop_data(at_position: Vector2, data) -> void:
 	_drop_hover = -1
 	queue_redraw()
-	item_dropped.emit(_slot_at(at_position.x), data.equipment)
+	var slot := _slot_at(at_position.x)
+	var reason := _reject_reason(slot, data.equipment)
+	if reason != "":
+		print("[equip] drop of %s on slot %d refused: %s" % [data.equipment.display_name, slot + 1, reason])
+	item_dropped.emit(slot, data.equipment)
 
 
 func _notification(what: int) -> void:

@@ -17,6 +17,8 @@ const TAB_COLORS := [Color(0.9, 0.5, 0.25), Color(0.3, 0.75, 0.45), Color(0.7, 0
 const BACKGROUND := Color(0.08, 0.09, 0.13)
 
 @export var tile_size := 210.0
+## Pixels a finger must move before an Inventory page scrolls (keeps item drags from turning into scrolls).
+@export var scroll_deadzone := 90
 @export var roster_height := 190.0
 @export var details_height := 660.0
 
@@ -32,6 +34,7 @@ var _strip := DeckStrip.new()
 var _equipment_grid := GridContainer.new()
 var _powers_box := VBoxContainer.new()
 var _relics_grid := GridContainer.new()
+var _selected_tile := -1  # the equipment tile picked for tap-to-equip (index into the stored items), -1 = none
 var _confirming_power := -1  # the power slot whose Discard is waiting for a confirm
 
 
@@ -40,6 +43,7 @@ func _ready() -> void:
 	var background := ColorRect.new()
 	background.color = BACKGROUND
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.gui_input.connect(_on_empty_space_input)
 	add_child(background)
 	var insets := SafeArea.insets()
 	var column := VBoxContainer.new()
@@ -131,6 +135,7 @@ func _ready() -> void:
 ## Rebuilds everything from RunManager (call when the screen opens).
 func open(tab := 0, selected = null) -> void:
 	_confirming_power = -1
+	_selected_tile = -1
 	refresh()
 	_select_tab(clampi(tab, 0, TAB_NAMES.size() - 1))
 	_details.text = "Tap a figure to see all about it."
@@ -146,9 +151,10 @@ func refresh() -> void:
 	var in_combat := RunManager.combat != null
 	var equip_locked := not RunManager.equipment_change_allowed()
 	_strip.reorderable = not in_combat
-	_strip.drop_enabled = not equip_locked
+	_strip.drop_enabled = true  # (always delivered: a refused drop is explained by _try_equip)
+	_strip.drop_check = _equip_block_reason
 	_note.text = ("In combat: rearranging is locked, and equipping is locked until your turn (Costume Change)." if RunManager.relic_enables_combat_equip()
-			else "In combat: rearranging and equipping are locked. You can still look around and discard powers.") if in_combat else "Drag a figure to rearrange the deck. Drag an item onto a figure to equip it; tap an item's badge on a figure to unequip it."
+			else "In combat: rearranging and equipping are locked. You can still look around and discard powers.") if in_combat else "Drag a figure to rearrange the deck. Drag an item onto a figure to equip it, or tap the item and then the figure. Tap an item's badge on a figure to unequip it."
 	_strip.refresh()
 	_fill_equipment(equip_locked)
 	_fill_powers()
@@ -162,6 +168,10 @@ func _scrolling_page(parent: Control, content: Container, columns: int) -> Contr
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# A finger must travel this far before the page scrolls, so pressing an item and dragging it toward the roster starts a drag
+	# instead of a scroll.
+	scroll.scroll_deadzone = scroll_deadzone
+	scroll.gui_input.connect(_on_empty_space_input)
 	parent.add_child(scroll)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if content is GridContainer:
@@ -201,11 +211,14 @@ func _fill_equipment(equip_locked: bool) -> void:
 		empty.add_theme_font_size_override("font_size", 30)
 		_equipment_grid.add_child(empty)
 		return
-	for item in RunManager.equipment_inventory:
+	for index in RunManager.equipment_inventory.size():
+		var item: EquipmentData = RunManager.equipment_inventory[index]
 		var tile := EquipTile.new()
 		tile.setup(item, tile_size)
 		tile.locked = equip_locked
-		tile.pressed.connect(func(): _details.text = _equipment_text(item); _tree_view.hide())
+		tile.selected = index == _selected_tile
+		tile.pressed.connect(_on_tile_pressed.bind(index))
+		tile.drag_refused.connect(func(): _notice(_equip_block_reason(-1, item)))
 		_equipment_grid.add_child(tile)
 
 
@@ -273,29 +286,94 @@ func _show_tree(slot: int) -> void:
 
 
 func _on_slot_pressed(slot: int) -> void:
+	if _selected_tile >= 0 and _selected_tile < RunManager.equipment_inventory.size():
+		_try_equip(slot, RunManager.equipment_inventory[_selected_tile])
+		return
 	_details.text = _figure_text(slot)
 	_show_demo(slot)
 	_show_tree(slot)
 	_update_unequip_button()
 
 
-func _on_item_dropped(slot: int, item: EquipmentData) -> void:
+## Why `item` cannot be equipped on `slot` right now ("" = it can). `slot` -1 = only the general checks.
+func _equip_block_reason(slot: int, item: EquipmentData) -> String:
 	if not RunManager.equipment_change_allowed():
-		_flash_locked()
+		if RunManager.combat == null:
+			return "Equipment can't be changed right now."
+		if RunManager.relic_enables_combat_equip():
+			return "Wait for your own turn: equipment can only change then (Costume Change)."
+		return "Equipment is locked during a fight (the Costume Change relic would allow it on your own turn)."
+	if slot >= 0 and slot < RunManager.deck.size() and RunManager.is_locked(slot):
+		return "%s is permanently attached to %s and can't be replaced." % [RunManager.deck_equipment[slot].display_name, RunManager.deck[slot].display_name]
+	if slot >= 0 and not RunManager.equipment_inventory.has(item):
+		return "%s is not in storage any more." % item.display_name
+	return ""
+
+
+## Shows a short message in the note line and the details box.
+func _notice(text: String) -> void:
+	_note.text = text
+	_details.text = text
+
+
+## The one way an item gets onto a figure (a drop or a tap). Refusals say why, in the message line and the log.
+func _try_equip(slot: int, item: EquipmentData) -> bool:
+	_select_tile(-1)
+	var reason := _equip_block_reason(slot, item)
+	if reason != "":
+		print("[equip] %s on slot %d refused: %s" % [item.display_name, slot + 1, reason])
+		_notice(reason)
+		return false
+	if not RunManager.equip(item, slot):
+		print("[equip] %s on slot %d failed: RunManager.equip returned false" % [item.display_name, slot + 1])
+		_notice("Could not equip %s." % item.display_name)
+		return false
+	_sync_combat(slot)
+	refresh()
+	_strip.selected = slot
+	_details.text = "%s equipped.\n\n%s" % [item.display_name, _figure_text(slot)]
+	_show_tree(slot)
+	_update_unequip_button()
+	return true
+
+
+func _on_item_dropped(slot: int, item: EquipmentData) -> void:
+	_try_equip(slot, item)
+
+
+## Tap fallback: tap an item to pick it (highlighted), then tap a figure. Tap it again to cancel.
+func _on_tile_pressed(index: int) -> void:
+	if _selected_tile == index:
+		_select_tile(-1)
+		_note.text = "Cancelled."
 		return
-	if RunManager.is_locked(slot):
-		_details.text = "%s is permanently attached to this figure." % RunManager.deck_equipment[slot].display_name
-		return
-	if RunManager.equip(item, slot):
-		_sync_combat(slot)
-		refresh()
-		_strip.selected = slot
-		_details.text = "%s equipped.\n\n%s" % [item.display_name, _figure_text(slot)]
-		_show_tree(slot)
-		_update_unequip_button()
+	var item: EquipmentData = RunManager.equipment_inventory[index]
+	_select_tile(index)
+	_details.text = _equipment_text(item)
+	_tree_view.hide()
+	_demo.hide()
+	var reason := _equip_block_reason(-1, item)
+	_note.text = reason if reason != "" else "%s picked: tap a figure to equip it (tap the item again or empty space to cancel)." % item.display_name
+
+
+func _select_tile(index: int) -> void:
+	_selected_tile = index
+	for i in _equipment_grid.get_child_count():
+		var tile := _equipment_grid.get_child(i) as EquipTile
+		if tile != null:
+			tile.selected = i == index
+
+
+func _on_empty_space_input(event: InputEvent) -> void:
+	if _selected_tile >= 0 and event is InputEventMouseButton and event.pressed:
+		_select_tile(-1)
+		_note.text = "Cancelled."
 
 
 func _on_item_tapped(slot: int) -> void:
+	if _selected_tile >= 0 and _selected_tile < RunManager.equipment_inventory.size():  # an item is picked: this tap means "equip it here"
+		_try_equip(slot, RunManager.equipment_inventory[_selected_tile])
+		return
 	if RunManager.is_locked(slot):
 		_details.text = "%s is permanently attached (a lock).\n\n%s" % [RunManager.deck_equipment[slot].display_name, _figure_text(slot)]
 		return
