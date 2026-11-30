@@ -49,6 +49,11 @@ var bruised := false
 ## The equipment is permanently attached (Gear Man): drawn with a small lock.
 var equipment_locked := false
 var deck_slot := -1  # the index in RunManager.deck for the player's starting figures (-1 for anything else)
+## The figure's own ability without the equipment / upgrade / finish wrapper.
+func core_ability() -> FigureAbility:
+	return _core_ability if _core_ability != null else ability
+
+
 var _core_ability: FigureAbility  # the figure's own ability, without equipment / upgrade / finish effects
 var _equipment_effect: FigureAbility
 var _upgrade_effects: Array[FigureAbility] = []

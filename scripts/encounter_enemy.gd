@@ -8,6 +8,8 @@ extends Resource
 ## Where each copy starts, in board space ((0, 0) = top-left of the board, y grows toward the player's
 ## deck, enemies live in the top half). Missing entries (or none) use the normal spread-out row.
 @export var positions: Array[Vector2] = []
+## With 2+ `positions` and count 1: use ONE of them, picked at random each combat (Count Downula's Land Miner: left or right bottom corner).
+@export var random_position_choice := false
 ## Start at a random free spot on the enemy side instead of `positions` (The Invisible Guy).
 @export var random_spot := false
 ## Equipment every copy of this enemy always carries (on top of nothing else: it replaces the random roll).

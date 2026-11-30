@@ -195,6 +195,7 @@ func _ready() -> void:
 	for enemy in _enemies:
 		if enemy.ability is WizardAbility:
 			_wizard = enemy
+	_raise_opening_shields()
 	if RunManager.enemy_goes_first and not (SandboxSetup.active and SandboxSetup.ai_off):
 		_state = State.ENEMY_TURN  # the enemy side takes the opening turn (EncounterData.enemy_goes_first)
 		_run_enemy_turn()
@@ -213,14 +214,19 @@ func _place_opening_turrets() -> void:
 	if not is_inside_tree() or _state == State.GAME_OVER:
 		return
 	_place_enemy_turrets()
-	_raise_opening_shields()
 
 
-## Ultimate Shieldon starts the combat with its shield already up, facing the nearest player figure.
+## Ultimate Shieldon starts the combat with every intact segment up, facing the nearest player figure (straight down
+## if there is none). Called synchronously from _ready and from sandbox_spawn. It looks at the figure's CORE ability,
+## because gear (equipment, finish, upgrade) wraps `ability` in a CombinedAbility, which used to skip the shield.
 func _raise_opening_shields() -> void:
 	for enemy in _enemies:
-		if _is_alive(enemy) and enemy.data.ability is UltimateShieldonAbility and enemy.ability is UltimateShieldonAbility:
-			enemy.ability.raise_shield(enemy)
+		raise_opening_shield(enemy)
+
+
+func raise_opening_shield(enemy: Figure) -> void:
+	if _is_alive(enemy) and enemy.core_ability() is UltimateShieldonAbility:
+		enemy.core_ability().raise_shield(enemy)
 
 
 func _exit_tree() -> void:
@@ -1679,6 +1685,7 @@ func sandbox_spawn(entry: Dictionary) -> Figure:
 		_players.append(figure)
 	else:
 		_enemies.append(figure)
+		raise_opening_shield(figure)
 	return figure
 
 

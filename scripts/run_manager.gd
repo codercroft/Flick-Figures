@@ -1372,6 +1372,8 @@ func _build_encounter(encounter: EncounterData) -> void:
 			enemy_forced_finish.append(entry.finish)
 			enemy_forced_upgrade.append(Vector2i(entry.upgrade_path, entry.upgrade_tier))
 			enemy_positions.append(entry.positions[i] if i < entry.positions.size() else Vector2.INF)
+			if entry.random_position_choice and entry.positions.size() > 1:
+				enemy_positions[-1] = entry.positions[randi() % entry.positions.size()]
 			if entry.random_spot:
 				random_spot_indices.append(enemies.size() - 1)
 			if elite_encounter and asc(config.ascension.level_elites) and config.elite_config != null:  # the act's elite stat boost (small in act 1)
