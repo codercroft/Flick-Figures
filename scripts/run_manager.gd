@@ -1359,7 +1359,7 @@ func _place_random_spots() -> void:
 
 func _build_encounter(encounter: EncounterData) -> void:
 	encounter_name = encounter.display_name
-	encounter_arena = encounter.arena
+	encounter_arena = encounter.pick_arena()
 	enemy_goes_first = encounter.enemy_goes_first
 	encounter_back_wall = encounter.back_wall
 	enemy_flick_per_unit = encounter.flick_per_unit

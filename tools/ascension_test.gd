@@ -109,8 +109,9 @@ func _all() -> void:
 			node.column = 4
 			run.node = node
 			run._build_lineup()
-			for g in run.enemy_gear:
-				if g.upgrade.x >= 0 and g.upgrade != Vector2i(-1, 0):
+			for gi in run.enemy_gear.size():
+				var g = run.enemy_gear[gi]
+				if g.upgrade.x >= 0 and g.upgrade != Vector2i(-1, 0) and g.upgrade != run.enemy_forced_upgrade[gi]:  # (an encounter's forced upgrade, e.g. Downula's Ghost, is not a rolled one)
 					upgraded += 1
 	_check(upgraded == 0, "no enemy upgrades at levels 1-4 over 80 act 3 elite lineups (%d)" % upgraded)
 	run.start_new_run(5)

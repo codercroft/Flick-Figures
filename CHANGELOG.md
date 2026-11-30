@@ -4,6 +4,11 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-05: Elite pool moves, Evil Wizard arenas and mass
+- Count Downula moved to act 3, The Evil Wizard to act 2. Pools: act 2 = Ultimate Shieldon, The Invisible Guy, Evil Wizard; act 3 = Mirror Match, Count Downula, Brainrot Bros.
+- Evil Wizard: random Open Corners or Fortress Walls each fight (new `EncounterData.extra_arenas` + `pick_arena()`); mass 1.6 -> 3.2 (in `evil_wizard.tres`). Checked over 60 fights: start and summon spots clear of walls and bunkers on both arenas (`tools/elite_pools_test.gd`).
+- Tests: `ascension_test` ignores encounter-forced upgrades (Downula's Ghost); AI baseline regenerated (the pool change shifts the sampled positions).
+
 ## 2026-12-04: Ultimate Shieldon opening shield, Count Downula corners, rarity changes
 - Ultimate Shieldon opening shield: cause = `_raise_opening_shields` checked `enemy.ability is UltimateShieldonAbility`, which is false when gear (equipment/finish/upgrade) wraps the ability in a `CombinedAbility`, and it also waited an awaited physics frame. Now `Figure.core_ability()` is used, the raise is synchronous in `Main._ready` (before the first turn) and in `sandbox_spawn`; all intact segments, facing the nearest player figure (straight down if none). Test `tools/shieldon_opening_test.gd` (40 seeds x A0/A11, forced gear, sandbox).
 - Count Downula: always Corner Posts; Shieldon Ooper (120,120) and Ghost (780,120) in the top corners, Land Miner in a random bottom corner (120 or 780, 900; new `EncounterEnemy.random_position_choice`), Downula stays at (450,250). Test checks no start overlaps a wall.

@@ -55,7 +55,7 @@ func _all() -> void:
 	var cfg = run.config
 	var wiz_enc = load("res://resources/encounters/evil_wizard.tres")
 	var bro_enc = load("res://resources/encounters/brainrot_bros.tres")
-	_check(cfg.elite_encounters.filter(func(e): return e.available_in(2)).size() == 3, "act 3 has 3 elites (Mirror Match, Wizard, Bros)")
+	_check(cfg.elite_encounters.filter(func(e): return e.available_in(2)).size() == 3, "act 3 has 3 elites (Mirror Match, Downula, Bros)")
 
 	print("The Evil Wizard")
 	var walls_seen := false
@@ -117,7 +117,7 @@ func _all() -> void:
 	await process_frame
 
 	print("The Evil Wizard's arena")
-	_check(wiz_enc.arena != null and wiz_enc.arena.display_name == "Open Corners", "always Open Corners")
+	_check(wiz_enc.arena != null and wiz_enc.arena.display_name == "Open Corners" and wiz_enc.extra_arenas.size() == 1 and wiz_enc.extra_arenas[0].display_name == "Fortress Walls", "Open Corners or Fortress Walls")
 
 	print("Nothing wraps or teleports into the Mad Creator's box")
 	run.start_new_run(0)

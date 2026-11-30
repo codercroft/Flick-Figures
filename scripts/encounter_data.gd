@@ -12,6 +12,8 @@ extends Resource
 @export var acts: Array[int] = [1, 2, 3]
 ## The arena layout this fight is played on (null = a random one).
 @export var arena: ArenaData
+## More layouts this fight can use: one is picked at random from `arena` plus these each time (The Evil Wizard: Open Corners or Fortress Walls).
+@export var extra_arenas: Array[ArenaData] = []
 ## Regular encounters: if fewer figures are listed than the act's enemy count (4/5/6), the rest are
 ## Grunts placed in free spots. (Elite encounters leave this off.)
 @export var fill_with_grunts := false
@@ -41,3 +43,12 @@ func enemy_count() -> int:
 	for entry in enemies:
 		total += entry.count
 	return total
+
+
+## The layout for this combat: `arena`, or a random one of `arena` and `extra_arenas`.
+func pick_arena() -> ArenaData:
+	if arena == null or extra_arenas.is_empty():
+		return arena
+	var all: Array[ArenaData] = [arena]
+	all.append_array(extra_arenas)
+	return all[randi() % all.size()]
