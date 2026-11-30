@@ -111,6 +111,9 @@ func on_left_table(figure: Figure, table: Rect2) -> bool:
 	# Re-enter from the far side, keeping the same distance past the edge.
 	position.x = table.position.x + fposmod(position.x - table.position.x, table.size.x)
 	position.y = table.position.y + fposmod(position.y - table.position.y, table.size.y)
+	var combat = RunManager.combat
+	if combat != null and combat.has_method("adjust_wrap"):
+		position = combat.adjust_wrap(figure, position)  # (never into the Mad Creator's box)
 	figure.global_position = position
 	figure.show_popup("Boo!", Color(0.85, 0.9, 1.0))
 	return true

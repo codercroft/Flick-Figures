@@ -4,6 +4,13 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-02: Invisible Guy hits harder, three Brainrot Bros, Mad Creator box rules, Wizard arena
+- **The Invisible Guy**: flick power x1.6 -> x2.5 (`flick_power_multiplier` in `invisible_guy.tres`) and +50% knockback dealt while his shell holds (`DuwallAbility.shell_knockback` 0.5, set in the same file; it ends when the shell breaks and he is a Grunt).
+- **Brainrot Bros**: a third Bro (`brainrot_bro_3.tres`, green) with the same stats and abilities: 3 Bros, 3 flicks per turn (one each), start spots spread across the row in front of the back wall (x 200 / 450 / 700). Sandbox list updated.
+- **Mad Creator vs wrapping and teleporting**: a wrap (Ghost incl. Full Haunt, Wings, Wrap Gift) that would land inside the box now lands just below it (nearest free spot, velocity kept; `Main.adjust_wrap`); wraps through other walls are unchanged. `Figure.teleport_to` refuses a PLAYER figure into the box (Ghost's Teleport simply fails, nothing is used up) and Swap refuses a pair when either player figure would end up inside it. Pins, zones and turrets are objects, not figures, and I did not change them.
+- **Evil Wizard**: always uses Open Corners (`arena` on the encounter).
+- Tests updated (`new_elites_test`, `new_elites2_test` incl. the box rules); AI baseline regenerated (the Bros' lineup changed the seeded picks).
+
 ## 2026-12-01: The Evil Wizard and Brainrot Bros (act 3 elites), enemy_goes_first
 - **Per-encounter `enemy_goes_first`** (new `EncounterData` flag, also `back_wall` and `flick_per_unit`): the combat opens with the enemy turn. Starter Walls pop up for that opening enemy turn; Out the Gate still gives the first PLAYER turn its second flick; Opening Act (player) still applies to the player's first flick; Safety Net's turn indexes count enemy turns as before.
 - **The Evil Wizard** (unique, radius 65, mass 1.6): each enemy turn MOVE (normal AI flick), SUMMON (Grunt / Speedo / Powerhouse, cap 4 alive, `WizardAbility.max_summons`), CURSE on the player's strongest figure (50/50 strip its upgrades, equipment and finish, or turn it into a random plain Common figure; a target with nothing to strip is transformed). Curses live only in the combat (the deck is untouched). Summons flick once each on later turns (never the turn they appear), so the enemy flicks 1 + unacted summons per turn (cap `max_enemy_flicks` 5). Banner text, popups and colored rings show each step. Win when he falls; the summons vanish.

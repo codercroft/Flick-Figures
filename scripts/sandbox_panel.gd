@@ -8,7 +8,7 @@ extends CanvasLayer
 ## Extra height (game units) the combat scene keeps free at the bottom for the strip.
 const STRIP_RESERVE := 250.0
 const STRIP_HEIGHT := 190.0
-const EXTRA_FIGURES := ["swarmling", "sniper", "splitter_mini", "skull_ball", "clustling", "slime_small", "slime_medium", "slime_large", "wall_piece", "ultimate_shieldon", "count_downula", "invisible_guy", "evil_wizard", "brainrot_bro_1", "brainrot_bro_2"]
+const EXTRA_FIGURES := ["swarmling", "sniper", "splitter_mini", "skull_ball", "clustling", "slime_small", "slime_medium", "slime_large", "wall_piece", "ultimate_shieldon", "count_downula", "invisible_guy", "evil_wizard", "brainrot_bro_1", "brainrot_bro_2", "brainrot_bro_3"]
 
 static var tab := "Figures"
 static var place_data: FigureData

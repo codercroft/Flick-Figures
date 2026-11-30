@@ -1792,6 +1792,18 @@ func _on_split_requested(parent: Figure, pieces: Array, grants_flicks: bool) -> 
 	parent.knock_off(knock_off_fade_time, true)
 
 
+## Mad Creator fight: true if a circle at `point` would be inside the box.
+func creator_box_contains(point: Vector2, radius: float) -> bool:
+	return _creator_box != null and _creator_box.contains(point, radius)
+
+
+## A wrap (Ghost, Wings, Wrap Gift) that would land inside the Mad Creator's box lands just below it instead.
+func adjust_wrap(figure: Figure, point: Vector2) -> Vector2:
+	if _creator_box != null and _creator_box.contains(point, figure.radius):
+		return _creator_box.exit_spot(point, figure.radius, _all_figures())
+	return point
+
+
 ## Transfigure: `figure` is replaced by a fresh, plain `data` figure at the same spot, with the same speed and side.
 func transfigure(figure: Figure, data: FigureData) -> Figure:
 	var velocity := figure.linear_velocity
@@ -1831,7 +1843,7 @@ func _knock_off_fallen_figures() -> void:
 				var wrapped := figure.global_position
 				wrapped.x = table.position.x + fposmod(wrapped.x - table.position.x, table.size.x)
 				wrapped.y = table.position.y + fposmod(wrapped.y - table.position.y, table.size.y)
-				figure.global_position = wrapped
+				figure.global_position = adjust_wrap(figure, wrapped)
 				figure.show_popup("Boo!", Color(0.85, 0.9, 1.0))
 				continue
 			if figure.ability.on_left_table(figure, table):
@@ -2027,6 +2039,8 @@ func swap_figures(a: Figure, b: Figure) -> bool:
 		return false
 	var pos_a := a.global_position
 	var pos_b := b.global_position
+	if (a.team == Figure.Team.PLAYER and creator_box_contains(pos_b, a.radius)) or (b.team == Figure.Team.PLAYER and creator_box_contains(pos_a, b.radius)):
+		return false  # (never into the Mad Creator's box)
 	a.teleport_to(pos_b)
 	b.teleport_to(pos_a)
 	for figure in [a, b]:

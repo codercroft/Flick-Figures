@@ -87,8 +87,10 @@ func _all() -> void:
 	main = await _combat(invisible_enc)
 	_check(main._enemies.size() == 1, "he is alone")
 	var guy = main._enemies[0]
+	var other_for_bonus = main._players[0]
 	_check(is_equal_approx(guy.mass, 2.5), "mass 2.5")
-	_check(is_equal_approx(guy.data.flick_power_multiplier, 1.6), "flick power x1.6")
+	_check(is_equal_approx(guy.data.flick_power_multiplier, 2.5), "flick power x2.5")
+	_check(is_equal_approx(guy.ability.shell_knockback, 0.5) and is_equal_approx(guy.ability.get_dealt_knockback_bonus(guy, other_for_bonus), 0.5), "+50% knockback dealt while the shell holds")
 	_check(guy.ability.shell_strength == 8000.0, "shell twice Duwall's")
 	await create_timer(0.2).timeout
 	_check(guy.modulate.a < 0.01, "he is not drawn")

@@ -1133,6 +1133,10 @@ func tick_round() -> void:
 ## sticks even when a physics step is pending; also forgets the velocity history (collision knockback maths).
 ## Returns whether the figure really is there afterwards.
 func teleport_to(point: Vector2) -> bool:
+	if team == Team.PLAYER:  # never put a player figure inside the Mad Creator's box
+		var combat = RunManager.combat
+		if combat != null and combat.has_method("creator_box_contains") and combat.creator_box_contains(point, radius):
+			return false
 	global_position = point
 	var body := get_rid()
 	if body.is_valid():

@@ -22,6 +22,9 @@ func on_left_table(figure: Figure, table: Rect2) -> bool:
 	var pos := figure.global_position
 	pos.x = table.position.x + fposmod(pos.x - table.position.x, table.size.x)
 	pos.y = table.position.y + fposmod(pos.y - table.position.y, table.size.y)
+	var combat = RunManager.combat
+	if combat != null and combat.has_method("adjust_wrap"):
+		pos = combat.adjust_wrap(figure, pos)  # (never into the Mad Creator's box)
 	figure.global_position = pos
 	figure.show_popup("Flap!", Color(1.0, 1.0, 0.8))
 	return true

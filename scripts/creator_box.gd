@@ -17,6 +17,7 @@ extends Node2D
 var creator: Figure
 var summons: Array[FigureData] = []
 var walls: Array[BreakableWall] = []
+var _board := Rect2()
 var _outer := Rect2()
 var _inner := Rect2()
 var _tile_size := 0.0
@@ -26,6 +27,7 @@ var _tile_size := 0.0
 ## and the summon cap.
 func build(board_rect: Rect2, boss: BossData, creator_figure: Figure) -> void:
 	creator = creator_figure
+	_board = board_rect
 	summons = RunManager.boss_summons if not RunManager.boss_summons.is_empty() else boss.summons
 	var origin := Vector2(board_rect.position.x + (board_rect.size.x - box_size) / 2.0, board_rect.position.y + top_margin)
 	_outer = Rect2(origin, Vector2(box_size, box_size))
@@ -47,6 +49,29 @@ func build(board_rect: Rect2, boss: BossData, creator_figure: Figure) -> void:
 		creator.global_position = _inner.get_center()
 		creator.linear_velocity = Vector2.ZERO
 	queue_redraw()
+
+
+## True if a circle of `radius` at `point` touches the box (its walls and floor).
+func contains(point: Vector2, radius: float) -> bool:
+	return _outer.grow(radius).has_point(point)
+
+
+## Where a figure that would wrap into the box ends up instead: just below it, as near its x as there is a free spot.
+func exit_spot(point: Vector2, radius: float, others: Array) -> Vector2:
+	var y := _outer.end.y + radius + 24.0
+	var step := radius * 2.0 + 24.0
+	for i in 12:
+		for sign in [1.0, -1.0]:
+			var x := clampf(point.x + sign * step * ceil(i / 2.0), _board.position.x + radius, _board.end.x - radius)
+			var spot := Vector2(x, y)
+			var free := true
+			for other in others:
+				if is_instance_valid(other) and not other.knocked_off and other.global_position.distance_to(spot) < other.radius + radius + 6.0:
+					free = false
+					break
+			if free:
+				return spot
+	return Vector2(clampf(point.x, _board.position.x + radius, _board.end.x - radius), y)
 
 
 ## True while the Creator's center is inside the box (it can only leave through a broken wall).
