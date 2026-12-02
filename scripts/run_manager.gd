@@ -129,6 +129,7 @@ var picked_figures: Array[FigureData] = []
 
 func _ready() -> void:
 	config = load("res://resources/run_config.tres")
+	EncounterStore.merge_user(config)  # fights saved from the sandbox on this device
 	start_new_run()
 
 

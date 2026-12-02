@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-08: Sandbox encounter export (Save tab, Overwrite, Load encounter)
+- New Save tab in the sandbox sheet: name, act, type (regular / easy pool / elite), flicks per turn, who goes first, fixed or random arena; saves every enemy figure (type, exact position, upgrade path and tier, finish, equipment, carried boosts) as an `EncounterData`. Player figures are ignored.
+- Pools: saved encounters go into the chosen pool at once (they show in the Fights picker, which now also lists the easy pool) and, on a device, again at every start from `user://encounters/` (they replace a repo encounter of the same name on that device).
+- Overwrite: saving a name that exists replaces it (and moves it to the chosen pool). Load encounter: any encounter becomes editable entries in the sandbox, the form fills in from it.
+- Device: `.tres` + `.txt` paste block (Claude Code instructions, summary, full .tres) in `user://encounters/`, with a Copy button. Editor: written to `res://resources/encounters/saved/` and patched into `run_config.tres`, ready to commit. Standing rule: list new or changed encounters in the CHANGELOG when they are added to the repo (none added by this entry).
+- Also: `Main._run_enemy_turn` stops quietly when the sandbox reloads the scene mid-turn. New `EncounterData.saved_pool`. Test `tools/encounter_save_test.gd`.
+- Deviations: regular and easy encounters are still topped up / trimmed to the act's enemy count when played (existing rule), so a 2-enemy regular save plays with 2 extra Grunts at Ascension 0; elites keep exactly what was saved. Loading flattens random spots / position choices into exact positions.
+
 ## 2026-12-07: Evil Wizard rework, Count Downula per-turn countdown, Elite Relics act 3 maps
 - Evil Wizard bug: his summon/curse ran only when the AI's single flick for him finished inside a shared flick loop (a pass, a Bummer takeover, a settle timeout or `no_repeat_enemy` could cut it short), the summon spot search tried one ring of 16 angles, and the curse could re-pick an already plain figure. Now his whole turn is one function (`Main._wizard_turn`): both happen every turn. Test `tools/wizard_turn_test.gd`: 10 seeds x 6 turns, every turn a fresh demote, summon up to the cap and a flick for every living summon.
 - New turn: stays in place (flicks himself only within `edge_margin` 140 px of an edge, `edge_move_distance` 240 px away), then demote -> summon -> every summon (including the new one) flicks. Strip option dropped (fallback only). Goes first, `max_summons` 4, always the Divider arena; start moved to (450, 280) so he is not inside the edge zone at the start. Spawn and summon spots checked against the divider walls.

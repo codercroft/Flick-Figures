@@ -23,6 +23,12 @@ static var player_powers: Array[PowerData] = []
 static var ai_off := false
 static var free_flick := false
 static var sheet_open := true
+## "Load encounter": the encounter's enemies are turned into editable entries once the scene has spawned them (SandboxPanel).
+static var pending_convert := false
+## The encounter being edited (its flags and name are kept when saving over it).
+static var edit_source: EncounterData
+## The save form (Save tab).
+static var form := {"name": "", "act": 1, "pool": "regular", "flicks": 1, "enemy_first": false, "arena_fixed": false}
 
 
 ## From the main menu: a fresh sandbox.
@@ -42,6 +48,9 @@ static func begin() -> void:
 	ai_off = false
 	free_flick = false
 	sheet_open = true
+	pending_convert = false
+	edit_source = null
+	form = {"name": "", "act": 1, "pool": "regular", "flicks": 1, "enemy_first": false, "arena_fixed": false}
 
 
 static func end() -> void:

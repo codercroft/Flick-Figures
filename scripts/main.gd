@@ -1053,6 +1053,8 @@ func _run_enemy_turn() -> void:
 	# The total is read every round: in the per-unit boss fights it changes as pieces appear or fall off.
 	var flicks_taken := 0
 	while flicks_taken < _enemy_flicks_now():
+		if not is_inside_tree():
+			return  # (the sandbox reloaded the scene under us)
 		flicks_taken += 1
 		var total := _enemy_flicks_now()
 		if total > 1:
@@ -1770,7 +1772,7 @@ func _sandbox_spawn_entries() -> void:
 ## Sandbox: one placed figure. Player figures inside the deck strip start on deck; everything else on the board.
 func sandbox_spawn(entry: Dictionary) -> Figure:
 	var team: int = entry.team
-	var figure := _spawn_figure(team, entry.data, entry.pos, entry.equipment, entry.finish, entry.upgrade)
+	var figure := _spawn_figure(team, entry.data, entry.pos, entry.equipment, entry.finish, entry.upgrade, entry.get("boost", {}))
 	entry.node = figure
 	if team == Figure.Team.PLAYER:
 		figure.on_deck = board.deck_rect.has_point(entry.pos)

@@ -25,6 +25,8 @@ extends Resource
 @export var back_wall := false
 ## The fight's own rules decide which enemy acts: the AI adds no rarity bonus when picking (Evil Wizard, Count Downula).
 @export var fixed_enemy_order := false
+## Set on encounters saved from the sandbox ("regular", "easy" or "elite"): which pool `EncounterStore` puts a user:// file into.
+@export var saved_pool := ""
 ## The enemy side flicks once per living enemy unit instead of a fixed number (like Slime). Brainrot Bros.
 @export var flick_per_unit := false
 
