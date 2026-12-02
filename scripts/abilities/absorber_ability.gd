@@ -9,10 +9,11 @@ extends FigureAbility
 
 ## Minimum impact speed (px/s) of the Absorber's own hit to absorb something.
 @export var absorb_speed := 150.0
-## Minimum impact speed (px/s) of a teammate of a held figure to free it.
-@export var escape_speed := 1100.0
-## Tight Grip (Spit tier 1): hits never free a held figure (it still pops out where it fell if the Absorber is knocked off).
-@export var escape_immune := false
+## Heavy Meal (Spit tier 1): each figure it absorbs adds this share of its starting mass to the Absorber for the rest of the
+## combat (stacking, up to `max_mass_gain`). 0 = none.
+@export var mass_per_absorb := 0.0
+## Cap on the total mass bonus from `mass_per_absorb` (1.0 = at most double the starting mass).
+@export var max_mass_gain := 1.0
 ## Rounds until a held figure is fully shrunk (and counts as knocked off).
 @export var shrink_rounds := 3
 ## Gut path: how many figures it can hold, and how much a figure shrinks at once when absorbed (0.5 = half size).
@@ -26,6 +27,8 @@ extends FigureAbility
 
 var held: Array[Dictionary] = []  # {figure, radius, mass, rounds}
 var _armed := false
+var _absorbed_count := 0
+var _base_mass := 0.0
 
 
 func on_flicked(_figure: Figure, _impulse: Vector2) -> void:
@@ -46,12 +49,6 @@ func on_impact(figure: Figure, other: Figure, speed: float, _point: Vector2) -> 
 	if figure.knocked_off or other.knocked_off:
 		return
 	_prune()
-	# A teammate of a held figure hits hard: the most recently absorbed one escapes.
-	if other.team != figure.team and speed >= escape_speed and not escape_immune:
-		for i in range(held.size() - 1, -1, -1):
-			if held[i].figure.team == other.team:
-				_release(figure, i, Vector2.ZERO)
-				return
 	if held.size() >= capacity or not _armed or speed < absorb_speed or other.team == figure.team:
 		return
 	if other.radius >= figure.radius or other.data.uneatable or other.data.boss_body:
@@ -64,7 +61,18 @@ func on_impact(figure: Figure, other: Figure, speed: float, _point: Vector2) -> 
 	_armed = false
 	main.absorb_figure(other)
 	_apply_size(entry)
+	_gain_mass(figure)
 	figure.show_popup("Gulp!", Color(0.8, 0.5, 0.9))
+
+
+## Heavy Meal: +`mass_per_absorb` of the starting mass per absorbed figure, capped by `max_mass_gain`.
+func _gain_mass(figure: Figure) -> void:
+	if mass_per_absorb <= 0.0:
+		return
+	if _absorbed_count == 0:
+		_base_mass = figure.mass
+	_absorbed_count += 1
+	figure.mass = _base_mass * (1.0 + minf(mass_per_absorb * _absorbed_count, max_mass_gain))
 
 
 func on_round_ticked(figure: Figure) -> void:
@@ -141,11 +149,6 @@ func use_tap_ability(figure: Figure, _point: Vector2) -> bool:
 
 func get_absorb_speed(_figure: Figure) -> float:
 	return absorb_speed if held.size() < capacity else 0.0
-
-
-func get_escape_speed(_figure: Figure) -> float:
-	_prune()
-	return escape_speed if not held.is_empty() and not escape_immune else 0.0
 
 
 func get_held_figure(_figure: Figure) -> Figure:

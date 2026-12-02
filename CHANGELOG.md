@@ -4,6 +4,16 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-06: Relic row, Shieldon/Absorber/Bloodluster changes, Bumper Duo arena, Bomb Duo mass, rarity pick bonus
+- Relic row: round relic icons under the top bar on every screen that has it (scrolls sideways, tap for a description, 64 px tall, only while you hold relics; `TopBar.height()` includes it).
+- Bloodluster: base damping stack +50% per kill (was +35%); Frenzy tier 1 still +20%, tier 3 unchanged.
+- Ultimate Shieldon: hits on an intact segment now transfer no knockback at all (multiplier 0.0, plus a temporary x1000 mass while a figure is about to hit or touching an intact segment, because the multiplier alone still let a heavy hitter slide him ~45 px for one frame). Explosions on the shield side move him not at all; segments still take damage; hitters bounce. Test `tools/shield_nokb_test.gd` (Duwall, Bumper, Pusher, Powerhouse, a 6000-force blast: under 0.1 px; open-side hit still moves him). Deviation: his open-side multiplier is still x2.0 (your note said x2.5), unchanged.
+- Absorber: a held figure is never freed by hits (escape code and `escape_speed` / `escape_immune` removed; the AI's rescue bonus went with them). Tight Grip replaced by Heavy Meal (Spit tier 1): +20% mass per absorbed figure for the combat (`mass_per_absorb` 0.2, cap `max_mass_gain` 1.0).
+- Bumper Duo: from Hardened Elites (level 6) up always Corner Posts (new `EncounterData.hard_arena`); below it stays random.
+- Bomb Duo: both bodies mass 5.0 (was 2.5); flick power raised 2.2 -> 3.5 so their full-power flicks travel about as far as a slightly slower Grunt.
+- Enemy AI: rarity pick bonus when ranking which enemy flicks (Common 25 / Uncommon 50 / Rare 80, Grunt 0; `@export`s on EnemyAI). Skipped for boss fights, boss bodies and encounters with `fixed_enemy_order` (Evil Wizard, Count Downula). AI baseline regenerated (10 of 60 sampled choices changed, as intended).
+- Tests: `tools/misc_changes_test.gd`, `tools/shield_nokb_test.gd`; `balance_test` and `new_bosses_test` updated.
+
 ## 2026-12-05: Elite pool moves, Evil Wizard arenas and mass
 - Count Downula moved to act 3, The Evil Wizard to act 2. Pools: act 2 = Ultimate Shieldon, The Invisible Guy, Evil Wizard; act 3 = Mirror Match, Count Downula, Brainrot Bros.
 - Evil Wizard: random Open Corners or Fortress Walls each fight (new `EncounterData.extra_arenas` + `pick_arena()`); mass 1.6 -> 3.2 (in `evil_wizard.tres`). Checked over 60 fights: start and summon spots clear of walls and bunkers on both arenas (`tools/elite_pools_test.gd`).

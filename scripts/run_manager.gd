@@ -96,6 +96,8 @@ var enemy_flicks_per_turn := 1
 var enemy_flick_per_unit := false
 ## The combat is started by the ENEMY side (EncounterData.enemy_goes_first) and has a full-width back wall (EncounterData.back_wall).
 var enemy_goes_first := false
+## The encounter's own AI decides the enemy order: no rarity pick bonus (Bomb Duo's partner rule is a boss fight, so it is skipped there anyway).
+var encounter_fixed_order := false
 var encounter_back_wall := false
 ## True when the enemies start in one straight row (The Wall).
 var enemies_in_row := false
@@ -1004,6 +1006,7 @@ func _build_lineup() -> void:
 	encounter_arena = null
 	random_spot_indices.clear()
 	enemy_goes_first = false
+	encounter_fixed_order = false
 	encounter_back_wall = false
 	easy_start = false
 	enemy_flick_per_unit = false
@@ -1360,7 +1363,10 @@ func _place_random_spots() -> void:
 func _build_encounter(encounter: EncounterData) -> void:
 	encounter_name = encounter.display_name
 	encounter_arena = encounter.pick_arena()
+	if encounter.hard_arena != null and asc(config.ascension.level_elites):
+		encounter_arena = encounter.hard_arena
 	enemy_goes_first = encounter.enemy_goes_first
+	encounter_fixed_order = encounter.fixed_enemy_order
 	encounter_back_wall = encounter.back_wall
 	enemy_flick_per_unit = encounter.flick_per_unit
 	for entry in encounter.enemies:

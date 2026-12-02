@@ -13,6 +13,7 @@ var subtitle := Label.new()
 var scroll := ScrollContainer.new()
 var content := VBoxContainer.new()
 var actions := VBoxContainer.new()
+var _column: VBoxContainer
 
 
 func _ready() -> void:
@@ -28,6 +29,7 @@ func _ready() -> void:
 	column.offset_bottom = -(24.0 + insets.bottom)
 	column.add_theme_constant_override("separation", 12)
 	add_child(column)
+	_column = column
 
 	title.add_theme_font_size_override("font_size", 46)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -52,6 +54,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _column != null:
+		_column.offset_top = TopBar.height() + 16.0  # (a relic gained on this screen adds the relic row)
 	subtitle.visible = subtitle.text != ""
 
 

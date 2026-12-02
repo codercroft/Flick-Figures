@@ -43,6 +43,13 @@ const TOUCH_MARGIN := 4.0
 @export var self_knock_off_penalty := 300.0
 ## Attacks scoring below this are skipped in favor of repositioning.
 @export var min_attack_score := 40.0
+## Which enemy flicks: a rating bonus for higher-rarity figures, added to a candidate's shot only when comparing candidates
+## (Grunts and unrated figures 0), so a Rare with a decent shot beats a Grunt with a slightly better one. Not used in boss
+## fights, for boss bodies, or in encounters whose own AI sets the order (`EncounterData.fixed_enemy_order`: Bomb Duo's partner
+## rule, Evil Wizard, Count Downula).
+@export var rarity_pick_bonus_common := 25.0
+@export var rarity_pick_bonus_uncommon := 50.0
+@export var rarity_pick_bonus_rare := 80.0
 ## An EXTRA flick (Speedo's second shot) is only taken if the attack scores at least this much.
 @export var bonus_flick_min_score := 120.0
 
@@ -154,7 +161,6 @@ const TOUCH_MARGIN := 4.0
 @export var spray_min_water := 0.8
 ## Absorber: value of a hit that absorbs a smaller player figure; of a hard hit on a player Absorber holding an ally.
 @export var absorber_absorb_bonus := 200.0
-@export var absorber_rescue_bonus := 220.0
 @export var blastoid_hit_bonus := 40.0
 ## Alchemist: value of each player figure caught in a new debuff zone (nearer the middle counts more).
 @export var zone_value_per_figure := 70.0
@@ -295,6 +301,7 @@ func _choose_flick_core(candidates: Array, players: Array[Figure], table: Rect2,
 	_prepare()
 	var best := {}
 	var best_enemy: Figure = null
+	var best_rank := 0.0
 	var started := Time.get_ticks_msec()
 	candidates = candidates.duplicate()
 	candidates.shuffle()
@@ -308,9 +315,11 @@ func _choose_flick_core(candidates: Array, players: Array[Figure], table: Rect2,
 			shot.score -= bummer_flick_penalty  # a flick would be taken over: only when nothing else is worth it
 		if min_score > -INF and (shot.kind == "reposition" or shot.score < min_score):
 			continue
-		if best.is_empty() or _shot_rank(shot) > _shot_rank(best):
+		var rank := _shot_rank(shot) + _rarity_pick_bonus(enemy)
+		if best.is_empty() or rank > best_rank:
 			best = shot
 			best_enemy = enemy
+			best_rank = rank
 	if best.is_empty():
 		return {}
 	# Small random aim error: worse accuracy = bigger error.
@@ -335,6 +344,21 @@ func _choose_flick_core(candidates: Array, players: Array[Figure], table: Rect2,
 		result["pin"] = best.pin
 		result["pin_radius"] = best.pin_radius
 	return result
+
+
+## The `rarity_pick_bonus_*` of an enemy figure (0 for Grunts / unrated figures, boss fights, boss bodies, fixed-order encounters).
+func _rarity_pick_bonus(enemy: Figure) -> float:
+	if enemy.team != Figure.Team.ENEMY or enemy.data.boss_body or RunManager.encounter_fixed_order:
+		return 0.0
+	if RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS:
+		return 0.0
+	var registry: FigureRegistry = RunManager.config.registry
+	if registry == null or not registry.draftable.has(enemy.base_data):
+		return 0.0
+	match enemy.base_data.rarity:
+		0: return rarity_pick_bonus_common
+		1: return rarity_pick_bonus_uncommon
+		_: return rarity_pick_bonus_rare
 
 
 ## Attacks (and ally shots) always outrank repositioning; the score breaks ties inside a kind.
@@ -604,11 +628,6 @@ func _score_attack(enemy: Figure, shape: CircleShape2D, direction: Vector2, spee
 	if absorb_need > 0.0 and other.team == _foe and other.radius < enemy.radius \
 			and not other.data.uneatable and not other.data.boss_body and hit_speed >= absorb_need:
 		score += absorber_absorb_bonus * weight
-	var escape_need := other.ability.get_escape_speed(other)
-	if escape_need > 0.0 and other.team == _foe and hit_speed >= escape_need:
-		var held := other.ability.get_held_figure(other)
-		if held != null and held.team == enemy.team:
-			score += absorber_rescue_bonus * weight
 	# Rally: its flick sends each teammate toward that teammate's nearest player figure.
 	score += _rally_value(enemy, table) * weight
 	# Eater: touching a smaller figure eats it.

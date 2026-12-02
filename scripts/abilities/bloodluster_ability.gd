@@ -8,7 +8,7 @@ extends FigureAbility
 ## The stacks reset at the start of every round and whenever it becomes flickable again.
 
 ## Extra damping per stack (0.35 = +35% of its normal damping per stack).
-@export var damping_per_stack := 0.35
+@export var damping_per_stack := 0.5
 @export var pip_color := Color(1.0, 0.3, 0.3)
 ## Frenzy path: its first kill each combat recharges an ally.
 @export var first_blood_recharge := false

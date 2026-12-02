@@ -110,8 +110,8 @@ func _all() -> void:
 	_check(run.enemies.size() == 2 and run.enemy_flick_per_unit, "Bomb Duo lineup: 2 bodies, flicks per unit")
 	var big: Dictionary = run.enemy_scale(0)
 	var miner: Dictionary = run.enemy_scale(1)
-	_check(is_equal_approx(run.enemies[0].radius * big.size, 85.0) and is_equal_approx(run.enemies[0].mass * big.mass, 2.5), "Aggro-bom boss body: radius 85, mass 2.5")
-	_check(is_equal_approx(run.enemies[1].radius * miner.size, 70.0) and is_equal_approx(run.enemies[1].mass * miner.mass, 2.5), "Land Miner boss body: radius 70, mass 2.5")
+	_check(is_equal_approx(run.enemies[0].radius * big.size, 85.0) and is_equal_approx(run.enemies[0].mass * big.mass, 5.0), "Aggro-bom boss body: radius 85, mass 5.0")
+	_check(is_equal_approx(run.enemies[1].radius * miner.size, 70.0) and is_equal_approx(run.enemies[1].mass * miner.mass, 5.0), "Land Miner boss body: radius 70, mass 5.0")
 	_check(run.enemy_gear[0].upgrade == Vector2i(0, 1) and run.enemy_gear[1].upgrade == Vector2i(0, 1), "Bomb Duo base: Fuse tier 1 and Multi-Mine tier 1")
 	_check(run.enemy_boosts[1].ability_values.get("support_partner", false), "the miner is flagged to support its bomb")
 	run.ascension = 9

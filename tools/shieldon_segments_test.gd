@@ -97,7 +97,7 @@ func _all() -> void:
 	_check(sab.bearing_covered(sab.shield_angle(), toward_player), "turned so an intact segment faces the player")
 	var grunt = _main._players[0]
 	var covered_mult: float = sab.get_knockback_multiplier(boss, grunt)
-	_check(absf(covered_mult - 0.1) < 0.001, "an intact segment faces the nearest player: x%.2f" % covered_mult)
+	_check(absf(covered_mult - 0.0) < 0.001, "an intact segment faces the nearest player: x%.2f" % covered_mult)
 	var broken_dir: Vector2 = Vector2.from_angle(sab.segment_center(1, sab.shield_angle()))
 	grunt.global_position = boss.global_position + broken_dir * 300.0
 	var open_mult: float = sab.get_knockback_multiplier(boss, grunt)

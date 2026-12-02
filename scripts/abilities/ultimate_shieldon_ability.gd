@@ -22,7 +22,12 @@ extends FigureAbility
 @export var shield_thickness := 26.0
 @export var shield_gap := 12.0
 ## Share of knockback the Shieldon takes from hits that come from an intact shield segment.
-@export var shield_knockback_multiplier := 0.1
+@export var shield_knockback_multiplier := 0.0
+## While a figure is about to hit (or touching) an intact segment, his mass is multiplied by this so the physics engine itself
+## gives him no velocity from the hit (the knockback multiplier alone would still let him slide one frame). Back to normal after.
+@export var shield_mass_multiplier := 1000.0
+## How far ahead (seconds of the hitter's own speed) a figure counts as "about to hit".
+@export var shield_lookahead := 0.06
 ## Collision polygon steps for the WHOLE arc (split between the segments).
 @export var arc_steps := 24
 ## Knockback taken from hits on the OPEN side, on a broken segment, or while no shield is up.
@@ -33,6 +38,7 @@ var _up := false
 var _health: Array[float] = []  # damage taken per segment
 var _broken: Array[bool] = []
 var _shapes: Array[CollisionPolygon2D] = []  # one per segment (null once broken)
+var _normal_mass := 0.0  # > 0 while the mass is multiplied
 
 
 func _ensure_state() -> void:
@@ -166,6 +172,7 @@ func segment_at(bearing: float) -> int:
 
 func _drop(figure: Figure) -> void:
 	_ensure_state()
+	_restore_mass(figure)
 	for i in _shapes.size():
 		var shape := _shapes[i]
 		if shape != null and is_instance_valid(shape):
@@ -174,6 +181,33 @@ func _drop(figure: Figure) -> void:
 		_shapes[i] = null
 	_up = false
 	figure.queue_redraw()
+
+
+func on_physics_process(figure: Figure, delta: float) -> void:
+	if not _up or figure.knocked_off:
+		_restore_mass(figure)
+		return
+	var threat := false
+	for node in figure.get_tree().get_nodes_in_group("figures"):
+		var other := node as Figure
+		if other == null or other == figure or other.knocked_off or other.held or not covers(figure, other.global_position):
+			continue
+		var reach := figure.radius + shield_gap + shield_thickness + other.radius + other.linear_velocity.length() * maxf(shield_lookahead, delta * 2.0) + 12.0
+		if other.global_position.distance_to(figure.global_position) <= reach:
+			threat = true
+			break
+	if threat and _normal_mass <= 0.0:
+		_normal_mass = figure.mass
+		figure.mass = _normal_mass * shield_mass_multiplier
+	elif not threat:
+		_restore_mass(figure)
+
+
+func _restore_mass(figure: Figure) -> void:
+	if _normal_mass > 0.0:
+		if is_instance_valid(figure):
+			figure.mass = _normal_mass
+		_normal_mass = 0.0
 
 
 func has_shield() -> bool:

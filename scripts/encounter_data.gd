@@ -14,6 +14,8 @@ extends Resource
 @export var arena: ArenaData
 ## More layouts this fight can use: one is picked at random from `arena` plus these each time (The Evil Wizard: Open Corners or Fortress Walls).
 @export var extra_arenas: Array[ArenaData] = []
+## From the Hardened Elites Ascension up this fight always uses this layout instead (Bumper Duo: Corner Posts). Below it, `arena` / random.
+@export var hard_arena: ArenaData
 ## Regular encounters: if fewer figures are listed than the act's enemy count (4/5/6), the rest are
 ## Grunts placed in free spots. (Elite encounters leave this off.)
 @export var fill_with_grunts := false
@@ -21,6 +23,8 @@ extends Resource
 @export var enemy_goes_first := false
 ## A full-width wall along the top edge behind the enemies (like the boss arenas). Brainrot Bros.
 @export var back_wall := false
+## The fight's own rules decide which enemy acts: the AI adds no rarity bonus when picking (Evil Wizard, Count Downula).
+@export var fixed_enemy_order := false
 ## The enemy side flicks once per living enemy unit instead of a fixed number (like Slime). Brainrot Bros.
 @export var flick_per_unit := false
 

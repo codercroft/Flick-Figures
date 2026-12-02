@@ -141,25 +141,24 @@ func _all() -> void:
 	await _start([_entry(absorber, 0, Vector2(540, 1000)), _entry(grunt, 1, Vector2(540, 700)), _entry(grunt, 1, Vector2(700, 700))])
 	var ab = _main._players[0]
 	var ao = ab.ability
-	_check(ao.absorb_speed == 150.0 and ao.escape_speed == 1100.0, "absorb at 150 px/s, escape at 1100 px/s")
+	_check(ao.absorb_speed == 150.0, "absorb at 150 px/s")
 	var victim = _main._enemies[0]
 	var mate = _main._enemies[1]
 	ao._armed = true
 	ao.on_impact(ab, victim, 200.0, victim.global_position)
 	_check(ao.held.size() == 1 and not _main._enemies.has(victim), "absorbed at 200 px/s")
-	ao.on_impact(ab, mate, 1000.0, mate.global_position)
-	_check(ao.held.size() == 1, "a 1000 px/s hit from a teammate does not free it")
-	ao.on_impact(ab, mate, 1200.0, mate.global_position)
-	_check(ao.held.is_empty() and _main._enemies.has(victim), "a 1200 px/s hit does")
+	ao.on_impact(ab, mate, 3000.0, mate.global_position)
+	_check(ao.held.size() == 1 and ao.get_escape_speed(ab) == 0.0, "no hit, however hard, frees a held figure")
+	var base_mass: float = ab.mass
 	await _start([_entry(absorber, 0, Vector2(540, 1000), Vector2i(1, 1)), _entry(grunt, 1, Vector2(540, 700)), _entry(grunt, 1, Vector2(700, 700))])
 	ab = _main._players[0]
 	ao = ab.ability
 	victim = _main._enemies[0]
 	mate = _main._enemies[1]
+	base_mass = ab.mass
 	ao._armed = true
 	ao.on_impact(ab, victim, 200.0, victim.global_position)
-	ao.on_impact(ab, mate, 3000.0, mate.global_position)
-	_check(ao.held.size() == 1 and ao.get_escape_speed(ab) == 0.0, "Tight Grip: hits can never free it")
+	_check(is_equal_approx(ab.mass, base_mass * 1.2), "Heavy Meal: +20% mass after absorbing (%f vs %f)" % [ab.mass, base_mass])
 	ab.global_position = Vector2(2000, 1000)  # off the table
 	ab.knock_off(0.05)
 	await _frames(2)
