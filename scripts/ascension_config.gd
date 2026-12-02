@@ -25,7 +25,7 @@ var max_level: int:
 	"Enemies can carry upgrade tiers (tier 1 on a path; elites roll like the next act and can reach tier 2).",
 	"Elites get a stat boost and a fitting item on every enemy.",
 	"Figure rewards offer 2 choices instead of 3, and chance drops are halved.",
-	"Elites carry an enemy relic in every act.",
+	"Elites carry an enemy relic in every act, and act 3 maps have about twice as many elites (on about half of them one whole row is elites).",
 	"Bosses are tougher: The Wall creeps faster, 7 snipers, Trangle spins faster and flicks 3 times, Slimes split into 3, Skull-o-tron has 4 arms, Mad Creator summons a Bombo instead of a Grunt, Slippery Jim starts with 7 stacks, Bomb Duo's Aggro-bom and Land Miner carry tier 3 upgrades, Fat Man needs 10 hits.",
 	"+1 enemy in every regular combat (on top of Rising Threat).",
 	"After the act 3 boss you fight the other act 3 boss straight away. Beat both to win.",
@@ -76,6 +76,10 @@ var max_level: int:
 @export_group("Elite Relics")
 ## Enemy relics an elite carries in every act.
 @export var elite_relics := 1
+## Act 3 maps also get more elites: the normal elite chance is multiplied by this...
+@export var act3_elite_chance_multiplier := 2.0
+## ...and on this share of act 3 maps one row (from the elite start row on, never the chest row) is ALL elites.
+@export_range(0.0, 1.0) var act3_elite_row_chance := 0.5
 
 @export_group("Boss Upgrades")
 ## The Wall: its creep distance is multiplied by this.

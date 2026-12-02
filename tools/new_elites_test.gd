@@ -51,8 +51,8 @@ func _all() -> void:
 	_check(dd.freeze and not dd.data.can_flick, "he is static and cannot flick")
 	_check(ghost.ability.wraps_on_opponent_turn if "wraps_on_opponent_turn" in ghost.ability else true, "the Ghost carries Full Haunt")
 	_check(dd.ability.countdown() == 5, "the countdown starts at 5")
-	main.player_flicks = 3
-	_check(dd.ability.countdown() == 2, "it falls with every player flick")
+	main.player_turns_done = 3
+	_check(dd.ability.countdown() == 2, "it falls with every finished player turn")
 	await create_timer(0.3).timeout
 	var start: Vector2 = dd.global_position
 	dd.take_knockback(Vector2(0, 5000), main._players[0])
@@ -66,7 +66,7 @@ func _all() -> void:
 	await create_timer(0.3).timeout
 	_check(dd.ability.released and not dd.freeze and dd.data.can_flick, "all minions gone: he is released and can flick")
 	_check(is_equal_approx(dd.ability.get_knockback_multiplier(dd, null), 2.5), "he takes x2.5 knockback")
-	main.player_flicks = 99
+	main.player_turns_done = 99
 	main.turret_side = 1
 	await create_timer(0.5).timeout
 	_check(not dd.ability.exploded and main._players.size() > 0, "a released Downula never explodes")
@@ -75,7 +75,7 @@ func _all() -> void:
 
 	main = await _combat(downula_enc)
 	dd = main._enemies.filter(func(e): return e.data.display_name == "Count Downula")[0]
-	main.player_flicks = 5
+	main.player_turns_done = 5
 	main.turret_side = 1  # (the enemy turn begins)
 	await create_timer(1.0).timeout
 	_check(main._players.is_empty(), "at 0 on the enemy's turn every player figure is gone")

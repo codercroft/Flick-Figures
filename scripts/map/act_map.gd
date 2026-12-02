@@ -10,6 +10,10 @@ var boss_id := -1
 
 
 ## Ids of the nodes in a column.
+## The column that is all elites (-1 = none): only on act 3 maps from the Elite Relics Ascension.
+var elite_row := -1
+
+
 func column_ids(column: int) -> Array[int]:
 	var ids: Array[int] = []
 	for node in nodes:
@@ -43,7 +47,7 @@ func min_shops_on_any_path() -> int:
 ## True if no node is a dead end of elites: from every node at least one next step is not an elite.
 func elites_are_optional() -> bool:
 	for node in nodes:
-		if node.next.is_empty():
+		if node.next.is_empty() or (elite_row >= 0 and nodes[node.next[0]].column == elite_row):
 			continue
 		var has_other := false
 		for id in node.next:
@@ -54,14 +58,16 @@ func elites_are_optional() -> bool:
 	return true
 
 
-static func generate(config: MapConfig, rng: RandomNumberGenerator = null) -> ActMap:
+## `elite_chance_multiplier` and `elite_row_chance` are the Elite Relics Ascension's act 3 changes: more elites, and a chance that
+## one row (from `elite_from_column` on, never the chest row) is ALL elites so every path fights at least one.
+static func generate(config: MapConfig, rng: RandomNumberGenerator = null, elite_chance_multiplier := 1.0, elite_row_chance := 0.0) -> ActMap:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
-	return _generate_once(config, rng)
+	return _generate_once(config, rng, elite_chance_multiplier, elite_row_chance)
 
 
-static func _generate_once(config: MapConfig, rng: RandomNumberGenerator) -> ActMap:
+static func _generate_once(config: MapConfig, rng: RandomNumberGenerator, elite_chance_multiplier := 1.0, elite_row_chance := 0.0) -> ActMap:
 	var map := ActMap.new()
 	map.columns = config.columns
 	map.lanes = config.lanes
@@ -125,7 +131,7 @@ static func _generate_once(config: MapConfig, rng: RandomNumberGenerator) -> Act
 	map.boss_id = boss.id
 	for id in map.column_ids(config.columns - 1):
 		map.nodes[id].next.append(boss.id)
-	map._assign_types(config, rng)
+	map._assign_types(config, rng, elite_chance_multiplier, elite_row_chance)
 	return map
 
 
@@ -137,17 +143,26 @@ static func _has_incoming(map: ActMap, column: int, id: int) -> bool:
 
 
 ## Gives every node its type.
-func _assign_types(config: MapConfig, rng: RandomNumberGenerator) -> void:
+func _assign_types(config: MapConfig, rng: RandomNumberGenerator, elite_chance_multiplier := 1.0, elite_row_chance := 0.0) -> void:
 	# The chest row: ONE whole column of chests, so every path passes exactly one chest.
 	var chest_column := clampi(config.chest_column, 1, columns - 1)
 	for node in nodes:
 		if node.column == chest_column and node.type != MapNode.Type.BOSS:
 			node.type = MapNode.Type.TREASURE
+	# An all-elite row (Elite Relics Ascension, act 3): reserved first, so no shop or event lands in it.
+	elite_row = -1
+	if elite_row_chance > 0.0 and rng.randf() < elite_row_chance:
+		var choices: Array[int] = []
+		for column in range(config.elite_from_column, columns):
+			if column != chest_column:
+				choices.append(column)
+		if not choices.is_empty():
+			elite_row = choices[rng.randi_range(0, choices.size() - 1)]
 	# Shops: a random number (shop_count_weights), each in its own row (column), never before row
 	# shop_from_column, and not in the chest row. There is no guarantee that a path reaches one.
 	var rows: Array[int] = []
 	for column in range(config.shop_from_column, columns):
-		if column != chest_column:
+		if column != chest_column and column != elite_row:
 			rows.append(column)
 	rows.shuffle()
 	for i in mini(_shop_count(config, rng), rows.size()):
@@ -157,7 +172,7 @@ func _assign_types(config: MapConfig, rng: RandomNumberGenerator) -> void:
 	# Events: same rules as shops (from row event_from_column, one per row), on plain combat nodes.
 	var event_rows: Array[int] = []
 	for column in range(config.event_from_column, columns):
-		if column != chest_column:
+		if column != chest_column and column != elite_row:
 			event_rows.append(column)
 	event_rows.shuffle()
 	var placed := 0
@@ -175,8 +190,11 @@ func _assign_types(config: MapConfig, rng: RandomNumberGenerator) -> void:
 	# Elites: only from the middle on, never forced, at least one per act.
 	for node in nodes:
 		if node.type == MapNode.Type.COMBAT and node.column >= config.elite_from_column \
-				and rng.randf() < config.elite_chance:
+				and rng.randf() < config.elite_chance * elite_chance_multiplier:
 			node.type = MapNode.Type.ELITE
+	if elite_row >= 0:
+		for id in column_ids(elite_row):
+			nodes[id].type = MapNode.Type.ELITE
 	_make_elites_optional()
 	if not _has_type(MapNode.Type.ELITE):
 		var later: Array[int] = []
@@ -237,8 +255,8 @@ func _all_parents_have_alternatives(id: int) -> bool:
 ## Elites are never forced: if all of a node's next steps are elites, one becomes a combat.
 func _make_elites_optional() -> void:
 	for node in nodes:
-		if node.next.is_empty():
-			continue
+		if node.next.is_empty() or (elite_row >= 0 and nodes[node.next[0]].column == elite_row):
+			continue  # (the all-elite row is the one place elites are forced)
 		var all_elite := true
 		for id in node.next:
 			if nodes[id].type != MapNode.Type.ELITE:

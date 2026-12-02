@@ -407,7 +407,12 @@ func _start_act() -> void:
 	boss = act_bosses[act] if act < act_bosses.size() else config.registry.random_boss()
 	var map_rng := RandomNumberGenerator.new()
 	map_rng.seed = hash([run_seed, act])
-	map = ActMap.generate(config.map, map_rng)
+	var elite_multiplier := 1.0
+	var elite_row_chance := 0.0
+	if asc(config.ascension.level_relics) and act == config.acts - 1:  # Elite Relics: act 3 is full of elites
+		elite_multiplier = config.ascension.act3_elite_chance_multiplier
+		elite_row_chance = config.ascension.act3_elite_row_chance
+	map = ActMap.generate(config.map, map_rng, elite_multiplier, elite_row_chance)
 	current_node = -1
 	node = null
 	enemies.clear()

@@ -1,17 +1,16 @@
-[gd_resource type="Resource" script_class="EncounterData" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="EncounterData" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/encounter_enemy.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/encounter_data.gd" id="2"]
 [ext_resource type="Resource" path="res://resources/figures/evil_wizard.tres" id="f0"]
 
-[ext_resource type="Resource" path="res://resources/arenas/open_corners.tres" id="arena"]
-[ext_resource type="Resource" path="res://resources/arenas/fortress.tres" id="arena2"]
+[ext_resource type="Resource" path="res://resources/arenas/divider_gaps.tres" id="arena"]
 
 [sub_resource type="Resource" id="enemy_0"]
 script = ExtResource("1")
 figure = ExtResource("f0")
 count = 1
-positions = Array[Vector2]([Vector2(450, 200)])
+positions = Array[Vector2]([Vector2(450, 280)])
 
 [resource]
 script = ExtResource("2")
@@ -19,7 +18,6 @@ display_name = "The Evil Wizard"
 enemies = Array[ExtResource("1")]([SubResource("enemy_0")])
 acts = Array[int]([2])
 arena = ExtResource("arena")
-extra_arenas = Array[ArenaData]([ExtResource("arena2")])
 enemy_flicks_per_turn = 1
 enemy_goes_first = true
 fixed_enemy_order = true

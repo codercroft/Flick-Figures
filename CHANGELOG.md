@@ -4,6 +4,13 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-07: Evil Wizard rework, Count Downula per-turn countdown, Elite Relics act 3 maps
+- Evil Wizard bug: his summon/curse ran only when the AI's single flick for him finished inside a shared flick loop (a pass, a Bummer takeover, a settle timeout or `no_repeat_enemy` could cut it short), the summon spot search tried one ring of 16 angles, and the curse could re-pick an already plain figure. Now his whole turn is one function (`Main._wizard_turn`): both happen every turn. Test `tools/wizard_turn_test.gd`: 10 seeds x 6 turns, every turn a fresh demote, summon up to the cap and a flick for every living summon.
+- New turn: stays in place (flicks himself only within `edge_margin` 140 px of an edge, `edge_move_distance` 240 px away), then demote -> summon -> every summon (including the new one) flicks. Strip option dropped (fallback only). Goes first, `max_summons` 4, always the Divider arena; start moved to (450, 280) so he is not inside the edge zone at the start. Spawn and summon spots checked against the divider walls.
+- Count Downula: the countdown (start 5) ticks once per finished player turn (`Main.player_turns_done`, bumped in `_to_enemy_turn`), not per flick; Rewind restores it.
+- Ascension 8 (Elite Relics): act 3 maps get x2 elite chance (`act3_elite_chance_multiplier`) and on about half (`act3_elite_row_chance` 0.5) one row from column 3 on (never the chest) is all elites. That row is reserved before shops/events, so those maps have at most 2 shops and 2 events (average 1.9 each, was 2.0). Test `tools/map_elites_test.gd` (600 maps).
+- AI baseline regenerated (one sampled choice changed).
+
 ## 2026-12-06: Relic row, Shieldon/Absorber/Bloodluster changes, Bumper Duo arena, Bomb Duo mass, rarity pick bonus
 - Relic row: round relic icons under the top bar on every screen that has it (scrolls sideways, tap for a description, 64 px tall, only while you hold relics; `TopBar.height()` includes it).
 - Bloodluster: base damping stack +50% per kill (was +35%); Frenzy tier 1 still +20%, tier 3 unchanged.

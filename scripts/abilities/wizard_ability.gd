@@ -1,21 +1,23 @@
 class_name WizardAbility
 extends FigureAbility
-## The Evil Wizard (a unique act 3 elite). Each enemy turn he takes THREE actions in order (Main drives them): 1 MOVE (a normal AI
-## flick of himself), 2 SUMMON (a random Grunt, Speedo or Powerhouse next to him, never more than `max_summons` alive; each
-## summon flicks once on later enemy turns), 3 CURSE (on the player's strongest figure, 50/50: strip all its upgrades, equipment and
-## finish for this combat, or turn it into a random plain Common figure for this combat; both revert after the fight because the
-## deck itself is never touched). The fight is won when he is knocked off (the summons vanish).
+## The Evil Wizard (a unique act 2 elite). He stays where he is and goes first. Each enemy turn (Main._wizard_turn drives it): (0) only
+## when he is within `edge_margin` of a table edge he flicks himself `edge_move_distance` away from it, then 1 DEMOTE (the player's
+## strongest figure becomes a random plain Common figure for this combat), 2 SUMMON (a Grunt, Speedo or Powerhouse next to him, never
+## more than `max_summons` alive: at the cap he skips the summon but still demotes) and 3 every living summon, the new one included,
+## flicks once. The fight is won when he is knocked off (the summons vanish). The deck itself is never touched.
 
 ## Figures he can summon (one at random).
 @export var summon_pool: Array[FigureData] = []
 ## At most this many summons alive at once.
 @export var max_summons := 4
-## Chance the curse strips gear (otherwise it transforms). A target with nothing to strip is transformed instead.
-@export_range(0.0, 1.0) var strip_chance := 0.5
+## He only flicks himself when his body is within this many px of a table edge (and then only to move away from it).
+@export var edge_margin := 140.0
+## How far (px) that edge flick carries him.
+@export var edge_move_distance := 240.0
 ## Distance from his edge at which a summon appears.
 @export var summon_gap := 40.0
 @export var summon_color := Color(0.7, 0.5, 1.0)
-@export var strip_color := Color(1.0, 0.55, 0.2)
+@export var strip_color := Color(1.0, 0.55, 0.2)  # (only the no-Common-form fallback strips gear)
 @export var transform_color := Color(0.4, 0.9, 0.6)
 
 

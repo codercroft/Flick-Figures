@@ -1,6 +1,6 @@
 class_name DownulaAbility
 extends FigureAbility
-## Count Downula: a static, unkillable figure with a big countdown on him. The number is `start_count` minus the player's flicks.
+## Count Downula: a static, unkillable figure with a big countdown on him. The number is `start_count` minus the player's finished TURNS (`Main.player_turns_done`: it ticks when control passes to the enemy, so bonus flicks, Extra Turn and Out the Gate flicks inside one turn do not count).
 ## When it reaches 0 (checked when the enemy turn starts, so the flick that got it there can still save you by knocking off the last
 ## minion) he explodes and knocks every player figure off the table. Once every other enemy figure (his minions) is gone the
 ## countdown stops for good and he becomes a normal movable figure that takes heavy knockback and flicks like a Grunt.
@@ -33,8 +33,8 @@ func _hold(figure: Figure) -> void:
 ## The number shown now.
 func countdown() -> int:
 	var combat = RunManager.combat
-	var flicks: int = combat.player_flicks if combat != null else 0
-	return maxi(start_count - flicks, 0)
+	var turns: int = combat.player_turns_done if combat != null else 0
+	return maxi(start_count - turns, 0)
 
 
 func get_knockback_multiplier(_figure: Figure, _source: Figure) -> float:
