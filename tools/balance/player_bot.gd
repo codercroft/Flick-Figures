@@ -54,7 +54,7 @@ func _turn() -> void:
 	await _use_powers()
 	if not _can_act():
 		return
-	if main._fat_man != null:  # Fat Man has no figures to flick at: the bot shoots at his stomach
+	if main._fat_man != null and main._fat_man.phase == 1:  # Fat Man's phase 1 has no figures to flick at: the bot shoots at his stomach
 		where = "Fat Man"
 		_fat_man_shot()
 		return

@@ -197,6 +197,7 @@ func _ready() -> void:
 		_fat_man = FatMan.new()
 		arena.add_child(_fat_man)
 		_fat_man.build(board.board_rect, RunManager.fat_man_hits_needed)
+		_fat_man.stomach.burst.connect(func(): _start_phase_two.call_deferred())  # (a physics callback set it off)
 	_enemy_flicks = maxi(RunManager.enemy_flicks_per_turn, 1)
 	board.show_deck_line = _has_creeper()
 	_find_wizard()
@@ -983,6 +984,8 @@ func _to_enemy_turn() -> void:
 
 ## Sandbox "AI off": the enemy side's turn is the user's: flick ONE enemy figure, then it is the player's turn.
 func _begin_manual_enemy_turn() -> void:
+	if _fat_man != null and _fat_man.slugger_pending:
+		_spawn_slugger()  # (the sandbox's manual enemy turn: Lil' Slugger bursts out first)
 	_end_turn_for_all()
 	_clear_temp_buffs(Figure.Team.ENEMY)
 	_manual_enemy = true
@@ -1050,6 +1053,15 @@ func _run_enemy_turn() -> void:
 		if serial != _turn_serial:
 			return
 	_enemy_turns_taken += 1
+	if _fat_man != null and _fat_man.slugger_pending:  # phase 2: this turn is Lil' Slugger's entrance
+		_spawn_slugger()
+		ui.show_enemy_turn("Lil' Slugger bursts out!")
+		await _wait_until_settled()
+		if serial != _turn_serial:
+			return
+		if not _check_game_over():
+			_start_player_turn()
+		return
 	if _wizard != null:  # the Evil Wizard's own turn order (see _wizard_turn); it replaces the flick loop
 		if await _wizard_turn(serial):
 			return
@@ -1066,7 +1078,7 @@ func _run_enemy_turn() -> void:
 		if total > 1:
 			ui.show_enemy_turn("Enemy flicks: %d/%d" % [flicks_taken, total])
 		_refresh_enemy_cycle()
-		if _fat_man != null:
+		if _fat_man != null and _fat_man.phase == 1:
 			if await _fat_man_turn(serial):  # Fat Man's whole action: grab or throw
 				return
 			continue
@@ -1190,6 +1202,40 @@ func _fat_man_turn(serial: int) -> bool:
 		return true
 	_fat_man.finish_throw()
 	return _check_game_over()
+
+
+## Fat Man's stomach burst: phase 2 begins at once (the hands go limp and a held figure is dropped safely, the banner shows), and
+## Lil' Slugger bursts out of the stomach toward the player's side when the player's move is over (`_spawn_slugger`, at the start of
+## the enemy turn: spawning it mid-flick let the very flick that burst the stomach knock it off). The burst turn is its entrance, so
+## it does not flick that turn. The burst stomach and the limp hands stay as solid scenery. Without a phase 2 figure the burst ends
+## the fight.
+func _start_phase_two() -> void:
+	if _fat_man == null or _fat_man.phase == 2:
+		return
+	_fat_man.start_phase_two()
+	if RunManager.boss == null or RunManager.boss.phase_two_figure == null:
+		_fat_man.slugger_pending = false
+		_check_game_over()
+		return
+	_fat_man.slugger_pending = true
+	var lines: Array[String] = ["Phase 2!", "Knock Lil' Slugger off the table"]
+	ui.show_banner(lines, Color(1.0, 0.6, 0.3))
+
+
+## Lil' Slugger bursts out below the stomach, toward the player's side, and becomes the only enemy.
+func _spawn_slugger() -> void:
+	_fat_man.slugger_pending = false
+	var data: FigureData = RunManager.boss.phase_two_figure
+	var stomach := _fat_man.stomach
+	var want := stomach.global_position + Vector2(0.0, stomach.radius + data.radius + 12.0)
+	var spot := _free_spot_nearest(want, data.radius)
+	var slugger := _spawn_figure(Figure.Team.ENEMY, data, spot if spot != Vector2.INF else want, null, null, RunManager.NO_UPGRADE, RunManager.enemy_scale())
+	slugger.apply_central_impulse(Vector2(0.0, 520.0) * slugger.mass)
+	slugger.show_popup("Phase 2!", Color(1.0, 0.6, 0.3))
+	game_feel.burst_at(slugger.global_position, Color(0.95, 0.55, 0.35), 24, 600.0, 12.0)
+	_enemies.append(slugger)
+	_fat_man.slugger = slugger
+	_enemy_flicks = maxi(RunManager.phase_two_flicks_needed, 1)
 
 
 ## Every living player figure is in Fat Man's hands: there is nothing to flick, so the turn passes after a moment.
@@ -1789,7 +1835,7 @@ func _check_game_over() -> bool:
 	if SandboxSetup.active:
 		return false  # the sandbox never ends: no rewards, no run end
 	if _fat_man != null:
-		if _fat_man.defeated():
+		if _fat_man.defeated():  # (phase 2 and Lil' Slugger is off the table)
 			_end_game(true)
 			return true
 	elif _wizard != null and not _is_alive(_wizard):
@@ -2299,7 +2345,7 @@ func _take_snapshot() -> void:
 			"equipment": figure.equipment, "finish": figure.finish, "upgrade": figure.upgrade_state,
 			"scale": figure.scale_factors, "elite": figure.elite,
 		})
-	_snapshot = {"player_flicks": player_flicks, "turns_done": player_turns_done, "figures": list, "boost": flick_boost, "extra": extra_turns, "enemy_flicks": _enemy_flicks}
+	_snapshot = {"fat_phase": _fat_man.phase if _fat_man != null else 0, "fat_hits": _fat_man.stomach.hits if _fat_man != null else 0, "player_flicks": player_flicks, "turns_done": player_turns_done, "figures": list, "boost": flick_boost, "extra": extra_turns, "enemy_flicks": _enemy_flicks}
 
 
 ## Rewind: replaces every figure with a fresh copy from before the last flick (so knocked-off
@@ -2349,6 +2395,12 @@ func rewind() -> bool:
 		if figure.turn_flicks > 0 and _has_flick_left(figure):
 			_bonus_figure = figure  # it was Speedo's extra flick: offer it again
 			figure.flickable = true
+	if _fat_man != null:  # Fat Man: back to the snapshot's phase (a burst can be rewound; Lil' Slugger is a new figure then)
+		if _snapshot.get("fat_phase", 1) == 1:
+			if _fat_man.phase == 2 or _fat_man.stomach.hits != _snapshot.get("fat_hits", 0):
+				_fat_man.restore_phase_one(_snapshot.get("fat_hits", 0))
+		else:
+			_fat_man.slugger = _enemies[0] if not _enemies.is_empty() else null
 	_snapshot = {}
 	_find_wizard()  # (the Wizard is a new figure now)
 	_link_nunchucks()  # (and so are the Nunchucks)

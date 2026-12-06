@@ -93,6 +93,12 @@ func on_fell_off(figure: Figure) -> void:
 		_burst(figure.global_position, figure.data.color, pop_particles, 450.0)
 
 
+## A particle burst and screen shake from outside (Fat Man's stomach bursting).
+func burst_at(pos: Vector2, color: Color, count: int, speed: float, shake := 0.0) -> void:
+	_burst(pos, color, count, speed)
+	_shake = maxf(_shake, shake)
+
+
 func _burst(pos: Vector2, color: Color, count: int, speed: float) -> void:
 	var particles := CPUParticles2D.new()
 	particles.position = pos

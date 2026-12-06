@@ -30,6 +30,10 @@ extends Node2D
 ## Throw choice: how much one figure knocked off is worth (the thrown one included).
 @export var knock_off_value := 100.0
 
+## Phase 1 is the stomach and the hands; phase 2 (the stomach burst) is Lil' Slugger alone. `slugger` is set by Main.
+var phase := 1
+var slugger: Figure
+var slugger_pending := false  # phase 2 has begun but Lil' Slugger has not burst out yet (it does when the player's move is over)
 var stomach: FatStomach
 var hands: Array[FatHand] = []
 var _thrown: Figure
@@ -49,8 +53,29 @@ func build(board_rect: Rect2, hits_needed: int) -> void:
 		hands.append(hand)
 
 
+## The fight is won when phase 2 is on and Lil' Slugger is off the table.
 func defeated() -> bool:
-	return stomach != null and stomach.defeated()
+	return phase == 2 and not slugger_pending and (slugger == null or not is_instance_valid(slugger) or slugger.knocked_off)
+
+
+## The stomach burst: the hands go limp (a held figure is dropped safely on the spot) and phase 2 begins. Main spawns the Slugger.
+func start_phase_two() -> void:
+	phase = 2
+	for hand in hands:
+		if hand.is_holding():
+			_drop_safely(hand)
+		hand.go_limp()
+	_thrown = null
+
+
+## Rewind to before the burst: a working Fat Man again, the stomach with `hits` hits.
+func restore_phase_one(hits: int) -> void:
+	phase = 1
+	slugger = null
+	slugger_pending = false
+	stomach.restore(hits)
+	for hand in hands:
+		hand.restore_working()
 
 
 func held_figures() -> Array[Figure]:
@@ -273,6 +298,17 @@ func _on_dropped(hand: FatHand) -> void:
 	hand.held = null
 	var side := signf(hand.home.x - stomach.global_position.x)
 	figure.teleport_to(hand.global_position + Vector2(side * (hand.radius + figure.radius + 8.0), 0.0))
+	figure.on_deck = false
+	_release(figure)
+	figure.flickable = bool(figure.get_meta("fat_flickable", true))
+	figure.show_popup("Dropped!", Color(0.6, 1.0, 0.6))
+
+
+## The burst drops what a hand holds right under the hand (away from the table edges), flickable as before.
+func _drop_safely(hand: FatHand) -> void:
+	var figure: Figure = hand.held
+	hand.held = null
+	figure.teleport_to(hand.global_position + Vector2(0.0, hand.radius + figure.radius + 10.0))
 	figure.on_deck = false
 	_release(figure)
 	figure.flickable = bool(figure.get_meta("fat_flickable", true))

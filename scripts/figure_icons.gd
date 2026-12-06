@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Icon { NONE, ARROW, SHIELD, POWER, BOMB, SPRING, BONK, BURST, MAGNET, BUMPER, MINE, SLIME, COIN,
 		DOUBLE, GHOST, GLUE, SPLIT, RALLY, PIGGY, PINATA, PIN, DROPLET, SKULL, TURRET, FROWN, WALL, FLASK, ROCKET, BOLT, JAWS, FANG,
-		TRIANGLE, BOX, CLUSTER, SPRAYER, MAW, REVERSE, SLICK, TWINS, BELLY, NUNCHUCK, EXPAND }
+		TRIANGLE, BOX, CLUSTER, SPRAYER, MAW, REVERSE, SLICK, TWINS, BELLY, NUNCHUCK, EXPAND, BAT }
 
 
 ## Draws `icon` centered at `center`, roughly `size` px from the middle to the edge.
@@ -186,6 +186,9 @@ static func draw(canvas: CanvasItem, icon: Icon, center: Vector2, size: float, c
 			canvas.draw_circle(center, s * 0.28, color)
 			canvas.draw_arc(center, s * 0.58, 0.0, TAU, 16, color, w * 0.8)
 			canvas.draw_arc(center, s * 0.92, 0.0, TAU, 20, color, w * 0.6)
+		Icon.BAT:  # a small body with a bat swinging out
+			canvas.draw_arc(center + Vector2(-s * 0.35, s * 0.3), s * 0.38, 0.0, TAU, 12, color, w)
+			canvas.draw_line(center + Vector2(-s * 0.1, s * 0.05), center + Vector2(s * 0.8, -s * 0.8), color, w * 1.6)
 		Icon.BELLY:  # a big round belly with a belly button (Fat Man)
 			canvas.draw_arc(center, s * 0.9, 0.0, TAU, 20, color, w)
 			canvas.draw_arc(center + Vector2(0, s * 0.1), s * 0.2, 0.0, TAU, 10, color, w * 0.8)

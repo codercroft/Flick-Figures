@@ -304,6 +304,11 @@ func get_ai_expandler(figure: Figure) -> Dictionary:
 	return info if not info.is_empty() else second.get_ai_expandler(figure)
 
 
+func get_ai_slugger(figure: Figure) -> Dictionary:
+	var info := first.get_ai_slugger(figure)
+	return info if not info.is_empty() else second.get_ai_slugger(figure)
+
+
 func get_ai_aggro(figure: Figure) -> Dictionary:
 	var info := first.get_ai_aggro(figure)
 	return info if not info.is_empty() else second.get_ai_aggro(figure)

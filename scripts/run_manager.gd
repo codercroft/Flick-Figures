@@ -94,6 +94,8 @@ var boss_summons: Array[FigureData] = []
 var fat_man_hits_needed := 7
 ## The Expandler's glass: hits each panel needs this fight (BossData.glass_hits, +1 from Boss Upgrades).
 var glass_hits_needed := 3
+## Fat Man's phase 2: Lil' Slugger's flicks per turn this fight.
+var phase_two_flicks_needed := 1
 ## What the player is being offered after a win: a list of steps like {"kind": "figures"}.
 var reward_steps: Array[Dictionary] = []
 ## How many flicks the enemy side takes each turn in the current combat.
@@ -1070,6 +1072,7 @@ func _build_lineup() -> void:
 		enemies_in_row = boss.straight_row
 		_apply_boss_bodies()
 		_apply_boss_ascension()
+		phase_two_flicks_needed = boss.phase_two_flicks + (config.ascension.slugger_extra_flicks if asc(config.ascension.level_bosses) else 0)
 		glass_hits_needed = boss.glass_hits + (config.ascension.glass_extra_hits if asc(config.ascension.level_bosses) else 0)
 		fat_man_hits_needed = boss.fat_man_hits + (config.ascension.fat_man_extra_hits if asc(config.ascension.level_bosses) else 0)
 	else:

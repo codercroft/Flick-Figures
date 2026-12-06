@@ -46,6 +46,11 @@ const TOUCH_MARGIN := 4.0
 ## Nunchucks: the jolt powers tried (shares of the top speed) and how long each swing is simulated.
 @export var nunchuck_power_levels: Array[float] = [0.45, 0.7, 1.0]
 @export var nunchuck_sim_seconds := 1.2
+## Lil' Slugger: the flick powers tried (shares of the top speed), how long a flick is simulated, and the share of the bat's speed
+## that a struck figure takes.
+@export var slugger_power_levels: Array[float] = [0.5, 0.75, 1.0]
+@export var slugger_sim_seconds := 1.8
+@export var slugger_bat_transfer := 0.8
 ## Which enemy flicks: a rating bonus for higher-rarity figures, added to a candidate's shot only when comparing candidates
 ## (Grunts and unrated figures 0), so a Rare with a decent shot beats a Grunt with a slightly better one. Not used in boss
 ## fights, for boss bodies, or in encounters whose own AI sets the order (`EncounterData.fixed_enemy_order`: Bomb Duo's partner
@@ -495,6 +500,13 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 				if not shot.is_empty() and (best.is_empty() or shot.score > best.score):
 					shot["target"] = target  # who it is aimed at (Lucky Charm adds aim error)
 					best = shot
+
+	# Lil' Slugger: flicks whose BAT SWEEP hits player figures (toward the edges) compete with its straight shots.
+	var slugger := enemy.ability.get_ai_slugger(enemy)
+	if not slugger.is_empty():
+		var sweep := _best_slugger_sweep(enemy, slugger, players, table, top_speed)
+		if not sweep.is_empty() and sweep.score >= min_attack_score and (best.is_empty() or sweep.score > best.score):
+			best = sweep
 
 	# The Collector's Eater: aim straight at a smaller teammate to eat it and grow.
 	if enemy.ability.wants_ally_food(enemy):
@@ -948,6 +960,61 @@ func _best_nunchuck_jolt(enemy: Figure, info: Dictionary, players: Array[Figure]
 		best_safe.erase("near")
 		return best_safe
 	return {}
+
+
+## Lil' Slugger: tries flicks (24 directions x `slugger_power_levels`) and follows each one with the real motion: the body slides
+## with damping while the bat turns with the flick spin (`FigureAbility.get_ai_slugger`: it alternates direction each flick and dies
+## away with the angular damp, zero once the body rests). Every player figure the bat passes scores like a hit, more when the bat's
+## speed would carry it off the table (`_leave_chance`); a body that would leave the table is penalised. Returns the best as an
+## "attack" ({} if nothing sweeps a figure).
+func _best_slugger_sweep(enemy: Figure, info: Dictionary, players: Array[Figure], table: Rect2, top_speed: float) -> Dictionary:
+	var best := {}
+	var dt := 1.0 / 30.0
+	var steps := int(slugger_sim_seconds / dt)
+	var inside := table.grow(-enemy.radius * 0.5)
+	for k in 24:
+		var direction := Vector2.from_angle(TAU * k / 24.0)
+		for level in slugger_power_levels:
+			var speed: float = top_speed * level
+			var position := enemy.global_position
+			var velocity := direction * speed
+			var angle := enemy.rotation
+			var spin: float = info.flick_spin * info.next_sign
+			var score := 0.0
+			var unsafe := false
+			var hit_ids := {}
+			for i in steps:
+				velocity *= maxf(1.0 - enemy.linear_damp * dt, 0.0)
+				spin *= maxf(1.0 - info.spin_damp * dt, 0.0)
+				if velocity.length() < enemy.stop_speed:
+					break  # it rests: no more spin
+				position += velocity * dt
+				angle += spin * dt
+				if not table.has_point(position):
+					unsafe = true
+					break
+				for distance: float in [info.bat_start + 10.0, (info.bat_start + info.reach) / 2.0, info.reach - 10.0]:
+					var arm: Vector2 = Vector2.from_angle(angle) * distance
+					var tip: Vector2 = position + arm
+					var bat_velocity: Vector2 = velocity + Vector2(-arm.y, arm.x) * spin
+					for target in players:
+						if not is_instance_valid(target) or target.knocked_off or hit_ids.has(target.get_instance_id()):
+							continue
+						if tip.distance_to(target.global_position) < info.bat_thickness / 2.0 + target.radius + 4.0 and bat_velocity.length() > 250.0:
+							hit_ids[target.get_instance_id()] = true
+							var push := bat_velocity * slugger_bat_transfer * target.data.knockback_taken_multiplier / maxf(target.mass, 0.3)
+							var share := clampf(bat_velocity.length() / 1500.0, 0.2, 1.0)
+							var chance := _leave_chance(target, target.global_position, push, table)
+							var edge := clampf(1.0 - _edge_margin(target.global_position, table) / 400.0, 0.0, 1.0)
+							score += hit_player_bonus * share + kill_bonus * chance + edge_bonus * edge * share
+			if hit_ids.is_empty():
+				continue
+			if unsafe or not inside.has_point(position):
+				score -= self_knock_off_penalty
+			score -= overpower_penalty * level
+			if best.is_empty() or score > best.score:
+				best = {"kind": "attack", "score": score, "direction": direction, "speed": speed, "distance": speed / maxf(enemy.linear_damp, 0.1)}
+	return best
 
 
 ## Ultimate Shieldon: how good it is to stand at `point`. Its shield will be raised turned so that its INTACT segments face

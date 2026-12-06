@@ -248,6 +248,11 @@ func get_ai_expandler(_figure: Figure) -> Dictionary:
 	return {}
 
 
+## Lil' Slugger, for the enemy AI: {reach, bat_start, bat_thickness, flick_spin, spin_damp, next_sign}, or {}.
+func get_ai_slugger(_figure: Figure) -> Dictionary:
+	return {}
+
+
 func get_ai_nunchuck(_figure: Figure) -> Dictionary:
 	return {}
 

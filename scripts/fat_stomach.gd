@@ -2,9 +2,12 @@ class_name FatStomach
 extends StaticBody2D
 ## Fat Man's stomach: a huge fixed circle at the top of the table (a static body, it can never be knocked off). A hit counts
 ## when a PLAYER figure touches it on the player's turn (however lightly) or a player-side explosion reaches it; at most ONE counted
-## hit per player flick (so a figure resting against him cannot count again and again). Reaching `hits_needed` wins the fight.
+## hit per player flick (so a figure resting against him cannot count again and again). Reaching `hits_needed` BURSTS it: Fat
+## Man does not die, phase 2 starts (see FatMan). A burst stomach stays as a solid, torn-open piece of scenery.
 
 signal hit_counted(remaining: int)
+## The last hit landed: the stomach has burst (phase 2 begins).
+signal burst
 
 @export var bounce := 0.6
 @export var skin_color := Color(0.96, 0.76, 0.62)
@@ -14,6 +17,11 @@ var radius := 280.0
 var hits_needed := 4
 var hits := 0
 var _last_flick := -1
+var bursting := false  # true from the burst on
+var _burst_t := 0.0:
+	set(value):
+		_burst_t = value
+		queue_redraw()
 var _wobble := 0.0:
 	set(value):
 		_wobble = value
@@ -43,7 +51,7 @@ func remaining() -> int:
 
 
 func defeated() -> bool:
-	return hits >= hits_needed
+	return hits >= hits_needed  # (burst: the fight itself goes on, see FatMan.defeated)
 
 
 func _player_turn() -> bool:
@@ -81,7 +89,31 @@ func _register() -> void:
 	var tween := create_tween()
 	tween.tween_property(self, "_wobble", 1.0, 0.08)
 	tween.tween_property(self, "_wobble", 0.0, 0.4)
-	_popup("HIT!  %d left" % remaining() if remaining() > 0 else "Down he goes!")
+	if remaining() > 0:
+		_popup("HIT!  %d left" % remaining())
+	else:
+		_burst_open()
+
+
+## The stomach bursts: a flash, a shockwave and flying chunks, then it stays torn open.
+func _burst_open() -> void:
+	bursting = true
+	_popup("BURST!")
+	var effect := create_tween()
+	effect.tween_property(self, "_burst_t", 1.0, 0.9).from(0.0)
+	var combat = RunManager.combat
+	if combat != null and combat.get("game_feel") != null:
+		combat.game_feel.burst_at(global_position + Vector2(0.0, radius * 0.5), Color(0.9, 0.3, 0.25), 40, 900.0, 40.0)
+	burst.emit()
+
+
+## Back to a whole stomach with `new_hits` hits counted (Rewind to before the burst).
+func restore(new_hits: int) -> void:
+	hits = clampi(new_hits, 0, hits_needed)
+	bursting = defeated()
+	_burst_t = 0.0
+	_last_flick = -1
+	queue_redraw()
 
 
 func _popup(text: String) -> void:
@@ -113,6 +145,9 @@ func _draw() -> void:
 	draw_circle(navel, radius * 0.07, outline_color.darkened(0.2))
 	draw_arc(navel, radius * 0.1, 0.0, TAU, 20, outline_color, 5.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if bursting:
+		_draw_burst()
+		return
 	# the hits left: one big number and a row of pips under the belly button
 	var font := ThemeDB.fallback_font
 	var text := str(remaining())
@@ -127,3 +162,28 @@ func _draw() -> void:
 			draw_circle(center, 15.0, Color(0.85, 0.2, 0.15))
 		else:
 			draw_arc(center, 13.0, 0.0, TAU, 14, Color(0.45, 0.15, 0.1, 0.6), 4.0, true)
+
+
+## Burst: the skin torn open at the bottom (a dark ragged hole toward the player's side), a shockwave ring and flying chunks.
+func _draw_burst() -> void:
+	var dark := Color(0.35, 0.08, 0.08)
+	var hole_center := Vector2(0.0, radius * 0.45)
+	var points := PackedVector2Array()
+	for i in 17:  # a half-moon torn edge
+		var angle := PI * i / 16.0
+		var jag := 1.0 if i % 2 == 0 else 0.78
+		points.append(hole_center + Vector2(cos(angle), sin(angle)) * radius * 0.5 * jag)
+	draw_colored_polygon(points, dark)
+	draw_polyline(points, outline_color, 6.0, true)
+	var font := ThemeDB.fallback_font
+	var text := "BURST"
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, 70).x
+	draw_string(font, Vector2(-width / 2.0, -radius * 0.2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 70, Color(0.55, 0.15, 0.1, 0.6))
+	if _burst_t > 0.0 and _burst_t < 1.0:
+		var fade := 1.0 - _burst_t
+		draw_arc(Vector2.ZERO, radius * (1.0 + 0.7 * _burst_t), 0.0, TAU, 64, Color(1.0, 0.6, 0.4, fade), 14.0 * fade + 2.0, true)
+		draw_circle(hole_center, radius * 0.6 * fade, Color(1.0, 0.9, 0.7, 0.5 * fade))
+		for i in 14:
+			var angle := TAU * i / 14.0 + 0.3
+			var spot := hole_center + Vector2.from_angle(angle) * radius * (0.3 + 1.1 * _burst_t)
+			draw_circle(spot, 22.0 * fade + 4.0, Color(0.9, 0.35, 0.3, fade))

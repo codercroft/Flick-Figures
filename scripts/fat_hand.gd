@@ -15,6 +15,7 @@ signal dropped(hand: FatHand)
 var radius := 62.0
 var home := Vector2.ZERO
 var held: Figure
+var limp := false  # phase 2: it hangs there, does nothing, but stays solid
 
 
 func setup(hand_radius: float, home_position: Vector2) -> void:
@@ -47,8 +48,23 @@ func is_holding() -> bool:
 	return is_instance_valid(held) and held.held
 
 
+## Phase 2: the hand goes limp for good (FatMan drops what it held first). It stays where it is as a solid, drooping piece of scenery.
+func go_limp() -> void:
+	limp = true
+	set_solid(true)
+	modulate = Color(0.78, 0.72, 0.78)
+	queue_redraw()
+
+
+## Back to a working hand (Rewind to before the burst).
+func restore_working() -> void:
+	limp = false
+	modulate = Color.WHITE
+	queue_redraw()
+
+
 func hit_by(figure: Figure, velocity: Vector2) -> void:
-	if not is_holding() or figure.team != Figure.Team.PLAYER or collision_layer == 0:
+	if limp or not is_holding() or figure.team != Figure.Team.PLAYER or collision_layer == 0:
 		return
 	var combat = RunManager.combat
 	if combat == null or combat.turret_side != Figure.Team.PLAYER:
@@ -67,9 +83,9 @@ func _physics_process(_delta: float) -> void:
 func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius, skin_color)
 	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, outline_color, 6.0, true)
-	var curl := 0.55 if is_holding() else 1.0
+	var curl := 0.55 if is_holding() else (0.15 if limp else 1.0)
 	for i in 4:  # fingers on the far side from the stomach (down), curled round the figure when holding
-		var angle := deg_to_rad(40.0 + i * 33.0) 
+		var angle := deg_to_rad(40.0 + i * 33.0 + (25.0 if limp else 0.0))
 		var tip := Vector2.from_angle(angle) * radius * (0.9 + 0.5 * curl)
 		draw_circle(tip, radius * 0.26, skin_color)
 		draw_arc(tip, radius * 0.26, 0.0, TAU, 12, outline_color, 4.0, true)

@@ -52,6 +52,10 @@ extends Resource
 @export var glass_across := 3
 @export var glass_down := 3
 @export var glass_hits := 3
+## Fat Man's phase 2: when the stomach's hits reach 0 it bursts and this figure (Lil' Slugger) takes over as the only enemy, with
+## `phase_two_flicks` flicks per turn (+`AscensionConfig.slugger_extra_flicks` from Boss Upgrades).
+@export var phase_two_figure: FigureData
+@export var phase_two_flicks := 1
 ## The figure shown for this boss in the Compendium (and the sandbox) when `enemies` is empty (Fat Man).
 @export var display_figure: FigureData
 
