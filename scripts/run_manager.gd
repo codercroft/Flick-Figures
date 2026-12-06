@@ -300,9 +300,15 @@ func relic_first_enemy_turn(main) -> float:
 	return wait
 
 
+## True during a real fight. A figure demo (Inventory details, Compendium) also registers itself as `combat` while it plays,
+## so `combat != null` alone is NOT "in a fight" (it used to lock equipping and unequipping in the Inventory outside combat).
+func in_combat() -> bool:
+	return combat != null and not combat.has_method("is_demo")
+
+
 ## Equipment can be changed right now: always outside combat; in combat only with Costume Change, on the player's own turn.
 func equipment_change_allowed() -> bool:
-	if combat == null:
+	if not in_combat():
 		return true
 	for relic in relics:
 		if relic.effect != null and relic.effect.enables_combat_equip():

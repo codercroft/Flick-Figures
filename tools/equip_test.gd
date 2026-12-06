@@ -57,7 +57,7 @@ func _all() -> void:
 	# tapping the figure's item badge while another item is picked replaces it (old one goes to storage)
 	_tile(inv, 0).pressed.emit()
 	inv._strip.item_tapped.emit(2)
-	_check(run.deck_equipment[2] != anchor and run.equipment_inventory.has(anchor), "tapping a slot that has an item equips the picked one and stores the old one")
+	_check(run.deck_equipment[2] == null and run.equipment_inventory.has(anchor) and inv._selected_tile == -1, "tapping an item's badge takes it off (and puts a picked item down)")
 	inv.queue_free()
 	await process_frame
 

@@ -2191,7 +2191,8 @@ func can_swap_equipment() -> bool:
 ## Costume Change: puts the deck slot's current equipment on its figure on the board (or on deck).
 func refresh_equipment(slot: int) -> void:
 	for figure in _players:
-		if figure.deck_slot == slot and _is_alive(figure):
+		# (only the slot's own figure: Splitter minis share the slot number, and a demoted figure is no longer that figure)
+		if figure.deck_slot == slot and _is_alive(figure) and figure.base_data == RunManager.deck[slot]:
 			figure.set_equipment(RunManager.deck_equipment[slot])
 
 

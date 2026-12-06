@@ -127,6 +127,7 @@ func _ready() -> void:
 	_strip.slot_pressed.connect(_on_slot_pressed)
 	_strip.item_dropped.connect(_on_item_dropped)
 	_strip.item_tapped.connect(_on_item_tapped)
+	_strip.item_dragged_off.connect(_on_item_dragged_off)
 	_strip.reordered.connect(refresh)
 	column.add_child(_strip)
 	_select_tab(0)
@@ -148,7 +149,9 @@ func open(tab := 0, selected = null) -> void:
 
 
 func refresh() -> void:
-	var in_combat := RunManager.combat != null
+	if _selected_tile >= RunManager.equipment_inventory.size():
+		_selected_tile = -1  # (the picked item is gone)
+	var in_combat := RunManager.in_combat()
 	var equip_locked := not RunManager.equipment_change_allowed()
 	_strip.reorderable = not in_combat
 	_strip.drop_enabled = true  # (always delivered: a refused drop is explained by _try_equip)
@@ -298,7 +301,7 @@ func _on_slot_pressed(slot: int) -> void:
 ## Why `item` cannot be equipped on `slot` right now ("" = it can). `slot` -1 = only the general checks.
 func _equip_block_reason(slot: int, item: EquipmentData) -> String:
 	if not RunManager.equipment_change_allowed():
-		if RunManager.combat == null:
+		if not RunManager.in_combat():
 			return "Equipment can't be changed right now."
 		if RunManager.relic_enables_combat_equip():
 			return "Wait for your own turn: equipment can only change then (Costume Change)."
@@ -370,28 +373,44 @@ func _on_empty_space_input(event: InputEvent) -> void:
 		_note.text = "Cancelled."
 
 
-func _on_item_tapped(slot: int) -> void:
-	if _selected_tile >= 0 and _selected_tile < RunManager.equipment_inventory.size():  # an item is picked: this tap means "equip it here"
-		_try_equip(slot, RunManager.equipment_inventory[_selected_tile])
-		return
+## Why the item on `slot` cannot be taken off right now ("" = it can).
+func _unequip_block_reason(slot: int) -> String:
+	if slot < 0 or slot >= RunManager.deck.size() or RunManager.deck_equipment[slot] == null:
+		return "That figure has no item to take off."
 	if RunManager.is_locked(slot):
-		_details.text = "%s is permanently attached (a lock).\n\n%s" % [RunManager.deck_equipment[slot].display_name, _figure_text(slot)]
-		return
+		return "%s is permanently attached to %s and can't be taken off." % [RunManager.deck_equipment[slot].display_name, RunManager.deck[slot].display_name]
 	if not RunManager.equipment_change_allowed():
-		_flash_locked()
-		return
+		if not RunManager.in_combat():
+			return "Equipment can't be changed right now."
+		if RunManager.relic_enables_combat_equip():
+			return "Wait for your own turn: equipment can only change then (Costume Change)."
+		return "Equipment is locked during a fight (the Costume Change relic would allow it on your own turn)."
+	return ""
+
+
+## Tapping an item's badge always means "take it off" (a picked storage item is put down; tap the figure itself to equip).
+func _on_item_tapped(slot: int) -> void:
+	_select_tile(-1)
 	_unequip(slot)
 
 
 func _on_unequip_pressed() -> void:
-	if not RunManager.equipment_change_allowed():
-		_flash_locked()
-		return
-	if _strip.selected >= 0:
-		_unequip(_strip.selected)
+	_unequip(_strip.selected)
 
 
-func _unequip(slot: int) -> void:
+## A badge was dragged off its figure (out of the roster strip).
+func _on_item_dragged_off(slot: int) -> void:
+	_select_tile(-1)
+	_unequip(slot)
+
+
+func _unequip(slot: int) -> bool:
+	var reason := _unequip_block_reason(slot)
+	if reason != "":
+		print("[equip] unequip on slot %d refused: %s" % [slot + 1, reason])
+		_notice(reason)
+		_update_unequip_button()
+		return false
 	var item: EquipmentData = RunManager.deck_equipment[slot]
 	if RunManager.unequip(slot):
 		_sync_combat(slot)
@@ -400,6 +419,9 @@ func _unequip(slot: int) -> void:
 		_details.text = "%s is back in storage.\n\n%s" % [item.display_name, _figure_text(slot)]
 		_show_tree(slot)
 		_update_unequip_button()
+		return true
+	_notice("Could not take %s off." % item.display_name)
+	return false
 
 
 func _confirm_power(slot: int) -> void:
@@ -416,7 +438,7 @@ func _discard_power(slot: int) -> void:
 
 ## Costume Change: the change shows on the figure in the running combat at once.
 func _sync_combat(slot: int) -> void:
-	if RunManager.combat != null:
+	if RunManager.in_combat():
 		RunManager.combat.refresh_equipment(slot)
 
 
@@ -428,7 +450,7 @@ func _update_unequip_button() -> void:
 	var slot := _strip.selected
 	var show := slot >= 0 and slot < RunManager.deck.size() and RunManager.deck_equipment[slot] != null
 	_unequip_button.visible = show
-	_unequip_button.disabled = not RunManager.equipment_change_allowed() or (show and RunManager.is_locked(slot))
+	_unequip_button.disabled = false  # (a refused press explains why instead of looking dead)
 	if show:
 		_unequip_button.text = ("%s (locked on)" if RunManager.is_locked(slot) else "Unequip %s") % RunManager.deck_equipment[slot].display_name
 

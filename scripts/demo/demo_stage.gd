@@ -37,6 +37,11 @@ var _done := false
 var _upgrade_state := Vector2i(-1, 0)
 
 
+## Tells RunManager.in_combat() this is only a demo, not a fight.
+func is_demo() -> bool:
+	return true
+
+
 func _enter_tree() -> void:
 	RunManager.combat = self
 

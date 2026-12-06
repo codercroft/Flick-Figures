@@ -11,6 +11,8 @@ signal reordered
 signal item_dropped(slot: int, item: EquipmentData)
 ## The small equipment badge of a slot was tapped (the Inventory unequips it).
 signal item_tapped(slot: int)
+## An equipment badge was dragged up or down off its figure (the Inventory unequips it).
+signal item_dragged_off(slot: int)
 
 ## Drag to rearrange (only outside combat).
 @export var reorderable := false
@@ -18,6 +20,8 @@ signal item_tapped(slot: int)
 @export var strip_height := 190.0
 ## A press must move this far (px) sideways before it counts as a drag.
 @export var drag_slop := 16.0
+## How far (px) an equipment badge must be dragged up or down to take it off its figure.
+const ITEM_DRAG_DISTANCE := 50.0
 
 ## Accept equipment items dragged onto the slots (the Inventory turns it off in combat).
 var drop_enabled := false
@@ -42,6 +46,7 @@ var _down_pos := Vector2.ZERO
 var _drop_hover := -1
 var _drop_ok := true
 var _dragging := false
+var _item_drag := false  # the press started on an equipment badge and moved mostly up or down
 
 
 func _init() -> void:
@@ -122,9 +127,14 @@ func _gui_input(event: InputEvent) -> void:
 			_down_x = event.position.x
 			_down_pos = event.position
 			_dragging = false
+			_item_drag = false
 		else:
 			_release(event.position.x)
-	elif event is InputEventMouseMotion and _down >= 0 and reorderable:
+	elif event is InputEventMouseMotion and _down >= 0 and not _dragging and _hit_item_badge(_down, _down_pos):
+		var delta: Vector2 = event.position - _down_pos
+		if absf(delta.y) > ITEM_DRAG_DISTANCE and absf(delta.y) > absf(delta.x):
+			_item_drag = true
+	if event is InputEventMouseMotion and _down >= 0 and reorderable and not _item_drag:
 		if not _dragging and absf(event.position.x - _down_x) > drag_slop:
 			_dragging = true
 			_badges[_down].z_index = 10
@@ -137,9 +147,15 @@ func _gui_input(event: InputEvent) -> void:
 func _release(x: float) -> void:
 	var from := _down
 	var was_dragging := _dragging
+	var was_item_drag := _item_drag
 	_down = -1
 	_dragging = false
+	_item_drag = false
 	if from < 0:
+		return
+	if was_item_drag:
+		selected = from
+		item_dragged_off.emit(from)
 		return
 	if was_dragging:
 		_badges[from].z_index = 0
@@ -164,7 +180,7 @@ func _hit_item_badge(slot: int, point: Vector2) -> bool:
 	var badge := _badges[slot]
 	var radius := minf(badge.size.x, badge.size.y) * 0.4
 	var badge_center := badge.position + badge.size / 2.0 + Vector2(radius, radius) * 0.7
-	return point.distance_to(badge_center) <= radius * 0.5
+	return point.distance_to(badge_center) <= radius * 0.75  # (a thumb-sized target, bigger than the drawn circle)
 
 
 # --- Dropping equipment on a slot (Godot's built-in drag and drop) --------------------------

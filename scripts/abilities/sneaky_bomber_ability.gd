@@ -50,6 +50,9 @@ func on_turn_ended(figure: Figure) -> void:
 		return
 	if ambush and not figure.on_deck and not figure.knocked_off and not _hit_by_enemy:
 		figure.show_popup("Ambush!", Color(1.0, 0.6, 0.3))
+		# This fires as the opponent's turn ends, while Main still says it is THEIR turn. The blast is this side's action and
+		# everything it sets off belongs to this side's turn (an enemy Ghost it pushes off must fall, not wrap).
+		main.turret_side = figure.team
 		figure.explode(explosion_radius, explosion_force)
 
 

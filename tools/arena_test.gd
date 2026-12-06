@@ -21,13 +21,13 @@ func _all() -> void:
 	var board := Vector2(900, 1000)
 
 	print("Arena data")
-	_check(cfg.arenas.size() == 20, "20 arenas in the random pool (%d)" % cfg.arenas.size())
+	_check(cfg.arenas.size() == 19, "19 arenas in the random pool (%d)" % cfg.arenas.size())
 	var counts := [0, 0, 0]
 	for arena in cfg.arenas:
 		counts[arena.difficulty] += 1
 		var warnings: PackedStringArray = arena.get_warnings(board)
 		_check(warnings.is_empty(), "%s has no layout warnings %s" % [arena.display_name, warnings])
-	_check(counts == [7, 7, 6], "7 Easy / 7 Medium / 6 Hard %s" % [counts])
+	_check(counts == [7, 7, 5], "7 Easy / 7 Medium / 5 Hard %s" % [counts])
 
 	print("Nothing blocks the enemy spawn rows or any encounter spot")
 	for arena in cfg.arenas:

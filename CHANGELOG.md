@@ -4,6 +4,13 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-10: Unequip fixes, Pachinko removed, Ambush vs Ghost
+- UNEQUIP ROOT CAUSE: figure demos (`DemoStage`, shown in the Inventory details and the Compendium) register themselves as `RunManager.combat`, so after tapping a figure the Inventory believed it was in a fight and locked equipping and unequipping outside combat. New `RunManager.in_combat()` (a demo has `is_demo()` and does not count) is used by `equipment_change_allowed()` and the Inventory.
+- Other unequip fixes: the badge tap always unequips (before, a picked storage item turned it into an equip and a stale pick could linger; refresh clears a pick that no longer exists); the badge hit area is bigger; dragging the badge up or down off the figure unequips (`DeckStrip.item_dragged_off`); the Unequip button is never greyed, a refusal (permanent item, combat lock, not your turn) shows a message (`_unequip_block_reason`); `Main.refresh_equipment` only touches the slot's own figure (Splitter minis share the slot number).
+- Pachinko arena removed (file, run_config pool; no encounter used it). Pool is 19 (7 Easy / 7 Medium / 5 Hard).
+- GHOST vs SNEAKY BOMBER: a Sneaky Bomber's Ambush blast fires inside `on_turn_ended`, while `Main.turret_side` still named the other side, so an enemy Ghost it pushed off wrapped. The ability now sets `turret_side` to its own team before exploding. The normal stop-blast, Bombo, Land Miner, Blastoid and Aggro-bom already counted as the player's turn (tests confirm).
+- Tests: `tools/unequip_test.gd` (run with `XDG_DATA_HOME=/tmp/unequip_test`: badge tap, button, drag-off, picked item, permanent lock, reorder, save/load, combat with and without Costume Change, Splitter minis), `tools/blast_ghost_test.gd`; `equip_test` (badge tap now unequips), `arena_test` (19 arenas). AI baseline updated (arena pool change shifted 2 positions).
+
 ## 2026-12-10: Nunchucks slidy swing
 - The Nunchuck partner that is not flicking gets `slidy_damping` (0.05) during a real flick (`NunchuckRope.begin_swing`), so the rope whips it in a wide arc that can hit player figures. The flicker keeps its normal physics.
 - Damping is restored after `swing_seconds` (1.8) once all other figures rest, or at `max_swing_seconds` (3.0), or when the rope snaps. Deviation: not purely "until everything settles", since a near-zero-damping partner would orbit forever.
