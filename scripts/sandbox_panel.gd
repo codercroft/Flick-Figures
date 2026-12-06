@@ -6,17 +6,26 @@ extends CanvasLayer
 ## place the figure picked in the Figures tab. Structural changes rewrite SandboxSetup and reload the scene.
 
 ## Extra height (game units) the combat scene keeps free at the bottom for the strip.
-const STRIP_RESERVE := 250.0
-const STRIP_HEIGHT := 190.0
+## (the status line and the toolbar; the combat scene keeps this much free above its own bottom bar)
+const STRIP_RESERVE := 165.0
+## A drawer is at most this share of the screen height (and at least MIN_DRAWER).
+const DRAWER_MAX_FRACTION := 0.34
+const MIN_DRAWER := 200.0
+const MENUS := ["Arena", "Add", "Figure", "Fights", "Items", "Play"]
 const EXTRA_FIGURES := ["swarmling", "sniper", "splitter_mini", "skull_ball", "clustling", "slime_small", "slime_medium", "slime_large", "wall_piece", "ultimate_shieldon", "count_downula", "invisible_guy", "evil_wizard", "brainrot_bro_1", "brainrot_bro_2", "brainrot_bro_3"]
 
-static var tab := "Figures"
+static var tab := "Arena"
+## The Fights drawer's sub-page: "play", "boss", "save" or "load".
+static var fights_sub := "play"
 static var place_data: FigureData
 static var place_team := Figure.Team.PLAYER
 
 var main: Node
-var _strip := PanelContainer.new()
-var _sheet := PanelContainer.new()
+var _toolbar := PanelContainer.new()
+var _drawer := PanelContainer.new()
+var _drawer_title := Label.new()
+var _scroll := ScrollContainer.new()
+var _menu := ""  # the open drawer ("" = none)
 var _content := VBoxContainer.new()
 var _status := Label.new()
 var _buttons := {}
@@ -33,16 +42,16 @@ func setup(combat: Node) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 25
 	var bottom: float = SafeArea.insets().bottom
-	_build_strip(bottom)
-	main.ui.skip_button.offset_top = _strip.offset_top - 80.0  # (the bonus-flick Skip button sits above the strip)
-	main.ui.skip_button.offset_bottom = _strip.offset_top - 10.0
-	_build_sheet(bottom)
+	_build_toolbar(bottom)
+	main.ui.skip_button.offset_top = _toolbar.offset_top - 80.0  # (the bonus-flick Skip button sits above the toolbar)
+	main.ui.skip_button.offset_bottom = _toolbar.offset_top - 10.0
+	_build_drawer()
 	_refresh_buttons()
-	_show_tab(tab)
-	_sheet.visible = SandboxSetup.sheet_open
 	_update_status()
 	if SandboxSetup.pending_convert:
 		_convert_loaded()
+	elif SandboxSetup.drawer != "":
+		open_drawer(SandboxSetup.drawer)
 
 
 # --- Layout ---------------------------------------------------------------------------------
@@ -55,123 +64,155 @@ func _box(color: Color) -> StyleBoxFlat:
 	return box
 
 
-func _build_strip(bottom: float) -> void:
-	_strip.anchor_top = 1.0
-	_strip.anchor_bottom = 1.0
-	_strip.anchor_right = 1.0
-	_strip.offset_left = 16.0
-	_strip.offset_right = -16.0
-	_strip.offset_bottom = -(250.0 + bottom + 10.0)
-	_strip.offset_top = _strip.offset_bottom - STRIP_HEIGHT
-	_strip.add_theme_stylebox_override("panel", _box(Color(0.08, 0.09, 0.13, 0.95)))
-	add_child(_strip)
+## The toolbar: a one-line status, the Edit/Play switch and six menu buttons. Always visible, in thumb reach, about 190 px.
+func _build_toolbar(bottom: float) -> void:
+	_toolbar.anchor_top = 1.0
+	_toolbar.anchor_bottom = 1.0
+	_toolbar.anchor_right = 1.0
+	_toolbar.offset_left = 10.0
+	_toolbar.offset_right = -10.0
+	_toolbar.offset_bottom = -(250.0 + bottom + 4.0)
+	_toolbar.offset_top = _toolbar.offset_bottom - 152.0
+	_toolbar.add_theme_stylebox_override("panel", _box(Color(0.08, 0.09, 0.13, 0.96)))
+	add_child(_toolbar)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	_strip.add_child(column)
-	_status.add_theme_font_size_override("font_size", 24)
+	column.add_theme_constant_override("separation", 4)
+	_toolbar.add_child(column)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	column.add_child(top)
+	_status.add_theme_font_size_override("font_size", 22)
 	_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size = Vector2(0, 34)
-	column.add_child(_status)
-	var row1 := HBoxContainer.new()
-	var row2 := HBoxContainer.new()
-	for row in [row1, row2]:
-		row.add_theme_constant_override("separation", 6)
-		column.add_child(row)
-	_add_button(row1, "setup", "Setup", _toggle_sheet)
-	_add_button(row1, "mode", "Edit", _toggle_mode)
-	_add_button(row1, "ai", "AI on", _toggle_ai)
-	_add_button(row1, "free", "Free off", _toggle_free)
-	_add_button(row1, "menu", "Menu", _leave)
-	_add_button(row2, "reset", "Reset", _reset)
-	_add_button(row2, "clear", "Clear", _clear_board)
-	_add_button(row2, "pause", "Pause", _toggle_pause)
-	_add_button(row2, "step", "Step", _step)
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status.custom_minimum_size = Vector2(0, 40)
+	_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top.add_child(_status)
+	var mode := _add_button(top, "mode", "Edit", _toggle_mode)
+	mode.size_flags_horizontal = Control.SIZE_SHRINK_END
+	mode.custom_minimum_size = Vector2(150, 50)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	column.add_child(row)
+	for name in MENUS:
+		var button := _add_button(row, "menu_" + name, name, _on_menu_pressed.bind(name))
+		button.custom_minimum_size = Vector2(0, 68)
 
 
-func _add_button(row: HBoxContainer, key: String, text: String, callback: Callable) -> Button:
+func _add_button(row: Control, key: String, text: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size = Vector2(0, 64)
-	button.add_theme_font_size_override("font_size", 26)
+	button.add_theme_font_size_override("font_size", 25)
 	button.pressed.connect(callback)
 	row.add_child(button)
 	_buttons[key] = button
 	return button
 
 
-func _build_sheet(bottom: float) -> void:
-	_sheet.anchor_right = 1.0
-	_sheet.anchor_top = 0.0
-	_sheet.anchor_bottom = 1.0
-	_sheet.offset_left = 16.0
-	_sheet.offset_right = -16.0
-	_sheet.offset_top = TopBar.height() + 380.0
-	_sheet.offset_bottom = _strip.offset_top - 8.0
-	_sheet.add_theme_stylebox_override("panel", _box(Color(0.1, 0.11, 0.16, 0.97)))
-	add_child(_sheet)
+## The drawer: a small panel above the toolbar (a third of the screen at most) with a title and a Close button. One at a time.
+func _build_drawer() -> void:
+	_drawer.anchor_right = 1.0
+	_drawer.anchor_top = 1.0
+	_drawer.anchor_bottom = 1.0
+	_drawer.offset_left = 10.0
+	_drawer.offset_right = -10.0
+	_drawer.offset_bottom = _toolbar.offset_top - 6.0
+	_drawer.offset_top = _drawer.offset_bottom - MIN_DRAWER
+	_drawer.add_theme_stylebox_override("panel", _box(Color(0.1, 0.11, 0.16, 0.98)))
+	_drawer.visible = false
+	add_child(_drawer)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	_sheet.add_child(column)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 6)
-	column.add_child(tabs)
-	for name in ["Arena", "Figures", "Boss", "Fights", "Items", "Save"]:
-		var button := Button.new()
-		button.text = name
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size = Vector2(0, 64)
-		button.add_theme_font_size_override("font_size", 26)
-		button.pressed.connect(_show_tab.bind(name))
-		tabs.add_child(button)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
+	column.add_theme_constant_override("separation", 6)
+	_drawer.add_child(column)
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	_drawer_title.add_theme_font_size_override("font_size", 28)
+	_drawer_title.add_theme_color_override("font_color", Color(0.7, 0.8, 1.0))
+	_drawer_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_drawer_title)
+	var close := Button.new()
+	close.text = "Close X"
+	close.custom_minimum_size = Vector2(150, 56)
+	close.add_theme_font_size_override("font_size", 24)
+	close.pressed.connect(close_drawer)
+	header.add_child(close)
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_scroll)
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content.add_theme_constant_override("separation", 8)
-	scroll.add_child(_content)
+	_content.add_theme_constant_override("separation", 6)
+	_scroll.add_child(_content)
+
+
+func _on_menu_pressed(name: String) -> void:
+	if _menu == name.to_lower() or (name == "Add" and _menu == "add"):
+		close_drawer()
+	else:
+		open_drawer(name)
+
+
+## Opens one drawer (closing the one that is open). Accepts the menu names and the old tab names.
+func open_drawer(name: String) -> void:
+	_show_tab(name)
+
+
+func close_drawer() -> void:
+	_menu = ""
+	SandboxSetup.drawer = ""
+	_drawer.visible = false
+	_refresh_buttons()
 
 
 func is_over_ui(screen_pos: Vector2) -> bool:
-	return _strip.get_global_rect().has_point(screen_pos) or (_sheet.visible and _sheet.get_global_rect().has_point(screen_pos))
+	return _toolbar.get_global_rect().has_point(screen_pos) or (_drawer.visible and _drawer.get_global_rect().has_point(screen_pos))
+
+
+## Sizes the open drawer to its content (never more than a third of the screen).
+func _fit_drawer() -> void:
+	if not _drawer.visible:
+		return
+	await main.get_tree().process_frame
+	if not is_instance_valid(main) or not main.is_inside_tree():
+		return  # (the scene was reloaded)
+	var screen: float = main.get_viewport().get_visible_rect().size.y
+	var want: float = _content.get_combined_minimum_size().y + 96.0
+	var height := clampf(want, MIN_DRAWER, screen * DRAWER_MAX_FRACTION)
+	_drawer.offset_top = _drawer.offset_bottom - height
 
 
 # --- Strip buttons ----------------------------------------------------------------------------
 
 func _refresh_buttons() -> void:
 	_buttons.mode.text = "Play" if SandboxSetup.mode == SandboxSetup.Mode.EDIT else "Edit"
-	_buttons.ai.text = "AI off" if SandboxSetup.ai_off else "AI on"
-	_buttons.free.text = "Free on" if SandboxSetup.free_flick else "Free off"
-	_buttons.pause.text = "Resume" if main.get_tree().paused else "Pause"
-	_buttons.setup.text = "Hide" if _sheet.visible else "Setup"
-	for key in ["ai", "free"]:
-		var on: bool = SandboxSetup.ai_off if key == "ai" else SandboxSetup.free_flick
-		_buttons[key].modulate = Color(1.0, 0.8, 0.4) if on else Color.WHITE
 	_buttons.mode.modulate = Color(0.6, 0.9, 1.0) if SandboxSetup.mode == SandboxSetup.Mode.EDIT else Color.WHITE
+	for name in MENUS:
+		var button: Button = _buttons["menu_" + name]
+		button.modulate = Color(1.0, 0.9, 0.45) if _menu == name.to_lower() else Color.WHITE
+	if _buttons.has("ai") and is_instance_valid(_buttons.ai):
+		_buttons.ai.text = "AI off" if SandboxSetup.ai_off else "AI on"
+		_buttons.free.text = "Free on" if SandboxSetup.free_flick else "Free off"
+		_buttons.pause.text = "Resume" if main.get_tree().paused else "Pause"
+		for key in ["ai", "free"]:
+			var on: bool = SandboxSetup.ai_off if key == "ai" else SandboxSetup.free_flick
+			_buttons[key].modulate = Color(1.0, 0.8, 0.4) if on else Color.WHITE
 
 
 func _update_status() -> void:
 	if SandboxSetup.mode == SandboxSetup.Mode.EDIT:
 		if place_data != null:
-			_status.text = "Placing %s (%s): tap the board or deck. Tap a figure to select, drag to move." % [place_data.display_name, "Player" if place_team == Figure.Team.PLAYER else "Enemy"]
+			_status.text = "Placing %s (%s): tap the board or deck." % [place_data.display_name, "Player" if place_team == Figure.Team.PLAYER else "Enemy"]
 		elif is_instance_valid(_selected):
-			_status.text = "Selected: %s. Drag to move; Setup > Figures to edit or delete." % _selected.data.display_name
+			_status.text = "Selected: %s. Drag to move; Figure menu to edit." % _selected.data.display_name
 		else:
-			_status.text = "Edit mode: tap a figure to select it, drag to move it."
+			_status.text = "Edit: tap a figure to select, drag to move; Add places new ones."
 	elif SandboxSetup.free_flick:
 		_status.text = "Free flick: flick anything, any time."
 	elif SandboxSetup.ai_off:
 		_status.text = "AI off: you flick the enemy side too."
 	else:
 		_status.text = "Sandbox: normal play."
-
-
-func _toggle_sheet() -> void:
-	_sheet.visible = not _sheet.visible
-	SandboxSetup.sheet_open = _sheet.visible
-	_refresh_buttons()
 
 
 func _toggle_mode() -> void:
@@ -254,30 +295,49 @@ func _clear_content() -> void:
 		child.queue_free()
 
 
+## Opens a drawer. Menu names: Arena, Add, Figure, Fights, Items, Play (the old tab names Figures, Boss and Save still work).
 func _show_tab(name: String) -> void:
+	var key := name.to_lower()
+	match key:
+		"figures":
+			key = "add"
+		"boss":
+			key = "fights"
+			fights_sub = "boss"
+		"save":
+			key = "fights"
+			fights_sub = "save"
+	_menu = key
 	tab = name
+	SandboxSetup.drawer = key
 	_clear_content()
-	match name:
-		"Arena":
+	_buttons.erase("ai")  # (the Play drawer registers its own buttons)
+	_drawer.visible = true
+	_drawer_title.text = {"arena": "Arena", "add": "Add a figure", "figure": "Selected figure", "fights": "Fights", "items": "Relics and powers", "play": "Play controls"}.get(key, key)
+	match key:
+		"arena":
 			_tab_arena()
-		"Figures":
-			_tab_figures()
-		"Boss":
-			_tab_boss()
-		"Fights":
+		"add":
+			_tab_add()
+		"figure":
+			_tab_figure()
+		"fights":
 			_tab_fights()
-		"Items":
+		"items":
 			_tab_items()
-		"Save":
-			_tab_save()
+		"play":
+			_tab_play()
+	_refresh_buttons()
+	_fit_drawer()
 
 
 func _list_button(text: String, callback: Callable, highlighted := false, color := Color.WHITE) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(0, 70)
+	button.custom_minimum_size = Vector2(0, 60)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 26)
+	button.add_theme_font_size_override("font_size", 24)
+	button.clip_text = true
 	button.modulate = Color(1.0, 0.9, 0.45) if highlighted else color
 	button.pressed.connect(callback)
 	return button
@@ -302,15 +362,26 @@ func _grid(columns := 2) -> GridContainer:
 
 
 func _tab_arena() -> void:
-	var grid := _grid(2)
-	grid.add_child(_list_button("Auto (lineup's own)", _set_arena.bind(null), SandboxSetup.arena == null))
+	var grid := _grid(3)
+	grid.add_child(_list_button("Auto", _set_arena.bind(null), SandboxSetup.arena == null))
 	for arena in RunManager.config.arenas:
-		grid.add_child(_list_button("%s (%s)" % [arena.display_name, arena.difficulty_name()], _set_arena.bind(arena), SandboxSetup.arena == arena))
+		grid.add_child(_list_button(arena.display_name, _set_arena.bind(arena), SandboxSetup.arena == arena, _difficulty_color(arena)))
 	grid.add_child(_list_button("Boss field", _set_arena.bind(RunManager.config.boss_arena), SandboxSetup.arena == RunManager.config.boss_arena))
+
+
+func _difficulty_color(arena: ArenaData) -> Color:
+	match arena.difficulty:
+		ArenaData.Difficulty.EASY:
+			return Color(0.75, 1.0, 0.8)
+		ArenaData.Difficulty.HARD:
+			return Color(1.0, 0.8, 0.8)
+		_:
+			return Color.WHITE
 
 
 func _set_arena(arena: ArenaData) -> void:
 	SandboxSetup.arena = arena
+	close_drawer()
 	reload()
 
 
@@ -329,23 +400,31 @@ func placeable_figures() -> Array[FigureData]:
 	return list
 
 
-func _tab_figures() -> void:
+func _tab_add() -> void:
 	var sides := HBoxContainer.new()
 	sides.add_theme_constant_override("separation", 8)
 	_content.add_child(sides)
-	sides.add_child(_list_button("Side: Player", _set_team.bind(Figure.Team.PLAYER), place_team == Figure.Team.PLAYER, Color(0.7, 0.85, 1.0)))
-	sides.add_child(_list_button("Side: Enemy", _set_team.bind(Figure.Team.ENEMY), place_team == Figure.Team.ENEMY, Color(1.0, 0.7, 0.7)))
-	if is_instance_valid(_selected):
-		_selected_section()
-	_heading("Tap a figure, then tap the board or deck")
+	sides.add_child(_list_button("Player side", _set_team.bind(Figure.Team.PLAYER), place_team == Figure.Team.PLAYER, Color(0.7, 0.85, 1.0)))
+	sides.add_child(_list_button("Enemy side", _set_team.bind(Figure.Team.ENEMY), place_team == Figure.Team.ENEMY, Color(1.0, 0.7, 0.7)))
 	var grid := _grid(3)
 	for data in placeable_figures():
 		grid.add_child(_list_button(data.display_name, _pick_figure.bind(data), place_data == data))
 
 
+## The Figure drawer: gear and delete for the selected figure.
+func _tab_figure() -> void:
+	if not is_instance_valid(_selected):
+		var note := Label.new()
+		note.text = "Nothing selected. Switch to Edit and tap a figure."
+		note.add_theme_font_size_override("font_size", 24)
+		_content.add_child(note)
+		return
+	_selected_section()
+
+
 func _set_team(team: int) -> void:
 	place_team = team
-	_show_tab("Figures")
+	_show_tab("Add")
 
 
 func _pick_figure(data: FigureData) -> void:
@@ -353,9 +432,7 @@ func _pick_figure(data: FigureData) -> void:
 	SandboxSetup.mode = SandboxSetup.Mode.EDIT
 	main._deselect()
 	_select(null)
-	_sheet.visible = false  # the board stays usable: the sheet folds away while you place
-	SandboxSetup.sheet_open = false
-	_refresh_buttons()
+	close_drawer()  # the board stays usable: the drawer folds away while you place
 	_update_status()
 
 
@@ -367,8 +444,18 @@ func _entry_of(figure: Figure) -> Dictionary:
 
 
 func _selected_section() -> void:
-	_heading("Selected: %s (%s)" % [_selected.data.display_name, "Player" if _selected.team == Figure.Team.PLAYER else "Enemy"])
-	_content.add_child(_list_button("Delete this figure", _delete_selected, false, Color(1.0, 0.6, 0.6)))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	_content.add_child(head)
+	var who := Label.new()
+	who.text = "%s (%s)" % [_selected.data.display_name, "Player" if _selected.team == Figure.Team.PLAYER else "Enemy"]
+	who.add_theme_font_size_override("font_size", 26)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(who)
+	var delete := _list_button("Delete", _delete_selected, false, Color(1.0, 0.6, 0.6))
+	delete.size_flags_horizontal = Control.SIZE_SHRINK_END
+	delete.custom_minimum_size = Vector2(170, 56)
+	head.add_child(delete)
 	var entry := _entry_of(_selected)
 	if entry.is_empty():
 		var note := Label.new()
@@ -451,7 +538,7 @@ func _respawn(entry: Dictionary) -> void:
 	entry.slot = slot
 	var figure: Figure = main.sandbox_spawn(entry)
 	_select(figure)
-	_show_tab("Figures")
+	_show_tab("Figure")
 
 
 func _delete_selected() -> void:
@@ -461,14 +548,14 @@ func _delete_selected() -> void:
 	if not entry.is_empty():
 		SandboxSetup.entries.erase(entry)
 	main.sandbox_remove(figure)
-	_show_tab("Figures")
+	close_drawer()
 	_update_status()
 
 
-func _tab_boss() -> void:
-	_heading("Act (scales the boss from Ascension 3)")
+## Act and Ascension (shown on the Play and Bosses pages of the Fights drawer).
+func _act_level_rows() -> void:
 	var acts := HBoxContainer.new()
-	acts.add_theme_constant_override("separation", 8)
+	acts.add_theme_constant_override("separation", 6)
 	_content.add_child(acts)
 	for i in RunManager.config.acts:
 		acts.add_child(_list_button("Act %d" % (i + 1), _set_act.bind(i), SandboxSetup.act == i))
@@ -476,7 +563,10 @@ func _tab_boss() -> void:
 	for level in RunManager.config.ascension.max_level + 1:
 		levels.append("Ascension %d" % level)
 	_content.add_child(_option("Level", levels, SandboxSetup.ascension, _set_ascension))
-	_heading("Spawn a boss (replaces the enemy side)")
+
+
+func _tab_boss() -> void:
+	_act_level_rows()
 	var grid := _grid(2)
 	for boss in RunManager.config.registry.bosses:
 		grid.add_child(_list_button(boss.display_name, _pick_boss.bind(boss), SandboxSetup.lineup_kind == "boss" and SandboxSetup.boss == boss))
@@ -496,16 +586,41 @@ func _pick_boss(boss: BossData) -> void:
 	SandboxSetup.lineup_kind = "boss"
 	SandboxSetup.boss = boss
 	SandboxSetup.encounter = null
+	close_drawer()
 	reload()
 
 
 func _tab_fights() -> void:
-	_heading("Regular encounters")
+	var subs := HBoxContainer.new()
+	subs.add_theme_constant_override("separation", 6)
+	_content.add_child(subs)
+	for sub in [["play", "Play"], ["boss", "Bosses"], ["save", "Save"], ["load", "Load"]]:
+		subs.add_child(_list_button(sub[1], _set_fights_sub.bind(sub[0]), fights_sub == sub[0], Color(0.8, 0.9, 1.0)))
+	match fights_sub:
+		"boss":
+			_tab_boss()
+		"save":
+			_tab_save()
+		"load":
+			_tab_load()
+		_:
+			_tab_encounters()
+
+
+func _set_fights_sub(sub: String) -> void:
+	fights_sub = sub
+	_show_tab("Fights")
+
+
+## Play a named encounter as it is in the game (the three pools).
+func _tab_encounters() -> void:
+	_act_level_rows()
+	_heading("Regular")
 	var grid := _grid(2)
 	for encounter in RunManager.config.regular_encounters:
 		grid.add_child(_list_button("%s (A%s)" % [encounter.display_name, ",".join(encounter.acts.map(func(a): return str(a)))], _pick_encounter.bind(encounter), SandboxSetup.encounter == encounter))
 	if not RunManager.config.easy_encounters.is_empty():
-		_heading("Easy pool (act 1's second combat)")
+		_heading("Easy pool")
 		var easy := _grid(2)
 		for encounter in RunManager.config.easy_encounters:
 			easy.add_child(_list_button("%s (A%s)" % [encounter.display_name, ",".join(encounter.acts.map(func(a): return str(a)))], _pick_encounter.bind(encounter), SandboxSetup.encounter == encounter, Color(0.7, 1.0, 0.8)))
@@ -519,6 +634,7 @@ func _pick_encounter(encounter: EncounterData) -> void:
 	SandboxSetup.lineup_kind = "encounter"
 	SandboxSetup.encounter = encounter
 	SandboxSetup.boss = null
+	close_drawer()
 	reload()
 
 
@@ -543,6 +659,16 @@ func _tab_items() -> void:
 	for power in config.power_pool:
 		var on := SandboxSetup.player_powers.has(power)
 		powers.add_child(_list_button(("[x] " if on else "[ ] ") + power.display_name, _toggle_power.bind(power), on))
+
+
+## Play controls: AI, free flick, pause / step, reset, clear, menu.
+func _tab_play() -> void:
+	var grid := _grid(3)
+	for item in [["ai", "AI on", _toggle_ai], ["free", "Free off", _toggle_free], ["pause", "Pause", _toggle_pause], ["step", "Step", _step],
+			["reset", "Reset", _reset], ["clear", "Clear", _clear_board], ["menu", "Main menu", _leave]]:
+		var button := _list_button(item[1], item[2])
+		grid.add_child(button)
+		_buttons[item[0]] = button
 
 
 func _set_relic_side(team: int) -> void:
@@ -597,6 +723,9 @@ func _figure_at(world: Vector2) -> Figure:
 
 
 func _input(event: InputEvent) -> void:
+	# Tapping the board closes the open drawer (the touch still goes on to place, move or flick).
+	if event is InputEventScreenTouch and event.pressed and _menu != "" and not is_over_ui(event.position) and not RunInfo.is_open:
+		close_drawer()
 	if SandboxSetup.mode != SandboxSetup.Mode.EDIT or RunInfo.is_open:
 		return
 	if event is InputEventScreenTouch:
@@ -637,8 +766,7 @@ func _finish_touch(world: Vector2) -> void:
 		if not _drag_moved:
 			place_data = null
 			_select(_drag_fig)
-			if _sheet.visible and tab == "Figures":
-				_show_tab("Figures")
+			_show_tab("Figure")  # its options open in the small drawer
 		_drag_fig = null
 		return
 	if _drag_moved:
@@ -651,6 +779,8 @@ func _finish_touch(world: Vector2) -> void:
 		_select(figure)
 	else:
 		_select(null)
+		if _menu == "figure":
+			close_drawer()
 	_update_status()
 
 
@@ -707,11 +837,45 @@ func _tab_save() -> void:
 		box.custom_minimum_size = Vector2(0, 260)
 		box.add_theme_font_size_override("font_size", 18)
 		_content.add_child(box)
-	_heading("Load an encounter to edit")
+
+
+## Load page: every encounter (tap to load it into the sandbox for editing) and, for encounters saved from the sandbox, Delete.
+func _tab_load() -> void:
+	if _result_note != "":
+		var note := Label.new()
+		note.text = _result_note
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.add_theme_font_size_override("font_size", 22)
+		note.add_theme_color_override("font_color", Color(0.6, 1.0, 0.7))
+		_content.add_child(note)
 	var grid := _grid(2)
-	for item in EncounterStore.all_encounters(config):
+	for item in EncounterStore.all_encounters(RunManager.config):
 		var encounter: EncounterData = item.encounter
-		grid.add_child(_list_button("%s (%s, A%s)" % [encounter.display_name, item.pool, ",".join(encounter.acts.map(func(a): return str(a)))], _load_for_edit.bind(encounter), SandboxSetup.edit_source == encounter))
+		grid.add_child(_list_button("%s (%s)" % [encounter.display_name, item.pool], _load_for_edit.bind(encounter), SandboxSetup.edit_source == encounter))
+	var deletable: Array = EncounterStore.all_encounters(RunManager.config).filter(func(i): return EncounterStore.can_delete(i.encounter))
+	if not deletable.is_empty():
+		_heading("Delete a saved encounter (tap twice)")
+		var dels := _grid(2)
+		for item in deletable:
+			var encounter: EncounterData = item.encounter
+			var armed: bool = _delete_armed == encounter
+			dels.add_child(_list_button(("Really delete %s?" if armed else "Delete %s") % encounter.display_name, _delete_encounter.bind(encounter), armed, Color(1.0, 0.6, 0.6)))
+
+
+var _delete_armed: EncounterData
+
+
+func _delete_encounter(encounter: EncounterData) -> void:
+	if _delete_armed != encounter:
+		_delete_armed = encounter
+		_show_tab("Fights")
+		return
+	_delete_armed = null
+	var result := EncounterStore.delete(RunManager.config, encounter)
+	_result_note = ("Deleted %s." % encounter.display_name) if result.ok else result.error
+	if SandboxSetup.edit_source == encounter:
+		SandboxSetup.edit_source = null
+	_show_tab("Fights")
 
 
 func _on_name_changed(text: String) -> void:
@@ -745,12 +909,12 @@ func _save_encounter() -> void:
 	var name: String = form.name.strip_edges()
 	if name == "":
 		_result_note = "Give the encounter a name first."
-		_show_tab("Save")
+		_show_tab("Fights")
 		return
 	var figures := _board_enemies()
 	if figures.is_empty():
 		_result_note = "There are no enemy figures on the board."
-		_show_tab("Save")
+		_show_tab("Fights")
 		return
 	var config := RunManager.config
 	var base: EncounterData = EncounterStore.find_by_name(config, name)
@@ -769,13 +933,13 @@ func _save_encounter() -> void:
 			_result_note += " (A copy of the text is next to it as .txt.) It is in the game on this device; paste the text into Claude Code to add it to the repo."
 		_result_text = result.text
 		SandboxSetup.edit_source = encounter
-	_show_tab("Save")
+	_show_tab("Fights")
 
 
 func _copy_export() -> void:
 	DisplayServer.clipboard_set(_result_text)
 	_result_note = "Copied to the clipboard."
-	_show_tab("Save")
+	_show_tab("Fights")
 
 
 ## Load encounter: its enemies become editable entries (drag, gear, delete) once the scene has spawned them.
@@ -796,8 +960,10 @@ func _load_for_edit(encounter: EncounterData) -> void:
 	SandboxSetup.pending_convert = true
 	if encounter.arena != null:
 		SandboxSetup.arena = encounter.arena
-	_result_note = "Loaded %s for editing. Drag figures in Edit mode, change gear in Figures, then Save (same name = Overwrite)." % encounter.display_name
+	_result_note = "Loaded %s for editing. Drag figures in Edit mode, change gear in the Figure menu, then Fights > Save (same name = Overwrite)." % encounter.display_name
 	_result_text = ""
+	fights_sub = "save"
+	SandboxSetup.drawer = "fights"
 	reload()
 
 

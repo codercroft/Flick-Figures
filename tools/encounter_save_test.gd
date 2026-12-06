@@ -158,6 +158,17 @@ func _all() -> void:
 	panel._save_encounter()
 	var copy = Store.find_by_name(cfg, "Zz Test Copy")
 	_check(copy != null and copy.enemies.size() == 2 and copy.enemies[0].positions[0].distance_to(target.enemies[0].positions[0]) < 1.5, "saved again as a new encounter with the same positions")
+	# delete: only saved encounters, files and pools go
+	print("Delete")
+	_check(Store.can_delete(copy) and not Store.can_delete(cfg.regular_encounters[0]), "saved ones can be deleted, game files cannot")
+	var refused: Dictionary = Store.delete(cfg, cfg.regular_encounters[0])
+	_check(not refused.ok, "deleting a game encounter is refused")
+	var gone: Dictionary = Store.delete(cfg, copy)
+	_check(gone.ok and Store.find_by_name(cfg, "Zz Test Copy") == null and not FileAccess.file_exists("user://test_encounters/zz_test_copy.tres"), "deleted from the pools and the disk")
+	var cfg_text := FileAccess.get_file_as_string("res://resources/run_config.tres")
+	var with_it: String = Store.patch_config_text(cfg_text, "res://resources/encounters/saved/zz_del.tres", "elite", "zz_del")
+	var without: String = Store.remove_from_config_text(with_it, "res://resources/encounters/saved/zz_del.tres")
+	_check(not without.contains("zz_del") and without.length() == cfg_text.length(), "the run_config.tres patch can be undone exactly")
 	# cleanup
 	for file in DirAccess.open("user://test_encounters").get_files():
 		DirAccess.remove_absolute("user://test_encounters/" + file)

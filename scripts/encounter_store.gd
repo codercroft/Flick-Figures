@@ -63,6 +63,60 @@ static func slug(display_name: String) -> String:
 	return out.trim_prefix("_").trim_suffix("_") if not out.strip_edges().is_empty() else "encounter"
 
 
+## Only encounters saved from the sandbox can be deleted (files in the device folder, or in the repo folder from the editor).
+static func can_delete(encounter: EncounterData) -> bool:
+	var path := encounter.resource_path
+	return path.begins_with(user_dir + "/") or (repo_writes and path.begins_with(repo_dir + "/"))
+
+
+## Deletes a saved encounter: out of every pool, its file removed (and, in the editor, its line removed from run_config.tres).
+static func delete(config: RunConfig, encounter: EncounterData) -> Dictionary:
+	if not can_delete(encounter):
+		return {"ok": false, "error": "%s is part of the game files and cannot be deleted here." % encounter.display_name}
+	var path := encounter.resource_path
+	for p in POOLS:
+		var list := pool_array(config, p)
+		for i in range(list.size() - 1, -1, -1):
+			if list[i] == encounter or list[i].display_name == encounter.display_name:
+				list.remove_at(i)
+	if repo_writes and path.begins_with(repo_dir + "/"):
+		var text := FileAccess.get_file_as_string(CONFIG_PATH)
+		var cleaned := remove_from_config_text(text, path)
+		if cleaned != "" and cleaned != text:
+			var file := FileAccess.open(CONFIG_PATH, FileAccess.WRITE)
+			if file != null:
+				file.store_string(cleaned)
+				file.close()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path) if path.begins_with("res://") or path.begins_with("user://") else path)
+	var note := path.get_basename() + ".txt"
+	if FileAccess.file_exists(note):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(note) if note.begins_with("user://") or note.begins_with("res://") else note)
+	return {"ok": true, "error": ""}
+
+
+## Removes the encounter file (`path`) from every pool array in run_config.tres' text, and its ext_resource line.
+static func remove_from_config_text(text: String, path: String) -> String:
+	var tag := RegEx.create_from_string('\\[ext_resource [^\\]]*path="%s"[^\\]]*\\]\n' % path.replace(".", "\\."))
+	var found := tag.search(text)
+	if found == null:
+		return text
+	var id := RegEx.create_from_string('id="([^"]+)"').search(found.get_string()).get_string(1)
+	text = text.replace(found.get_string(), "")
+	var out := PackedStringArray()
+	var line_regex := RegEx.create_from_string('^(regular_encounters|easy_encounters|elite_encounters) = (Array\\[ExtResource\\("[^"]+"\\)\\]\\(\\[)(.*)(\\]\\))$')
+	for line in text.split("\n"):
+		var m := line_regex.search(line)
+		if m == null:
+			out.append(line)
+			continue
+		var items: Array = []
+		for item in m.get_string(3).split(", ", false):
+			if item != 'ExtResource("%s")' % id:
+				items.append(item)
+		out.append("%s = %s%s%s" % [m.get_string(1), m.get_string(2), ", ".join(items), m.get_string(4)])
+	return "\n".join(out)
+
+
 ## Puts `encounter` into `pool` (in memory), replacing any encounter with the same name in every pool.
 static func register(config: RunConfig, encounter: EncounterData, pool: String) -> void:
 	for p in POOLS:
