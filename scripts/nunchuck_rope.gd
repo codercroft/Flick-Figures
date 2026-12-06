@@ -24,7 +24,13 @@ var pull_share := 0.25
 const THICKNESS := 7.0
 const HIT_COOLDOWN := 0.12
 
+var slidy_damping := 0.05
+var swing_seconds := 1.8
+var max_swing_seconds := 3.0
 var _snapped := false
+var _swinger: Figure  # the partner that is slidy right now (null = none)
+var _normal_damp := 0.0
+var _swing_time := 0.0
 var _fade := 0.0
 var _sag_vector := Vector2.ZERO  # the rope's bulge from a hit
 var _sag_velocity := Vector2.ZERO
@@ -46,12 +52,56 @@ func build(first: Figure, second: Figure, ability: NunchuckAbility) -> void:
 	bounce = ability.rope_bounce
 	swing_knock = ability.swing_knock
 	pull_share = ability.rope_pull_share
+	slidy_damping = ability.slidy_damping
+	swing_seconds = ability.swing_seconds
+	max_swing_seconds = ability.max_swing_seconds
 	add_to_group("nunchuck_ropes")
 	for figure in [a, b]:
 		var core = figure.core_ability()
 		if core is NunchuckAbility:
 			core.rope = self
 			core.partner = b if figure == a else a
+
+
+## `flicker` just flicked: its partner gets (almost) no damping until the swing is over (see `_update_swing`).
+func begin_swing(flicker: Figure) -> void:
+	var partner: Figure = b if flicker == a else a
+	if not _alive(partner):
+		return
+	if _swinger != null and _swinger != partner:
+		_end_swing()
+	if _swinger == null:
+		_normal_damp = partner.linear_damp
+	_swinger = partner
+	_swing_time = 0.0
+	partner.linear_damp = slidy_damping
+
+
+## The partner's damping goes back to normal.
+func _end_swing() -> void:
+	if _swinger != null and is_instance_valid(_swinger):
+		_swinger.linear_damp = _normal_damp
+	_swinger = null
+
+
+## Ends the swing after `swing_seconds` once every other figure has settled, or at `max_swing_seconds` at the latest.
+func _update_swing(delta: float) -> void:
+	if _swinger == null:
+		return
+	if not _alive(_swinger):
+		_swinger = null
+		return
+	_swing_time += delta
+	if _swing_time >= max_swing_seconds:
+		_end_swing()
+		return
+	if _swing_time < swing_seconds:
+		return
+	for node in get_tree().get_nodes_in_group("figures"):
+		var other := node as Figure
+		if other != null and other != _swinger and not other.knocked_off and not other.is_resting():
+			return  # something else is still moving: the swing goes on
+	_end_swing()
 
 
 func is_snapped() -> bool:
@@ -92,6 +142,7 @@ func _physics_process(delta: float) -> void:
 	if not _alive(a) or not _alive(b):
 		_cut(a.global_position if is_instance_valid(a) else Vector2.ZERO, b.global_position if is_instance_valid(b) else Vector2.ZERO, false)
 		return
+	_update_swing(delta)
 	var velocities := constrain(a.global_position, a.linear_velocity, a.mass, b.global_position, b.linear_velocity, b.mass, length, stiffness, max_pull)
 	if velocities[0] != a.linear_velocity or velocities[1] != b.linear_velocity:
 		a.linear_velocity = velocities[0]
@@ -188,6 +239,7 @@ func on_explosion(center: Vector2, radius: float, force: float, source_team: int
 func _cut(from_a: Vector2, from_b: Vector2, show_snap: bool, at := Vector2.ZERO) -> void:
 	if _snapped:
 		return
+	_end_swing()  # (separate figures again: normal damping)
 	_snapped = true
 	_fade = 0.45
 	_cut_a = from_a

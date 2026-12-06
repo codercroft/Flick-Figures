@@ -3,7 +3,8 @@ extends FigureAbility
 ## Nunchuck (an act 1 elite, two of them): a medium figure joined to its partner by a stretchy rope (NunchuckRope). It flicks
 ## hard but has very high damping (`damping_multiplier` on the figure data), so it jolts forward and stops almost dead; the rope
 ## carries that momentum into the partner and whips it around in a swing. One flick per turn, alternating (the AI's normal
-## no-repeat rule). Win when both are off the table. If one is knocked off, or the rope snaps, the other fights alone.
+## no-repeat rule). While a Nunchuck flicks, its PARTNER turns slidy (`slidy_damping`) for the swing, so the rope whips it round
+## in a wide arc; damping returns after `swing_seconds` once everything rests (hard cap `max_swing_seconds`). Win when both are off the table. If one is knocked off, or the rope snaps, the other fights alone.
 ## From the Hardened Elites Ascension the flick power and the rope are a bit stronger.
 
 ## Rope rest length between the two centres (px).
@@ -21,12 +22,26 @@ extends FigureAbility
 @export var swing_knock := 0.5
 ## Share of a hit's impulse that pulls both nunchucks toward the hit point (the rope stretching).
 @export var rope_pull_share := 0.25
+## SLIDY SWING: while a Nunchuck flicks, its PARTNER (the one not flicking) gets this very low linear damping, so the rope whips
+## it around in a full swing that can reach player figures. The flicking one keeps its normal physics.
+@export var slidy_damping := 0.05
+## The swing lasts at least this long (s); the partner's damping is restored once that time is up AND everything else has
+## settled, or at the latest after `max_swing_seconds` (so a turn can never hang on a swing that would orbit forever).
+@export var swing_seconds := 1.8
+@export var max_swing_seconds := 3.0
 ## Hardened Elites Ascension: flick power and rope strength (snap_impulse) multipliers.
 @export var hardened_power_multiplier := 1.15
 @export var hardened_rope_multiplier := 1.25
 
 var rope: NunchuckRope  # set by Main when the pair is linked
 var partner: Figure
+
+
+## This Nunchuck flicked: its partner turns slidy for the swing (a nudge from Rally does not count as a flick).
+func on_flicked(figure: Figure, _impulse: Vector2) -> void:
+	if figure.nudged_flick or rope == null or not is_instance_valid(rope) or not rope.is_intact():
+		return
+	rope.begin_swing(figure)
 
 
 func setup_body(figure: Figure) -> void:
@@ -44,4 +59,5 @@ func rope_strength() -> float:
 func get_ai_nunchuck(figure: Figure) -> Dictionary:
 	if rope == null or not is_instance_valid(rope) or rope.is_snapped() or partner == null or not is_instance_valid(partner) or partner.knocked_off:
 		return {}
-	return {"partner": partner, "length": rope.length, "stiffness": rope.stiffness, "max_pull": rope.max_pull}
+	return {"partner": partner, "length": rope.length, "stiffness": rope.stiffness, "max_pull": rope.max_pull,
+			"slidy_damping": slidy_damping, "swing_seconds": swing_seconds}

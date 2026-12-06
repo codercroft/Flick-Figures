@@ -4,6 +4,12 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-10: Nunchucks slidy swing
+- The Nunchuck partner that is not flicking gets `slidy_damping` (0.05) during a real flick (`NunchuckRope.begin_swing`), so the rope whips it in a wide arc that can hit player figures. The flicker keeps its normal physics.
+- Damping is restored after `swing_seconds` (1.8) once all other figures rest, or at `max_swing_seconds` (3.0), or when the rope snaps. Deviation: not purely "until everything settles", since a near-zero-damping partner would orbit forever.
+- AI: `_best_nunchuck_jolt` simulates the slidy partner (`nunchuck_sim_seconds` 2.6) and treats a jolt whose arc leaves the table shrunk by `nunchuck_arc_margin` (70) as unsafe. AI baseline updated (1 position changed).
+- Test: `tools/act1_elites_test.gd` (slidy, restored, settles).
+
 ## 2026-12-10: Fat Man phase 2 (the burst and Lil' Slugger)
 - When the stomach's hits reach 0 it BURSTS (flash, shockwave, flying chunks, shake, "BURST!") and Fat Man lives on: phase 2. Hands go limp for good (a held figure is dropped safely under the hand), the "Phase 2!" banner shows. **Kept** the burst stomach and limp hands as SOLID scenery (they still block like walls) rather than removing them.
 - Lil' Slugger (`lil_slugger.tres`, `SluggerAbility`): radius 45, mass 0.9, one bat on a short arm (extra collision shapes like a Skull-o-tron arm). Every flick spins it (13 rad/s, direction alternates, dies away, zero at rest) so the bat sweeps whatever it passes; the bat can never break. It is the only enemy and takes the boss's flicks: 1 per turn, 2 at Boss Upgrades (`BossData.phase_two_flicks`, `AscensionConfig.slugger_extra_flicks`). Win: knock it off the table; the fight only ends then.

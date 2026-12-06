@@ -126,20 +126,29 @@ func _all() -> void:
 	b.global_position = home + Vector2(570, 450)
 	await create_timer(0.3).timeout
 	var b0: Vector2 = b.global_position
-	a.launch(Vector2.RIGHT.rotated(deg_to_rad(135.0)) * 2000.0 * a.mass)
+	var a_damp0: float = a.linear_damp
+	var b_damp0: float = b.linear_damp
+	a.launch(Vector2.RIGHT.rotated(deg_to_rad(135.0)) * 900.0 * a.mass)
 	var b_peak := 0.0
 	var t := 0.0
 	var settled_at := -1.0
+	var slidy_damp := -1.0
+	var a_damp_during := -1.0
 	while t < 6.0:
 		await physics_frame
 		t += 1.0 / 60.0
+		if t > 0.3 and t < 0.6:
+			slidy_damp = b.linear_damp
+			a_damp_during = a.linear_damp
 		b_peak = maxf(b_peak, b.linear_velocity.length())
 		if settled_at < 0.0 and _main._all_figures_resting():
 			settled_at = t
 	print("    jolt: B peak speed %.0f, B moved %.0f px, settled at %.2f s" % [b_peak, b.global_position.distance_to(b0), settled_at])
 	_check(b_peak > 400.0 and b.global_position.distance_to(b0) > 80.0, "the rope carries the jolt into the partner (peak %.0f, moved %.0f)" % [b_peak, b.global_position.distance_to(b0)])
-	_check(b_peak < 1800.0, "and the swing stays moderate (peak %.0f)" % b_peak)
-	_check(settled_at > 0.0 and settled_at < 3.0, "everything settles quickly (%.2f s)" % settled_at)
+	_check(slidy_damp >= 0.0 and slidy_damp < 0.2 and slidy_damp < b_damp0 * 0.1, "the partner is slidy during the swing (damp %.2f, was %.2f)" % [slidy_damp, b_damp0])
+	_check(is_equal_approx(a_damp_during, a_damp0), "the flicker keeps its normal damping")
+	_check(is_equal_approx(b.linear_damp, b_damp0), "the partner's damping is restored after the swing (%.2f)" % b.linear_damp)
+	_check(settled_at > 0.0 and settled_at < 5.0, "everything settles (%.2f s)" % settled_at)
 	_check(a.global_position.distance_to(b.global_position) < 330.0, "the rope holds them together")
 
 	print("Nunchucks: hits on the rope")

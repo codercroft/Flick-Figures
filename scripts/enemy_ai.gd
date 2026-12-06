@@ -45,7 +45,9 @@ const TOUCH_MARGIN := 4.0
 @export var min_attack_score := 40.0
 ## Nunchucks: the jolt powers tried (shares of the top speed) and how long each swing is simulated.
 @export var nunchuck_power_levels: Array[float] = [0.45, 0.7, 1.0]
-@export var nunchuck_sim_seconds := 1.2
+@export var nunchuck_sim_seconds := 2.6
+## The swing arc of BOTH bodies must stay this far (px, beyond the body's radius) inside the table, or the jolt counts as unsafe.
+@export var nunchuck_arc_margin := 70.0
 ## Lil' Slugger: the flick powers tried (shares of the top speed), how long a flick is simulated, and the share of the bat's speed
 ## that a struck figure takes.
 @export var slugger_power_levels: Array[float] = [0.5, 0.75, 1.0]
@@ -902,13 +904,13 @@ func choose_wikka_reverse(figure: Figure, players: Array[Figure], table: Rect2) 
 
 
 ## Nunchucks: tries jolts (24 directions x 3 powers), follows each with the real rope maths for `nunchuck_sim_seconds`
-## (damping + `NunchuckRope.constrain`), and scores what the pair's paths do: player figures touched by either body (more for a
-## faster swing and for a target near the edge), minus `self_knock_off_penalty` for any body that ends off the table or ever
-## crosses the edge by more than its radius. Returns an "attack" when something scores above `min_attack_score`, else the
+## (damping + `NunchuckRope.constrain`; the PARTNER is slidy for `swing_seconds`, then normal), and scores what the pair's paths do:
+## player figures touched by either body (more for a faster swing and for a target near the edge), minus `self_knock_off_penalty`
+## for any jolt whose swing arc takes either body outside the table shrunk by `nunchuck_arc_margin`. Returns an "attack" when something scores above `min_attack_score`, else the
 ## safest jolt that ends closer to the players ("reposition"), or {} if every jolt is unsafe.
 func _best_nunchuck_jolt(enemy: Figure, info: Dictionary, players: Array[Figure], table: Rect2, top_speed: float) -> Dictionary:
 	var partner: Figure = info.partner
-	var inside := table.grow(-enemy.radius * 0.5)
+	var arc_area := table.grow(-nunchuck_arc_margin)  # both bodies' whole swing must stay inside this
 	var best := {}
 	var best_safe := {}
 	var dt := 1.0 / 30.0
@@ -928,12 +930,14 @@ func _best_nunchuck_jolt(enemy: Figure, info: Dictionary, players: Array[Figure]
 				var v := NunchuckRope.constrain(pa, va, enemy.mass, pb, vb, partner.mass, info.length, info.stiffness, info.max_pull)
 				va = v[0]
 				vb = v[1]
+				# The partner is SLIDY (almost no damping) for the swing, then back to normal; the flicker keeps its own damping.
+				var partner_damp: float = info.slidy_damping if i * dt < info.swing_seconds else partner.linear_damp
 				va *= maxf(1.0 - enemy.linear_damp * dt, 0.0)
-				vb *= maxf(1.0 - partner.linear_damp * dt, 0.0)
+				vb *= maxf(1.0 - partner_damp * dt, 0.0)
 				pa += va * dt
 				pb += vb * dt
-				if not table.has_point(pa) or not table.has_point(pb):
-					unsafe = true
+				if not arc_area.has_point(pa) or not arc_area.has_point(pb):
+					unsafe = true  # the swing arc leaves the table (or runs too close to its edge)
 				for body in [[pa, va, enemy.radius], [pb, vb, partner.radius]]:
 					for target in players:
 						if not is_instance_valid(target) or target.knocked_off or hit_ids.has(target.get_instance_id()):
@@ -945,8 +949,6 @@ func _best_nunchuck_jolt(enemy: Figure, info: Dictionary, players: Array[Figure]
 							score += hit_player_bonus * speed_share + kill_bonus * speed_share * edge + edge_bonus * edge * speed_share
 			if unsafe:
 				score -= self_knock_off_penalty
-			elif not inside.has_point(pa) or not inside.has_point(pb):
-				score -= self_knock_off_penalty * 0.3
 			score -= overpower_penalty * level
 			var entry := {"kind": "attack", "score": score, "direction": direction, "speed": speed, "distance": speed / maxf(enemy.linear_damp, 0.1)}
 			var end_near := _nearest_distance(pa, players)
