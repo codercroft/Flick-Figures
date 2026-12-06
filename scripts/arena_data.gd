@@ -17,6 +17,8 @@ const DIFFICULTY_COLORS := [Color(0.55, 0.9, 0.55), Color(1.0, 0.82, 0.3), Color
 @export var walls: Array[ArenaWall] = []
 @export var pins: Array[ArenaPin] = []
 @export var patches: Array[ArenaPatch] = []
+## Breakable glass panels (see GlassPanel; `ArenaGlass.edge_panels()` makes a whole border).
+@export var glass: Array[ArenaGlass] = []
 
 
 func difficulty_name() -> String:

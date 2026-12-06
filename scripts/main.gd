@@ -117,6 +117,7 @@ var enemy_flicks_made := 0  # enemy flicks this combat (the Opening Act enemy re
 var _player_turns_started := 0  # player turns this combat (an enemy Safety Net acts on the second)
 var _gate_pending := false  # Out the Gate: the first player turn still owes its second flick
 var _gate_window := false  # the second flick is on offer (Skip button shown)
+var enemy_turns_done := 0  # enemy turns FINISHED this combat (the Expandler's aura and knockback grow with it)
 var _enemy_turns_taken := 0  # enemy turns started this combat (relics act on the first)
 var _figures_lost := 0  # player figures knocked off for good (Clean Sheet)
 
@@ -161,6 +162,8 @@ func _ready() -> void:
 			and RunManager.boss != null and RunManager.boss.back_wall
 	boss_wall = boss_wall or RunManager.encounter_back_wall  # (Brainrot Bros: a back wall like the boss arenas)
 	arena.build(RunManager.arena, board.board_rect, boss_wall)
+	if RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS and RunManager.boss != null and RunManager.boss.glass_edges:
+		arena.add_glass_edges(board.board_rect.size, RunManager.boss.glass_across, RunManager.boss.glass_down, RunManager.glass_hits_needed)
 	var banner: Array[String] = []
 	if RunManager.encounter_name != "":
 		banner.append(RunManager.encounter_name)
@@ -174,6 +177,8 @@ func _ready() -> void:
 			relic_names.append("%s: %s" % [relic.display_name, relic.description])
 		banner.append("Enemy relic - " + ", ".join(relic_names))
 		ui.show_enemy_relics("Enemy relic: " + ", ".join(RunManager.enemy_relics.map(func(r): return r.display_name)), TopBar.height() + 8.0)
+	if RunManager.boss != null and RunManager.boss.glass_edges and RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS:
+		banner.append("Break the glass (%d hits a panel) to knock him off" % RunManager.glass_hits_needed)
 	if RunManager.boss != null and RunManager.boss.fat_man and RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS:
 		banner.append("Hit his stomach %d times (one hit per flick)" % RunManager.fat_man_hits_needed)
 	if not banner.is_empty():
@@ -375,6 +380,7 @@ func _on_press(index: int, pos: Vector2) -> void:
 ## doesn't advance.
 func _start_player_turn(new_round := true) -> void:
 	_end_turn_for_all()  # (the enemy's turn is over)
+	enemy_turns_done = _enemy_turns_taken  # (counts each finished enemy turn once, never an Extra Turn or Out the Gate flick)
 	_clear_temp_buffs(Figure.Team.PLAYER)
 	arena.remove_starter_walls()  # Starter Walls: they only last through the enemy turn
 	_cancel_power()

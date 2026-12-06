@@ -92,6 +92,8 @@ var newly_unlocked_level := -1
 var boss_summons: Array[FigureData] = []
 ## Fat Man's fight: player hits needed on the stomach (BossData.fat_man_hits, +3 from Boss Upgrades).
 var fat_man_hits_needed := 7
+## The Expandler's glass: hits each panel needs this fight (BossData.glass_hits, +1 from Boss Upgrades).
+var glass_hits_needed := 3
 ## What the player is being offered after a win: a list of steps like {"kind": "figures"}.
 var reward_steps: Array[Dictionary] = []
 ## How many flicks the enemy side takes each turn in the current combat.
@@ -1068,6 +1070,7 @@ func _build_lineup() -> void:
 		enemies_in_row = boss.straight_row
 		_apply_boss_bodies()
 		_apply_boss_ascension()
+		glass_hits_needed = boss.glass_hits + (config.ascension.glass_extra_hits if asc(config.ascension.level_bosses) else 0)
 		fat_man_hits_needed = boss.fat_man_hits + (config.ascension.fat_man_extra_hits if asc(config.ascension.level_bosses) else 0)
 	else:
 		var count := _enemy_count()

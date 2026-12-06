@@ -26,7 +26,7 @@ var max_level: int:
 	"Elites get a stat boost and a fitting item on every enemy; Bomb Duo carries tier 3 upgrades and Nunchucks hit harder.",
 	"Figure rewards offer 2 choices instead of 3, and chance drops are halved.",
 	"Elites carry an enemy relic in every act, and act 3 maps have about twice as many elites (on about half of them one whole row is elites).",
-	"Bosses are tougher: The Wall creeps faster, 7 snipers, Trangle spins faster and flicks 3 times, Slimes split into 3, Skull-o-tron has 4 arms, Mad Creator summons a Bombo instead of a Grunt, Slippery Jim starts with 7 stacks, Fat Man needs 10 hits.",
+	"Bosses are tougher: The Wall creeps faster, 7 snipers, Trangle spins faster and flicks 3 times, Slimes split into 3, Skull-o-tron has 4 arms, Mad Creator summons a Bombo instead of a Grunt, Slippery Jim starts with 7 stacks, Fat Man needs 10 hits, the Expandler's glass needs 4 hits a panel.",
 	"+1 enemy in every regular combat (on top of Rising Threat).",
 	"After the act 3 boss you fight the other act 3 boss straight away. Beat both to win.",
 	"Harder arenas: act 1 uses act 2's arena odds, act 2 uses act 3's and act 3 is 20% Easy / 40% Medium / 40% Hard. The first two combats are Easy or Medium."]
@@ -101,6 +101,8 @@ var max_level: int:
 @export var jim_extra_stacks := 2
 ## Fat Man: extra hits needed on the stomach.
 @export var fat_man_extra_hits := 3
+## Boss Upgrades: extra hits each of the Expandler's glass panels needs.
+@export var glass_extra_hits := 1
 
 @export_group("Double Boss")
 ## The player wins only after beating both act 3 bosses.

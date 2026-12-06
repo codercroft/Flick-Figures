@@ -23,6 +23,10 @@ extends Node2D
 ## Turn patch: how fast a moving figure's direction curves, in degrees per second.
 @export var turn_rate_degrees := 110.0
 
+@export_group("Glass")
+## Hits a glass panel takes when its ArenaGlass says 0.
+@export var glass_default_hits := 3
+
 @export_group("Temporary pins")
 @export var temp_pin_color := Color(0.75, 0.85, 0.95)
 
@@ -62,7 +66,31 @@ func build(data: ArenaData, board_rect: Rect2, back_wall := false) -> void:
 			_add_wall(wall)
 		for pin in data.pins:
 			_add_pin(pin)
+		for panel in data.glass:
+			add_glass(panel)
 	queue_redraw()
+
+
+## Adds one glass panel (an ArenaGlass in board space); `hits` overrides its hit count when > 0. Returns it.
+func add_glass(spec: ArenaGlass, hits := 0) -> GlassPanel:
+	var panel := GlassPanel.new()
+	panel.position = _origin + spec.position
+	panel.rotation_degrees = spec.rotation_degrees
+	var count := hits if hits > 0 else (spec.hits if spec.hits > 0 else glass_default_hits)
+	panel.setup(spec.size, count, wall_bounce)
+	add_child(panel)
+	return panel
+
+
+## Walls the back edge and both side edges with glass panels (the player's bottom edge stays open): `across` panels along
+## the back, `down` along each side, each needing `hits` hits. Call after build() (build clears the arena).
+func add_glass_edges(board_size: Vector2, across: int, down: int, hits: int, thickness := 40.0) -> void:
+	for spec in ArenaGlass.edge_panels(board_size, across, down, hits, thickness):
+		add_glass(spec)
+
+
+func glass_panels() -> Array:
+	return get_tree().get_nodes_in_group("glass_panels") if is_inside_tree() else []
 
 
 func _add_wall(wall: ArenaWall) -> void:

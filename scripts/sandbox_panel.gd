@@ -12,7 +12,7 @@ const STRIP_RESERVE := 165.0
 const DRAWER_MAX_FRACTION := 0.34
 const MIN_DRAWER := 200.0
 const MENUS := ["Arena", "Add", "Figure", "Fights", "Items", "Play"]
-const EXTRA_FIGURES := ["swarmling", "sniper", "splitter_mini", "skull_ball", "clustling", "slime_small", "slime_medium", "slime_large", "wall_piece", "ultimate_shieldon", "count_downula", "invisible_guy", "evil_wizard", "brainrot_bro_1", "brainrot_bro_2", "brainrot_bro_3", "nunchuck"]
+const EXTRA_FIGURES := ["swarmling", "sniper", "splitter_mini", "skull_ball", "clustling", "slime_small", "slime_medium", "slime_large", "wall_piece", "ultimate_shieldon", "count_downula", "invisible_guy", "evil_wizard", "brainrot_bro_1", "brainrot_bro_2", "brainrot_bro_3", "nunchuck", "expandler"]
 
 static var tab := "Arena"
 ## The Fights drawer's sub-page: "play", "boss", "save" or "load".

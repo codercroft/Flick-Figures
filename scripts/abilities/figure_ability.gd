@@ -243,6 +243,11 @@ func use_reverse(_figure: Figure, _direction := Vector2.ZERO) -> bool:
 
 
 ## Nunchucks, for the enemy AI: {partner, rope} while its rope is intact, else {}.
+## The Expandler, for the enemy AI: {aura_bonus, bottom_bonus, bottom_reach}, or {}.
+func get_ai_expandler(_figure: Figure) -> Dictionary:
+	return {}
+
+
 func get_ai_nunchuck(_figure: Figure) -> Dictionary:
 	return {}
 

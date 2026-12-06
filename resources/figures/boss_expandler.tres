@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BossData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/figure_data.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/figures/expandler.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "The Expandler"
+description = "One heavy body with a growing Bummer aura (x1.1 aura and knockback after every enemy turn). The back and side edges are glass: break panels (the number shows the hits left) to open a way off the table, or knock him off the open bottom."
+map_label = "EX"
+map_color = Color(0.62, 0.25, 0.8, 1)
+map_icon = 41
+enemies = Array[ExtResource("2")]([ExtResource("3")])
+enemy_flicks_per_turn = 1
+glass_edges = true

@@ -80,9 +80,9 @@ func _all() -> void:
 
 	print("Pools, data and icons")
 	_check(reg.bosses_act1.size() == 3 and reg.bosses_act1.has(jim_boss), "act 1 pool: The Wall, Sniper Squad, Slippery Jim")
-	_check(reg.bosses_act2.size() == 2, "act 2 pool: Trangle, Slime (Bomb Duo is an act 1 elite now)")
+	_check(reg.bosses_act2.size() == 3, "act 2 pool: Trangle, Slime, The Expandler (Bomb Duo is an act 1 elite now)")
 	_check(reg.bosses_act3.size() == 3 and reg.bosses_act3.has(fat_boss), "act 3 pool: Skull-o-tron, Mad Creator, Fat Man")
-	_check(reg.bosses.size() == 8, "all eight bosses are in the registry list (sandbox and Compendium read it)")
+	_check(reg.bosses.size() == 9, "all nine bosses are in the registry list (sandbox and Compendium read it)")
 	var jim = load("res://resources/figures/slippery_jim.tres")
 	_check(is_equal_approx(jim.radius, 75.0) and is_equal_approx(jim.mass, 1.8) and is_equal_approx(jim.flick_power_multiplier, 1.3), "Jim: radius 75, mass 1.8, power x1.3")
 	_check(jim.ability.stacks == 5, "Jim starts with 5 stacks")

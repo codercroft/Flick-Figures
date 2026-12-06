@@ -694,7 +694,13 @@ func _score_attack(enemy: Figure, shape: CircleShape2D, direction: Vector2, spee
 	# Ending up inside a player Bummer's aura is bad; our own Bummer likes ending next to player figures.
 	if not enemy.bummer_effect_at(contact).is_empty():
 		score -= bummer_aura_penalty * weight
-	score += bummer_near_bonus * _bummer_reach_count(enemy, contact, players)
+	score += _bummer_near_value(enemy) * _bummer_reach_count(enemy, contact, players)
+	# The Expandler also loves hitting player figures near the open bottom edge (knock-offs there are real).
+	var expandler := enemy.ability.get_ai_expandler(enemy)
+	if not expandler.is_empty():
+		var reach: float = expandler.bottom_reach
+		var nearness := clampf(1.0 - (table.end.y - other.global_position.y - other.radius) / reach, 0.0, 1.0)
+		score += expandler.bottom_bonus * nearness * weight
 	# An enemy inside an ally's Crazy Man aura would rather stay there.
 	if enemy.would_be_in_aura(enemy.global_position) and not enemy.would_be_in_aura(contact):
 		score -= aura_leave_penalty * weight
@@ -1505,7 +1511,7 @@ func _choose_reposition(enemy: Figure, shape: CircleShape2D, players: Array[Figu
 		# Do not move into a player Bummer's aura; our own Bummer likes ending next to player figures.
 		if not enemy.bummer_effect_at(end).is_empty():
 			score -= bummer_aura_penalty
-		score += bummer_near_bonus * _bummer_reach_count(enemy, end, players)
+		score += _bummer_near_value(enemy) * _bummer_reach_count(enemy, end, players)
 		if near_edge:
 			score += 2.0 * minf(end_margin, reposition_edge_margin)
 		if score > best_score:
@@ -1712,6 +1718,12 @@ func _turret_score(spot: Vector2, lanes: Array[PackedVector2Array], players: Arr
 
 
 # --- Bummer ---------------------------------------------------------------------------
+
+## Score per player figure inside an enemy Bummer's aura at the end of a shot (the Expandler wants it more).
+func _bummer_near_value(enemy: Figure) -> float:
+	var expandler := enemy.ability.get_ai_expandler(enemy)
+	return expandler.aura_bonus if not expandler.is_empty() else bummer_near_bonus
+
 
 ## How many player figures an enemy Bummer standing at `point` would have in its aura (0 if `enemy` is no Bummer).
 func _bummer_reach_count(enemy: Figure, point: Vector2, players: Array[Figure]) -> int:

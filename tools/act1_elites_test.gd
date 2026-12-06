@@ -73,7 +73,7 @@ func _all() -> void:
 	names.sort()
 	_check(names == ["Big Brother", "Bomb Duo", "Nunchucks", "Shield Wall", "Swarm"], "act 1 elites: %s" % str(names))
 	_check(cfg.regular_encounters.has(bumper) and not cfg.elite_encounters.has(bumper), "Bumper Duo is a regular encounter now")
-	_check(cfg.registry.bosses_act2.size() == 2 and not cfg.registry.bosses.any(func(b): return b.display_name == "Bomb Duo"), "Bomb Duo left the boss pools")
+	_check(cfg.registry.bosses_act2.size() == 3 and not cfg.registry.bosses_act2.any(func(b): return b.display_name == "Bomb Duo") and not cfg.registry.bosses.any(func(b): return b.display_name == "Bomb Duo"), "Bomb Duo left the boss pools")
 
 	print("Bomb Duo")
 	_lineup(duo)
