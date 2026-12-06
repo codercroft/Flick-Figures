@@ -100,8 +100,10 @@ var enemy_flicks_per_turn := 1
 var enemy_flick_per_unit := false
 ## The combat is started by the ENEMY side (EncounterData.enemy_goes_first) and has a full-width back wall (EncounterData.back_wall).
 var enemy_goes_first := false
-## The encounter's own AI decides the enemy order: no rarity pick bonus (Bomb Duo's partner rule is a boss fight, so it is skipped there anyway).
+## The encounter's own AI decides the enemy order: no rarity pick bonus (Bomb Duo's partner rule, Evil Wizard, Count Downula).
 var encounter_fixed_order := false
+## Only these arena difficulties may be rolled for this fight (empty = the act's odds).
+var encounter_arena_difficulties: Array[int] = []
 var encounter_back_wall := false
 ## True when the enemies start in one straight row (The Wall).
 var enemies_in_row := false
@@ -499,6 +501,8 @@ func enter_node(id: int) -> bool:
 			RunHistory.mark_seen_all(enemies)  # (faced as an enemy: unlocks it in the Compendium)
 			if node.type == MapNode.Type.BOSS:
 				RunHistory.mark_boss_seen(boss)
+			elif node.type == MapNode.Type.ELITE:
+				RunHistory.mark_elite_seen(current_encounter)
 		MapNode.Type.SHOP:
 			shop_offers = ShopConfig.make_offers_for(config.shop, config.registry)
 			var discount := clampf(run_modifier("shop_discount"), 0.0, 0.8)  # upgrades like Cha-ching's Discount Card
@@ -1022,6 +1026,7 @@ func _build_lineup() -> void:
 	random_spot_indices.clear()
 	enemy_goes_first = false
 	encounter_fixed_order = false
+	encounter_arena_difficulties.clear()
 	encounter_back_wall = false
 	easy_start = false
 	enemy_flick_per_unit = false
@@ -1387,6 +1392,7 @@ func _build_encounter(encounter: EncounterData) -> void:
 	encounter_name = encounter.display_name
 	current_encounter = encounter
 	encounter_arena = encounter.pick_arena()
+	encounter_arena_difficulties.assign(encounter.arena_difficulties)
 	if encounter.hard_arena != null and asc(config.ascension.level_elites):
 		encounter_arena = encounter.hard_arena
 	enemy_goes_first = encounter.enemy_goes_first
@@ -1400,7 +1406,8 @@ func _build_encounter(encounter: EncounterData) -> void:
 			enemy_boosts.append(entry.boost())
 			enemy_forced_equipment.append(entry.equipment)
 			enemy_forced_finish.append(entry.finish)
-			enemy_forced_upgrade.append(Vector2i(entry.upgrade_path, entry.upgrade_tier))
+			var forced_tier: int = entry.ascended_upgrade_tier if entry.ascended_upgrade_tier > 0 and asc(config.ascension.level_elites) else entry.upgrade_tier
+			enemy_forced_upgrade.append(Vector2i(entry.upgrade_path, forced_tier))
 			enemy_positions.append(entry.positions[i] if i < entry.positions.size() else Vector2.INF)
 			if entry.random_position_choice and entry.positions.size() > 1:
 				enemy_positions[-1] = entry.positions[randi() % entry.positions.size()]
@@ -1600,6 +1607,8 @@ func _pick_arena() -> void:
 	var order: Array[int] = []  # difficulties still possible, weighted
 	var weights: Array[float] = []
 	for d in 3:
+		if not encounter_arena_difficulties.is_empty() and not encounter_arena_difficulties.has(d):
+			continue  # (an encounter that only allows some difficulties)
 		order.append(d)
 		weights.append(maxf(odds[d], 0.0))
 	var picked: ArenaData = null

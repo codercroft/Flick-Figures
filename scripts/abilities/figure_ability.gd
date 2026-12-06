@@ -242,6 +242,11 @@ func use_reverse(_figure: Figure, _direction := Vector2.ZERO) -> bool:
 	return false
 
 
+## Nunchucks, for the enemy AI: {partner, rope} while its rope is intact, else {}.
+func get_ai_nunchuck(_figure: Figure) -> Dictionary:
+	return {}
+
+
 ## Ultimate Shieldon, for the enemy AI: {arc} while it has a shield mechanic, else {}.
 func get_ai_shield(_figure: Figure) -> Dictionary:
 	return {}

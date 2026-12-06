@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EncounterData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/encounter_enemy.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/encounter_data.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/figures/nunchuck.tres" id="3"]
+
+[sub_resource type="Resource" id="enemy_0"]
+script = ExtResource("1")
+figure = ExtResource("3")
+count = 1
+positions = Array[Vector2]([Vector2(330, 250)])
+
+[sub_resource type="Resource" id="enemy_1"]
+script = ExtResource("1")
+figure = ExtResource("3")
+count = 1
+positions = Array[Vector2]([Vector2(570, 250)])
+
+[resource]
+script = ExtResource("2")
+display_name = "Nunchucks"
+description = "Two Nunchucks tied together by a stretchy rope. Each jolts forward and stops dead, and the rope whips its partner around in a swing. Hit the rope hard enough and it snaps."
+enemies = Array[ExtResource("1")]([SubResource("enemy_0"), SubResource("enemy_1")])
+enemy_flicks_per_turn = 1
+acts = Array[int]([1])
+arena_difficulties = Array[int]([0, 1])

@@ -19,6 +19,8 @@ extends Resource
 @export var finish: FinishData
 @export var upgrade_path := -1
 @export var upgrade_tier := 0
+## From the Hardened Elites Ascension up the forced upgrade is this tier instead (0 = no change). Bomb Duo: tier 3.
+@export var ascended_upgrade_tier := 0
 @export_group("Boosts")
 @export var mass_multiplier := 1.0
 @export var flick_power_multiplier := 1.0

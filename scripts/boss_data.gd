@@ -32,7 +32,7 @@ extends Resource
 @export var max_summons := 5
 
 ## Optional per-body tuning, parallel to `enemies` (0 = keep the figure's own value): radius, mass and flick power. Lets a boss
-## use a stock figure (so its upgrade tree still applies) at another size (Bomb Duo's big Aggro-bom and Land Miner).
+## use a stock figure (so its upgrade tree still applies) at another size (a stock figure at another size).
 @export var body_radius: Array[float] = []
 @export var body_mass: Array[float] = []
 @export var body_power: Array[float] = []

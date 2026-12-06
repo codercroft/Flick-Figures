@@ -1,5 +1,5 @@
 extends SceneTree
-## Slippery Jim, Bomb Duo and Fat Man: godot --headless -s tools/new_bosses_test.gd
+## Slippery Jim and Fat Man: godot --headless -s tools/new_bosses_test.gd
 ## (exit 1 on failure; also look for "SCRIPT ERROR" in the output).
 
 var _fails: Array[String] = []
@@ -76,20 +76,18 @@ func _all() -> void:
 	var reg = cfg.registry
 	var grunt = load("res://resources/figures/grunt.tres")
 	var jim_boss = load("res://resources/figures/boss_slippery_jim.tres")
-	var duo_boss = load("res://resources/figures/boss_bomb_duo.tres")
 	var fat_boss = load("res://resources/figures/boss_fat_man.tres")
 
 	print("Pools, data and icons")
 	_check(reg.bosses_act1.size() == 3 and reg.bosses_act1.has(jim_boss), "act 1 pool: The Wall, Sniper Squad, Slippery Jim")
-	_check(reg.bosses_act2.size() == 3 and reg.bosses_act2.has(duo_boss), "act 2 pool: Trangle, Slime, Bomb Duo")
+	_check(reg.bosses_act2.size() == 2, "act 2 pool: Trangle, Slime (Bomb Duo is an act 1 elite now)")
 	_check(reg.bosses_act3.size() == 3 and reg.bosses_act3.has(fat_boss), "act 3 pool: Skull-o-tron, Mad Creator, Fat Man")
-	_check(reg.bosses.size() == 9, "all nine bosses are in the registry list (sandbox and Compendium read it)")
+	_check(reg.bosses.size() == 8, "all eight bosses are in the registry list (sandbox and Compendium read it)")
 	var jim = load("res://resources/figures/slippery_jim.tres")
 	_check(is_equal_approx(jim.radius, 75.0) and is_equal_approx(jim.mass, 1.8) and is_equal_approx(jim.flick_power_multiplier, 1.3), "Jim: radius 75, mass 1.8, power x1.3")
 	_check(jim.ability.stacks == 5, "Jim starts with 5 stacks")
 	_check(jim_boss.enemy_flicks_per_turn == 1 and not jim_boss.back_wall, "Jim: 1 flick per turn, no back wall")
 	_check(fat_boss.fat_man and fat_boss.enemies.is_empty() and fat_boss.fat_man_hits == 7, "Fat Man: no bodies, 7 hits")
-	_check(duo_boss.flick_per_unit and duo_boss.enemies.size() == 2, "Bomb Duo: two bodies, a flick for each")
 
 	print("Lineups and Boss Upgrades")
 	var node := MapNode.new()
@@ -105,19 +103,6 @@ func _all() -> void:
 	run._build_lineup()
 	_check(run.enemy_boosts[0].ability_values.get("stacks", 0) == 7, "Jim at Boss Upgrades: 7 stacks")
 	run.ascension = 0
-	run.boss = duo_boss
-	run._build_lineup()
-	_check(run.enemies.size() == 2 and run.enemy_flick_per_unit, "Bomb Duo lineup: 2 bodies, flicks per unit")
-	var big: Dictionary = run.enemy_scale(0)
-	var miner: Dictionary = run.enemy_scale(1)
-	_check(is_equal_approx(run.enemies[0].radius * big.size, 85.0) and is_equal_approx(run.enemies[0].mass * big.mass, 5.0), "Aggro-bom boss body: radius 85, mass 5.0")
-	_check(is_equal_approx(run.enemies[1].radius * miner.size, 70.0) and is_equal_approx(run.enemies[1].mass * miner.mass, 5.0), "Land Miner boss body: radius 70, mass 5.0")
-	_check(run.enemy_gear[0].upgrade == Vector2i(0, 1) and run.enemy_gear[1].upgrade == Vector2i(0, 1), "Bomb Duo base: Fuse tier 1 and Multi-Mine tier 1")
-	_check(run.enemy_boosts[1].ability_values.get("support_partner", false), "the miner is flagged to support its bomb")
-	run.ascension = 9
-	run._build_lineup()
-	_check(run.enemy_gear[0].upgrade == Vector2i(0, 3) and run.enemy_gear[1].upgrade == Vector2i(0, 3), "Bomb Duo at Boss Upgrades: tier 3 on both")
-	run.ascension = 0
 	run.boss = fat_boss
 	run._build_lineup()
 	_check(run.enemies.is_empty() and run.fat_man_hits_needed == 7, "Fat Man lineup: no bodies, 7 hits")
@@ -127,7 +112,6 @@ func _all() -> void:
 	run.ascension = 0
 
 	await _slippery(grunt, jim, jim_boss)
-	await _bomb_duo(grunt, duo_boss)
 	await _fat_man(grunt, fat_boss)
 	await _later_changes(grunt, jim_boss, fat_boss)
 
@@ -215,47 +199,6 @@ func _slippery(grunt, jim, jim_boss) -> void:
 	_check(not is_instance_valid(jimf) or jimf.knocked_off or jimf.global_position.distance_to(start) > 60.0, "with no stacks he is knocked around like anyone")
 
 
-func _bomb_duo(grunt, duo_boss) -> void:
-	print("Bomb Duo")
-	await _start([_entry(grunt, 0, Vector2(540, 1500))], duo_boss, false)
-	var bomb = null
-	var miner = null
-	for e in _main._enemies:
-		if e.data.ability is AggroBomAbility:
-			bomb = e
-		else:
-			miner = e
-	_check(bomb != null and miner != null, "both bodies are on the table")
-	_check(duo_boss.back_wall, "Bomb Duo has the back wall")
-	_check(bomb.ability.collisions_needed == 3, "Aggro-bom carries Hair Trigger (3 collisions)")
-	_check(is_equal_approx(miner.ability.mine_spacing, 400.0 * 0.67), "Land Miner carries More Mines (spacing x0.67)")
-	_check(_main._enemy_flicks_now() == 2, "two flicks a turn while both live")
-	var ai = _main.ai
-	ai._prepare()
-	_check(ai._support_partner(miner) == bomb, "the miner supports the bomb while it lives")
-	var shot: Dictionary = ai._best_shot_for(miner, _main._players, _main.board.get_table_rect(), _main.max_flick_force)
-	_check(shot.kind == "reposition", "the miner does not attack while the bomb lives (%s)" % shot.kind)
-	bomb.knock_off(0.1)
-	_main._enemies.erase(bomb)
-	await _frames(2)
-	_check(ai._support_partner(miner) == null, "no partner: the miner plays normally")
-	_check(_main._enemy_flicks_now() == 1, "one flick once only one body is left")
-	# a real enemy turn: two flicks, and the miner lays mines
-	await _start([_entry(grunt, 0, Vector2(540, 1500)), _entry(grunt, 0, Vector2(300, 1500))], duo_boss, false)
-	var flicks_before: int = _main.enemy_flicks_made
-	_flick(_main._players[0], Vector2(0, 100))
-	await _until(func(): return _main._enemy_turns_taken >= 1 and _settled(), 60.0)
-	_check(_main.enemy_flicks_made - flicks_before == 2, "the enemy took 2 flicks (got %d)" % (_main.enemy_flicks_made - flicks_before))
-	if _main._players.is_empty():
-		_main._spawn_figure(Figure.Team.PLAYER, grunt, Vector2(540, 1500))
-	_flick(_main._players[_main._players.size() - 1], Vector2(0, 100))
-	await _until(func(): return _main._enemy_turns_taken >= 2 and _settled(), 60.0)
-	_check(get_nodes_in_group("mines").size() > 0, "the miner laid mines (%d)" % get_nodes_in_group("mines").size())
-	# explosions of the duo push each other (enemy explosions push everyone)
-	var a = _main._enemies[0]
-	_check(not Figure.blast_immune(a, Figure.Team.ENEMY), "enemy explosions push their own side")
-
-
 func _fat_man(grunt, fat_boss) -> void:
 	print("Fat Man")
 	await _start([_entry(grunt, 0, Vector2(540, 1500)), _entry(grunt, 0, Vector2(300, 1500)), _entry(grunt, 0, Vector2(780, 1500))], fat_boss, false)
@@ -329,9 +272,6 @@ func _later_changes(grunt, jim_boss, fat_boss) -> void:
 		var d = load("res://resources/figures/%s.tres" % path)
 		_check(d.swap_immune or d.boss_body, "%s is swap-immune" % path)
 	_check(not grunt.swap_immune and not grunt.boss_body, "a Grunt (Mad Creator summon) can be swapped")
-	var duo = load("res://resources/figures/boss_bomb_duo.tres")
-	await _start([_entry(grunt, 0, Vector2(540, 1500))], duo)
-	_check(_main._enemies.all(func(e): return SW.target_problem(_main, e, null) != ""), "both Bomb Duo bodies are refused")
 	var shrink = load("res://scripts/powers/shrink_ray_effect.gd").new()
 	_check(is_equal_approx(shrink.size_factor, 0.75) and is_equal_approx(shrink.mass_factor, 0.75), "Shrink Ray factors 0.75")
 	var e = _main._enemies[0]

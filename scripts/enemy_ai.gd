@@ -43,6 +43,9 @@ const TOUCH_MARGIN := 4.0
 @export var self_knock_off_penalty := 300.0
 ## Attacks scoring below this are skipped in favor of repositioning.
 @export var min_attack_score := 40.0
+## Nunchucks: the jolt powers tried (shares of the top speed) and how long each swing is simulated.
+@export var nunchuck_power_levels: Array[float] = [0.45, 0.7, 1.0]
+@export var nunchuck_sim_seconds := 1.2
 ## Which enemy flicks: a rating bonus for higher-rarity figures, added to a candidate's shot only when comparing candidates
 ## (Grunts and unrated figures 0), so a Rare with a decent shot beats a Grunt with a slightly better one. Not used in boss
 ## fights, for boss bodies, or in encounters whose own AI sets the order (`EncounterData.fixed_enemy_order`: Bomb Duo's partner
@@ -473,6 +476,13 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 		var wait := _choose_reposition(enemy, shape, players, table)
 		return wait if not wait.is_empty() else {"kind": "pass", "score": 0.0}
 
+	# Nunchucks: while the rope holds, aim the JOLT so the partner's swing sweeps toward player figures (and nobody is flung off).
+	var nunchuck := enemy.ability.get_ai_nunchuck(enemy)
+	if not nunchuck.is_empty():
+		var jolt := _best_nunchuck_jolt(enemy, nunchuck, players, table, top_speed)
+		if not jolt.is_empty():
+			return jolt
+
 	var best := {}
 	for target in players:
 		var to_target := target.global_position - enemy.global_position
@@ -871,6 +881,67 @@ func choose_wikka_reverse(figure: Figure, players: Array[Figure], table: Rect2) 
 			best_value = value
 			best = option
 	return best
+
+
+## Nunchucks: tries jolts (24 directions x 3 powers), follows each with the real rope maths for `nunchuck_sim_seconds`
+## (damping + `NunchuckRope.constrain`), and scores what the pair's paths do: player figures touched by either body (more for a
+## faster swing and for a target near the edge), minus `self_knock_off_penalty` for any body that ends off the table or ever
+## crosses the edge by more than its radius. Returns an "attack" when something scores above `min_attack_score`, else the
+## safest jolt that ends closer to the players ("reposition"), or {} if every jolt is unsafe.
+func _best_nunchuck_jolt(enemy: Figure, info: Dictionary, players: Array[Figure], table: Rect2, top_speed: float) -> Dictionary:
+	var partner: Figure = info.partner
+	var inside := table.grow(-enemy.radius * 0.5)
+	var best := {}
+	var best_safe := {}
+	var dt := 1.0 / 30.0
+	for k in 24:
+		var direction := Vector2.from_angle(TAU * k / 24.0)
+		for level in nunchuck_power_levels:
+			var speed := top_speed * level
+			var pa := enemy.global_position
+			var va := direction * speed
+			var pb := partner.global_position
+			var vb := partner.linear_velocity
+			var score := 0.0
+			var unsafe := false
+			var hit_ids := {}
+			var steps := int(nunchuck_sim_seconds / dt)
+			for i in steps:
+				var v := NunchuckRope.constrain(pa, va, enemy.mass, pb, vb, partner.mass, info.length, info.stiffness, info.max_pull)
+				va = v[0]
+				vb = v[1]
+				va *= maxf(1.0 - enemy.linear_damp * dt, 0.0)
+				vb *= maxf(1.0 - partner.linear_damp * dt, 0.0)
+				pa += va * dt
+				pb += vb * dt
+				if not table.has_point(pa) or not table.has_point(pb):
+					unsafe = true
+				for body in [[pa, va, enemy.radius], [pb, vb, partner.radius]]:
+					for target in players:
+						if not is_instance_valid(target) or target.knocked_off or hit_ids.has(target.get_instance_id()):
+							continue
+						if body[0].distance_to(target.global_position) < body[2] + target.radius + 6.0 and body[1].length() > 150.0:
+							hit_ids[target.get_instance_id()] = true
+							var speed_share := clampf(body[1].length() / 1200.0, 0.2, 1.0)
+							var edge := clampf(1.0 - _edge_margin(target.global_position, table) / 400.0, 0.0, 1.0)
+							score += hit_player_bonus * speed_share + kill_bonus * speed_share * edge + edge_bonus * edge * speed_share
+			if unsafe:
+				score -= self_knock_off_penalty
+			elif not inside.has_point(pa) or not inside.has_point(pb):
+				score -= self_knock_off_penalty * 0.3
+			score -= overpower_penalty * level
+			var entry := {"kind": "attack", "score": score, "direction": direction, "speed": speed, "distance": speed / maxf(enemy.linear_damp, 0.1)}
+			var end_near := _nearest_distance(pa, players)
+			if not unsafe and (best_safe.is_empty() or end_near < best_safe.near):
+				best_safe = {"kind": "reposition", "score": -1.0, "direction": direction, "speed": speed, "distance": entry.distance, "near": end_near}
+			if best.is_empty() or score > best.score:
+				best = entry
+	if not best.is_empty() and best.score >= min_attack_score:
+		return best
+	if not best_safe.is_empty():
+		best_safe.erase("near")
+		return best_safe
+	return {}
 
 
 ## Ultimate Shieldon: how good it is to stand at `point`. Its shield will be raised turned so that its INTACT segments face

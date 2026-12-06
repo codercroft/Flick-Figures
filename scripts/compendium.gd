@@ -53,7 +53,73 @@ func _show_grid() -> void:
 		content.add_child(boss_grid)
 		for boss in bosses:
 			boss_grid.add_child(_boss_cell(boss))
+	var elites: Array[EncounterData] = RunManager.config.elite_encounters.duplicate()
+	if not elites.is_empty():
+		elites.sort_custom(func(x: EncounterData, y: EncounterData): return (x.acts[0] if not x.acts.is_empty() else 9) < (y.acts[0] if not y.acts.is_empty() else 9) \
+				or ((x.acts[0] if not x.acts.is_empty() else 9) == (y.acts[0] if not y.acts.is_empty() else 9) and x.display_name < y.display_name))
+		var met_elites := 0
+		for elite in elites:
+			if RunHistory.is_elite_seen(elite):
+				met_elites += 1
+		add_heading("Elites (%d of %d met)" % [met_elites, elites.size()], 40).add_theme_color_override("font_color", Color(1.0, 0.8, 0.4))
+		var elite_grid := GridContainer.new()
+		elite_grid.columns = COLUMNS
+		elite_grid.add_theme_constant_override("h_separation", 14)
+		elite_grid.add_theme_constant_override("v_separation", 14)
+		content.add_child(elite_grid)
+		for elite in elites:
+			elite_grid.add_child(_elite_cell(elite))
 	add_action("Back", go_to_menu)
+
+
+func _elite_cell(elite: EncounterData) -> Button:
+	var seen := RunHistory.is_elite_seen(elite)
+	var button := _cell(elite.badge_figure(), seen, Color(1.0, 0.8, 0.4), elite.display_name)
+	if seen:
+		button.pressed.connect(_show_elite_page.bind(elite))
+	return button
+
+
+## An elite's page: picture, name, act, what the fight is and its figures' own ability text.
+func _show_elite_page(elite: EncounterData) -> void:
+	title.text = "Compendium"
+	clear_content()
+	clear_actions()
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(column)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 20)
+	column.add_child(header)
+	var badge := FigureBadge.new()
+	badge.data = elite.badge_figure()
+	badge.custom_minimum_size = Vector2(190.0, 190.0)
+	header.add_child(badge)
+	var names := VBoxContainer.new()
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	header.add_child(names)
+	names.add_child(_boss_label(elite.display_name, 56, Color.WHITE))
+	names.add_child(_boss_label("Elite, act %s" % ", ".join(elite.acts.map(func(a): return str(a))), 38, Color(1.0, 0.8, 0.4)))
+	column.add_child(_boss_label("The fight", 38, Color(0.9, 0.92, 0.98)))
+	var text := elite.description
+	if text == "":
+		var listed_names: Array[String] = []
+		for entry in elite.enemies:
+			if entry.figure != null:
+				listed_names.append(("%dx " % entry.count if entry.count > 1 else "") + entry.figure.display_name)
+		text = "Enemies: " + ", ".join(listed_names) + "."
+	column.add_child(_boss_label(text, 32, Color(0.78, 0.81, 0.9)))
+	var abilities: Array[String] = []
+	for entry in elite.enemies:
+		if entry.figure != null and entry.figure.description != "" and not abilities.has(entry.figure.description):
+			abilities.append(entry.figure.description)
+	if not abilities.is_empty():
+		column.add_child(_boss_label("Figures", 38, Color(0.9, 0.92, 0.98)))
+		for line in abilities:
+			column.add_child(_boss_label(line, 32, Color(0.78, 0.81, 0.9)))
+	scroll.scroll_vertical = 0
+	add_action("Back", _show_grid)
 
 
 func _boss_cell(boss: BossData) -> Button:

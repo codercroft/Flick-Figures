@@ -41,6 +41,23 @@ static func mark_boss_seen(boss: BossData) -> void:
 		_save()
 
 
+## An elite counts as met once it was fought (stored as "elite:<name>" in the same list).
+static func mark_elite_seen(encounter: EncounterData) -> void:
+	if encounter == null:
+		return
+	_load()
+	var key := "elite:" + encounter.display_name
+	var seen: Array = _data.seen
+	if not seen.has(key):
+		seen.append(key)
+		_save()
+
+
+static func is_elite_seen(encounter: EncounterData) -> bool:
+	_load()
+	return _data.seen.has("elite:" + encounter.display_name)
+
+
 ## Fought before: recorded directly, or (older saves) its first body was met and the boss has no display figure of its own.
 static func is_boss_seen(boss: BossData) -> bool:
 	_load()

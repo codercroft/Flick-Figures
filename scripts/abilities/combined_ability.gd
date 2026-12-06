@@ -225,6 +225,11 @@ func use_reverse(figure: Figure, direction := Vector2.ZERO) -> bool:
 	return second.use_reverse(figure, direction)
 
 
+func get_ai_nunchuck(figure: Figure) -> Dictionary:
+	var info := first.get_ai_nunchuck(figure)
+	return info if not info.is_empty() else second.get_ai_nunchuck(figure)
+
+
 func get_ai_shield(figure: Figure) -> Dictionary:
 	var info := first.get_ai_shield(figure)
 	return info if not info.is_empty() else second.get_ai_shield(figure)

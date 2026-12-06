@@ -130,6 +130,7 @@ var _power_targets: Array = []
 var _snapshot := {}  # every figure as it was before the player's last flick (for Rewind)
 
 var _creator_box: CreatorBox  # the Mad Creator's box (only in that boss fight)
+var _nunchuck_rope: NunchuckRope  # the rope between the two Nunchucks (Main._link_nunchucks)
 var _wizard: Figure  # The Evil Wizard (his own turn: demote, summon, every summon flicks)
 var _fat_man: FatMan  # Fat Man's stomach and hands (only in that boss fight)
 
@@ -194,6 +195,7 @@ func _ready() -> void:
 	_enemy_flicks = maxi(RunManager.enemy_flicks_per_turn, 1)
 	board.show_deck_line = _has_creeper()
 	_find_wizard()
+	_link_nunchucks()
 	_raise_opening_shields()
 	if RunManager.enemy_goes_first and not (SandboxSetup.active and SandboxSetup.ai_off):
 		_state = State.ENEMY_TURN  # the enemy side takes the opening turn (EncounterData.enemy_goes_first)
@@ -1377,6 +1379,21 @@ func _wizard_note(text: String) -> void:
 	print("[wizard] ", text)
 
 
+## Ties two Nunchucks that are not joined yet with a rope (at the start of the fight, after Rewind, and when the sandbox places them).
+func _link_nunchucks() -> void:
+	if is_instance_valid(_nunchuck_rope) and _nunchuck_rope.is_intact():
+		return
+	var pair: Array[Figure] = []
+	for enemy in _enemies:
+		if _is_alive(enemy) and enemy.core_ability() is NunchuckAbility and enemy.core_ability().rope == null:
+			pair.append(enemy)
+	if pair.size() < 2:
+		return
+	_nunchuck_rope = NunchuckRope.new()
+	arena.add_child(_nunchuck_rope)
+	_nunchuck_rope.build(pair[0], pair[1], pair[0].core_ability())
+
+
 ## Finds (or re-finds) the Evil Wizard among the enemies: by his CORE ability, because gear wraps `ability`, and again after
 ## Rewind has respawned every figure.
 func _find_wizard() -> void:
@@ -1888,6 +1905,7 @@ func sandbox_spawn(entry: Dictionary) -> Figure:
 	else:
 		_enemies.append(figure)
 		raise_opening_shield(figure)
+		_link_nunchucks()
 	return figure
 
 
@@ -2327,6 +2345,7 @@ func rewind() -> bool:
 			figure.flickable = true
 	_snapshot = {}
 	_find_wizard()  # (the Wizard is a new figure now)
+	_link_nunchucks()  # (and so are the Nunchucks)
 	_update_status()
 	return true
 

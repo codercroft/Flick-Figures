@@ -993,6 +993,8 @@ static func blast(tree: SceneTree, center: Vector2, blast_radius: float, force: 
 		wall.take_explosion(center, blast_radius, force)
 	for stomach in tree.get_nodes_in_group("fat_stomach"):
 		stomach.take_explosion(center, blast_radius, force, source_team)
+	for rope in tree.get_nodes_in_group("nunchuck_ropes"):
+		rope.on_explosion(center, blast_radius, force, source_team)  # (a player explosion can snap a Nunchucks rope)
 	for node in tree.get_nodes_in_group("figures"):
 		var other := node as Figure
 		if other == source or other == spared or other.knocked_off or other.held:

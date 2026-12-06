@@ -7,6 +7,10 @@ extends Resource
 
 @export var display_name := "Encounter"
 @export var enemies: Array[EncounterEnemy] = []
+## One or two sentences for the Compendium's Elites page (empty = the enemy list is shown instead).
+@export_multiline var description := ""
+## The figure drawn for this encounter in the Compendium (empty = the first enemy's figure).
+@export var display_figure: FigureData
 @export var enemy_flicks_per_turn := 1
 ## Which acts it can appear in (1 = act 1, 2 = act 2, 3 = act 3).
 @export var acts: Array[int] = [1, 2, 3]
@@ -16,6 +20,8 @@ extends Resource
 @export var extra_arenas: Array[ArenaData] = []
 ## From the Hardened Elites Ascension up this fight always uses this layout instead (Bumper Duo: Corner Posts). Below it, `arena` / random.
 @export var hard_arena: ArenaData
+## With no fixed `arena`: only arenas of these difficulties (ArenaData.Difficulty values: 0 Easy, 1 Medium, 2 Hard) are rolled. Empty = the act's usual odds.
+@export var arena_difficulties: Array[int] = []
 ## Regular encounters: if fewer figures are listed than the act's enemy count (4/5/6), the rest are
 ## Grunts placed in free spots. (Elite encounters leave this off.)
 @export var fill_with_grunts := false
@@ -58,3 +64,10 @@ func pick_arena() -> ArenaData:
 	var all: Array[ArenaData] = [arena]
 	all.append_array(extra_arenas)
 	return all[randi() % all.size()]
+
+
+## The picture for the Compendium.
+func badge_figure() -> FigureData:
+	if display_figure != null:
+		return display_figure
+	return enemies[0].figure if not enemies.is_empty() and enemies[0].figure != null else null

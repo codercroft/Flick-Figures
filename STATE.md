@@ -34,7 +34,7 @@ Godot 4.3, GDScript, GL Compatibility renderer, portrait 1080 wide (height varie
 - A figure is "slow" under 15 px/s; after 5 slow frames in a row it "rests" (velocity zeroed). Continuous-push abilities skip slow figures. The turn waits until everything rests and no projectile is flying (0.3 s settle delay). After 6 s everything is force-stopped; after 5 s an orange debug readout shows what is still moving. A 90 s watchdog hands control back if a turn ever hangs.
 
 ### Win / loss
-- Win: every enemy is off the table. Mad Creator: the Creator off the table wins (summons vanish). Slime/Skull-o-tron: all pieces/balls off. Bomb Duo: both bodies off. Fat Man: the stomach hit 5 times (6 at Boss Upgrades).
+- Win: every enemy is off the table. Mad Creator: the Creator off the table wins (summons vanish). Slime/Skull-o-tron: all pieces/balls off. Bomb Duo and Nunchucks (act 1 elites): both bodies off. Fat Man: the stomach hit 5 times (6 at Boss Upgrades).
 - Loss: all player figures off, or (The Wall) any wall piece's front edge reaches the deck line.
 - On a combat win: money = $1 per own figure still on the table that "pays income" (Splitter minis do not) + each figure's `income_bonus` (Cha-ching 2, 3 upgraded) + Coin Purse +$1 + Lucky Coin +$2 + Rich Boys +$1 per figure + node bonus (elite +$2, boss +$5).
 
@@ -162,7 +162,8 @@ Explosion rule: explosions set off by the player's side never push player figure
 | Figure | Mass | Radius | Flick power | Damping x | Bounce | KB taken x | Accuracy | Tags |
 |---|---|---|---|---|---|---|---|---|
 | Grunt | 1 | 60 | 1 | 1 | 0.7 | 1 | 0.8 | - |
-| Bomb Duo (display only) | - | - | - | - | - | - | - | its bodies are the stock Aggro-bom and Land Miner, resized by the boss data |
+| Bomb Duo (display only) | - | - | - | - | - | - | - | its bodies are the stock Aggro-bom and Land Miner, resized by the encounter's boosts |
+| Nunchuck (NC, enemy-only) | 1.2 | 60 | 0.8 | 1 | 6.0 (very high: a jolt stops almost dead) | 1 | 1 | tied to its partner by a stretchy rope (see Elites, Nunchucks) |
 | Fat Man (display only) | - | - | - | - | - | - | - | no figure bodies (stomach + hands) |
 | Mad Creator | 3 | 60 | 1 | 1 | 0.9 | 1 | 0.8 | uneatable, boss body |
 | Medium Slime | 2.4 | 70 | 1.3 | 1 | 0.6 | 1.1 | 0.75 | uneatable |
@@ -488,6 +489,7 @@ Regular combats pick an unplayed encounter available in the act (all used = rese
 | 1 | Bent Lane | Magnet, 3 Grunt | Open Field |
 | 1 | Glass Cannons | 2 Powerhouse, 2 Grunt | Pinball |
 | 1 | Pushover | 2 Pusher, 2 Grunt | Corner Posts |
+| 1 | Bumper Duo | 2 Bumper (mass x1.5, bounce +0.1, bump ratio x1.4; no elite boosts, gear or rewards) + Grunts | random | 1 |
 | 1 | Well-Rounded Squad | Powerhouse, Duwall, Magnet (each mass x1.25, power x1.15, accuracy x1.1) + Grunts | random |
 | 2 | Tinderbox | Bombo, 2 Land Miner | The Funnel |
 | 2 | Ghost Patrol | 3 Ghost, Duwall | Open Field |
@@ -508,10 +510,11 @@ Moved from the elites on 2026-11-29 (regular combats now: no elite boosts, gear 
 | 3 | Bloodbath | 2 Bloodluster + Alchemist (+ Grunts when the count is higher) | random | 1 |
 Every encounter has fixed start positions inside its arena (checked headless: nothing overlaps a wall).
 
-### Elites (10; picked at random among those available in the act, never the one won most recently and unfought ones first (`RunManager.fought_elites`, saved with the run): act 1 has 4, act 2 has 3 (Ultimate Shieldon, The Invisible Guy, The Evil Wizard), act 3 has 3 (Mirror Match, Count Downula, Brainrot Bros))
+### Elites (10 in all; picked at random among those available in the act, never the one won most recently and unfought ones first (`RunManager.fought_elites`, saved with the run): act 1 has 5 (Big Brother, Shield Wall, Swarm, Bomb Duo, Nunchucks), act 2 has 3 (Ultimate Shieldon, The Invisible Guy, The Evil Wizard), act 3 has 3 (Mirror Match, Count Downula, Brainrot Bros))
 | Act | Elite | Lineup | Arena | Flicks/turn |
 |---|---|---|---|---|
-| 1 | Bumper Duo | 2 Bumper (mass x1.5, bounce +0.1, bump ratio x1.4) | random; from Hardened Elites (Ascension 6) up always Corner Posts (`EncounterData.hard_arena`) | 1 |
+| 1 | Bomb Duo | An Aggro-bom (r85, m2.5) and a Land Miner (r70, m2.5), flick power x2.2 each; they are the stock figures resized by the encounter's `size/mass/flick_power` boosts (Aggro-bom Fuse tier 1 = Hair Trigger, Land Miner Multi-Mine tier 1 = More Mines; tier 3 from Hardened Elites (Ascension 6), `EncounterEnemy.ascended_upgrade_tier`) | random; back wall ON | 1 per body alive (2 while both live) |
+| 1 | Nunchucks | 2 Nunchuck (radius 60, mass 1.2) tied by a rope, see below | random Easy or Medium | 1 (they alternate) |
 | 1 | Big Brother | Duwall (radius x1.5, mass x1.5, shell 8000) + 2 Grunt | random | 1 |
 | 1 | Shield Wall | 3 Shieldon Ooper + Grunt | random | 1 |
 | 1 | Swarm | 8 Swarmling | random | 3 |
@@ -525,6 +528,13 @@ Elite fights pay +$2 and the elite rewards (section 2). Banner at the start of a
 
 ---
 
+### Nunchucks (act 1 elite, `nunchuck_ability.gd`, `nunchuck_rope.gd`, `EnemyAI._best_nunchuck_jolt`)
+- Two Nunchucks (radius 60, mass 1.2, damping x6, flick power 1, accuracy 0.8) at (330, 250) and (570, 250) are tied by a `NunchuckRope` (`Main._link_nunchucks`, re-run after Rewind). One flick per turn; they alternate (no-repeat rule).
+- The rope is a SCRIPTED constraint, not a physics chain (deviation from "chain of segments": it cannot jitter or keep the board awake): each physics frame it limits how far apart the bodies can drift (`rope_length` 240, `rope_stiffness` 60, `rope_max_pull` 1500), so a jolt that stops one body drags the partner round in a swing (measured: a straight jolt yanks the partner to ~1360 px/s, a 135 degree jolt ~1080 px/s and it settles in ~0.6 s). It is drawn as a polyline with a slack bow.
+- The rope collides with player figures (a swept test each frame): a hit below `snap_impulse` (1000) stretches it and bounces the hitter back (`rope_bounce` 0.85), a harder one (hitter mass x speed into the rope) snaps it (Snap! popup, ring, the rope fades) and from then on they are two separate figures. Player explosions (`Figure.blast` -> `rope.on_explosion`) snap it above the same threshold. Knocking one off ends the rope too; the other keeps fighting. Win: both off.
+- Hardened Elites: flick power x1.15 (`hardened_power_multiplier`), rope strength x1.25 (`hardened_rope_multiplier`).
+- AI: `_best_nunchuck_jolt` tries 24 directions x 3 powers (`nunchuck_power_levels`), simulates 1.2 s (`nunchuck_sim_seconds`) with the same constraint and damping, scores player figures touched by either body (speed, edge) and penalises either body leaving the table; it falls back to the safest repositioning jolt. Test: `tools/act1_elites_test.gd`.
+
 ## 7. Bosses (all fights on Open Field)
 | Act | Boss | Bodies | Flicks per turn | Back wall | Special rules |
 |---|---|---|---|---|---|
@@ -535,7 +545,6 @@ Elite fights pay +$2 and the elite rewards (section 2). Banner at the start of a
 | 3 | Skull-o-tron | Core r95, mass 14, flick x4, damping x1.2 | 1 per unit (core + each Skull Ball, cap 5) | yes | 3 arms (75 px, ball r38). Spins while moving. A hit on an arm/ball >=650 px/s, or ANY contact between an arm/ball and a pin (arena or Pinhead pin, no speed threshold, no waiting), breaks it off as a Skull Ball (mass 0.7). With no arms its mass x0.3. |
 | 3 | Mad Creator | Creator (r60, m3, bounce 0.9) in a 480 px box of 4 breakable walls (8000 health each) | 2 (first flick is always the Creator's) | no | While in the box it flicks itself 150-520 px; where it stops, the floor space under it (Grunt, Speedo, Bumper, Powerhouse) summons that figure in front of the box (max 5 summons). Player hits and explosions break walls. |
 | 1 | Slippery Jim | 1 body: r75, m1.8, flick x1.3, accuracy 0.9 (a strong Grunt) | 1 | no | Starts with 5 Slippery stacks (7 at Boss Upgrades; pips). While he has stacks he is also immune to every magnet-type effect (Magnet pull and Repel Pulse, Magnet Charm, Magnet Throw, all implosions, Land Miner homing) and to glue (Glue Guy, glue chains, Glue Puddle); both work normally once the stacks are gone. While he has stacks every hit and explosion on him is nullified (no knockback; the hitter bounces off like off a wall, rebound 0.6). Every separate hit (>= 120 px/s) or explosion on the PLAYER's turn uses a stack up; one figure grinding against him counts once until it separates; hits on his own side's turn are nullified for free. Stacks never come back; at 0 he is a normal figure. A "Slip!" popup and a ring flash show each stack lost. Aggressive normal AI. BLASTOID ROCKETS PIERCE the coat (direct hit, blast, Twin, set-off, Ring and Nuke rockets): each rocket strips one stack on the player's turn and pushes him with full force ("Pierced!" popup + orange starburst; `FigureAbility.on_pierced`, `Figure.take_explosion(..., rocket_id)`). |
-| 2 | Bomb Duo | An Aggro-bom (r85, m5.0) and a Land Miner (r70, m5.0), flick power x3.5 each (mass doubled; power raised so their flicks still travel about 1100 px at full power); they are the stock figures resized by `BossData.body_*` (Aggro-bom Fuse tier 1 = Hair Trigger, Land Miner Multi-Mine tier 1 = More Mines) | 1 per body alive (2 while both live) | no | Their explosions push each other (enemy explosions push everyone); mines only trigger on player figures. While the Aggro-bom lives the miner (`support_partner`) never attacks: it flicks to lay mines across the player's lanes and around the bomb; alone it plays normally. Win when both are off. Back wall: ON (full-width wall along the top edge, like Slime, Trangle and Skull-o-tron). |
 | 3 | Fat Man | No figures: a fixed stomach (static body, radius 290) at the top and two solid hands resting beside it (they block shots) | 1 action per turn (grab / throw alternate) | no | Hit the stomach 7 times (10 at Boss Upgrades): ANY touch by a player figure or any player-side explosion that reaches it counts, however light; at most one counted hit per player flick; only on the player's turn. GRAB turn: a hand takes the most valuable / most exposed player figure (rarity, closeness to the edge) within 1500 px and carries it home; the held figure cannot be flicked, hit or pushed but still counts as alive. THROW turn: the hand throws it at 2200 px/s along the line that knocks off the most figures (the thrown one counts; a lone figure goes toward the nearest edge); it stays the player's. A player figure hitting the holding hand at >= 800 px/s makes it drop the figure there. If every living figure is held the player's turn passes by itself. |
 Each act picks one of its three bosses at random at run start (no repeats). Boss accuracy is 0.7-0.98 (data), scaled by act only from Ascension 3. "Boss body" tag (Wall pieces, Trangle, Skull-o-tron core, Slime large, Mad Creator): when a Bummer takes one over, its shot must never go off the table.
 
@@ -567,10 +576,10 @@ The level list is `AscensionConfig.level_names` / `level_descriptions` (`max_lev
 | 3 | Rising Threat | Act multipliers return: accuracy x1.05/1.1, flick power x1.1/1.2, mass x1.1/1.25 (acts 2/3); bosses accuracy x1.05/1.1, power x1.1/1.2, mass x1.15/1.3; regular combats 4/5/6 enemies. |
 | 4 | Leaner Economy | Shop prices x1.5 (rounded up). |
 | 5 | Upgraded Enemies | Enemies with an upgrade tree roll tier 1 on one path (random among combat paths): regular enemies 15% / 30% / 45% by act (`enemy_tier1_chance`). Elites' and bosses' figures use the next act's rates and can reach tier 2 (`elite_tier2_chance` 0 / 25% / 50% of those that rolled, by the shifted act). Figures without a tree (most bosses, summons) get none; no tier 3. Upgrade pips on enemies are bigger with a dark backing. |
-| 6 | Hardened Elites | Elite enemies get the EliteConfig stat boost (x1.05 mass/power/accuracy in act 1, 1.0 later) and, in acts 2-3, one guaranteed role-fitting item each (50% equipment / 50% finish). Act 1 elites get no gear. |
+| 6 | Hardened Elites | Bomb Duo's bodies carry tier 3 upgrades (Fuse: 2-hit fuse; Multi-Mine: Minefield); Nunchucks flick x1.15 harder and their rope is x1.25 stronger; elite enemies get the EliteConfig stat boost (x1.05 mass/power/accuracy in act 1, 1.0 later) and, in acts 2-3, one guaranteed role-fitting item each (50% equipment / 50% finish). Act 1 elites get no gear. |
 | 7 | Fewer Offers | Figure choices capped at 2 (including the boss pick); chance drops halved. |
 | 8 | Elite Relics | Elites carry one enemy relic in every act (random from the 7-relic enemy pool); shown in the banner and a red line under the top bar. Act 3 maps also have about twice as many elites (`AscensionConfig.act3_elite_chance_multiplier` 2.0) and on about half of them (`act3_elite_row_chance` 0.5) one whole row (column 3, 4 or 5, never the chest row) is all elites, so every path fights at least one (`ActMap.elite_row`; that row is kept free of shops and events, so such maps can have at most 2 of each). Test `tools/map_elites_test.gd`. |
-| 9 | Boss Upgrades | The Wall creeps x1.5 faster; Sniper Squad 7 snipers; Trangle spin x1.5 and 3 flicks/turn; Slime splits into 3 at both sizes; Skull-o-tron 4 arms; Mad Creator's Grunt space summons a Bombo; Slippery Jim starts with 7 stacks; Bomb Duo's bodies carry tier 3 upgrades (Fuse: 2-hit fuse; Multi-Mine: Minefield); Fat Man needs 6 hits. |
+| 9 | Boss Upgrades | The Wall creeps x1.5 faster; Sniper Squad 7 snipers; Trangle spin x1.5 and 3 flicks/turn; Slime splits into 3 at both sizes; Skull-o-tron 4 arms; Mad Creator's Grunt space summons a Bombo; Slippery Jim starts with 7 stacks; Fat Man needs 6 hits. |
 | 10 | Bigger Squads | +1 enemy in every regular combat (on top of Level 3's 4/5/6). |
 | 11 | Double Boss | After the act 3 boss you fight the other act 3 boss immediately (no rewards between). Winning both wins the run. |
 | 12 | Rough Terrain | Harder arenas: act 1 uses act 2's arena odds (30/45/25), act 2 act 3's (33/34/33), act 3 20/40/40. The first two combats are Easy or Medium (60/40) instead of always Easy. |
@@ -648,7 +657,7 @@ The opponent in the versus games flicks with aim and power error (accuracy 0.6 /
 - AI does not know Splitter minis hit softer, Trangle's spin, or Skull-o-tron arm sweeps (it treats bosses as circles).
 - Drag-and-drop equipping in the Inventory uses Godot's built-in GUI drag (mouse events, also emulated from touch). Tested headless and in screenshots only; not verified with a real finger on a phone.
 - Placeholder art/audio: coloured discs with letters and procedural icons, synthesized .wav files, 3D viewer slot empty, no volume sliders in-game besides the Settings menu.
-- Compendium does not list non-draftable enemies (Swarmling, Sniper, boss pieces); bosses are listed in their own section.
+- Compendium does not list non-draftable enemies (Swarmling, Sniper, boss pieces); bosses and elite encounters (shown by their display figure; Nunchucks, Bomb Duo...) have their own sections.
 - Fat Man: a Bomb Drop / power explosion counts like any player explosion but only once per flick number (it shares the flick counter); Rewind during Fat Man's fight puts fresh copies of figures back, so a held figure is replaced by an unheld copy. In the sandbox other enemies placed next to Fat Man never flick (his action is the whole enemy turn). The balance sims' PlayerBot shoots at the stomach for him (`_fat_man_shot`).
 
 ### Not implemented (asked for earlier, not present)
