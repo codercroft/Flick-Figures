@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Spirit Power"
-description = "+20% flick power for the combat each time it wraps."
-ability_overrides = {"wrap_power": 0.2}
+description = "+15% flick power for the combat each time it wraps."
+ability_overrides = {"wrap_power": 0.15}

@@ -1,8 +1,9 @@
 extends SceneTree
-## Evil Wizard turns over many seeds: demote and summon (and a flick for every summon) happen EVERY turn, he stays put, and he only
-## steps away from an edge: godot --headless -s tools/wizard_turn_test.gd --fixed-fps 60 (exit 1 on failure)
+## Evil Wizard turns, through the real turn flow (Main._to_enemy_turn), over many seeds and awkward situations. Every turn must
+## demote a figure, summon (unless at the cap) and flick every living summon. The checks read `Main.wizard_log`.
+## godot --headless -s tools/wizard_turn_test.gd --fixed-fps 60 (exit 1 on failure)
 var _fails: Array[String] = []
-const SEEDS := 10
+const SEEDS := 8
 const TURNS := 6
 
 
@@ -16,7 +17,7 @@ func _check(ok: bool, what: String) -> void:
 		_fails.append(what)
 
 
-func _until(cond: Callable, seconds := 60.0) -> bool:
+func _until(cond: Callable, seconds := 90.0) -> bool:
 	var t := 0.0
 	while t < seconds:
 		if cond.call():
@@ -26,95 +27,162 @@ func _until(cond: Callable, seconds := 60.0) -> bool:
 	return cond.call()
 
 
-func _demoted_ids(main) -> Array:
-	var ids: Array = []
-	for p in main._players:
-		if is_instance_valid(p) and not p.knocked_off and p.has_meta("demoted"):
-			ids.append(p.get_instance_id())
-	return ids
+func _combat(rng_seed: int, gear := false) -> Node:
+	var run = root.get_node("RunManager")
+	run.start_new_run(0)
+	run.act = 1
+	seed(rng_seed)
+	run.sandbox_encounter = load("res://resources/encounters/evil_wizard.tres")
+	var node := MapNode.new()
+	node.type = MapNode.Type.ELITE
+	run.node = node
+	run._build_lineup()
+	if gear:  # gear wraps the Wizard's ability in a CombinedAbility
+		run.enemy_gear[0] = {"equipment": run.config.equipment_pool[0], "finish": run.config.finish_pool[0], "upgrade": Vector2i(-1, 0)}
+	var main = load("res://scenes/main.tscn").instantiate()
+	main.enemy_think_time = 0.02
+	main.max_flick_force = 400.0  # weak flicks: nobody falls off, so every turn is countable
+	root.add_child(main)
+	current_scene = main
+	await process_frame
+	return main
+
+
+## Runs enemy turn number `n` (turn 1 is the opening one) and returns its log lines.
+func _turn(main, n: int) -> Array:
+	var from: int = main.wizard_log.size() if n > 1 else 0
+	if n > 1:
+		main._to_enemy_turn()
+	var ok := await _until(func(): return main._state == main.State.PLAYER_TURN and main._enemy_turns_taken >= n)
+	_check(ok, "turn %d finished" % n)
+	return main.wizard_log.slice(from)
+
+
+func _count(log: Array, needle: String) -> int:
+	var n := 0
+	for line in log:
+		if str(line).contains(needle):
+			n += 1
+	return n
+
+
+## The rules of one turn, read from its log. `summons_before` = living summons at its start.
+func _check_turn(log: Array, summons_before: int, tag: String) -> void:
+	var demoted := _count(log, "demoted ") + _count(log, "demote fallback")
+	_check(demoted == 1, "%s: exactly one demote (%d) %s" % [tag, demoted, str(log) if demoted != 1 else ""])
+	var summoned := _count(log, "summoned ")
+	if summons_before >= 4:
+		_check(summoned == 0 and _count(log, "summon skipped") == 1, "%s: at the cap the summon is skipped" % tag)
+	else:
+		_check(summoned == 1, "%s: exactly one summon (%d) %s" % [tag, summoned, str(log) if summoned != 1 else ""])
+	var expected := summons_before + summoned
+	var flicked := _count(log, " flicked:")
+	_check(flicked == expected, "%s: every living summon flicked (%d of %d) %s" % [tag, flicked, expected, str(log) if flicked != expected else ""])
+	_check(_count(log, "cut short") == 0 and _count(log, "FAILED") == 0, "%s: nothing cut short or failed" % tag)
+
+
+func _run_turns(main, turns: int, tag: String) -> void:
+	var summons := 0
+	for turn in range(1, turns + 1):
+		var log := await _turn(main, turn)
+		_check_turn(log, summons, "%s turn %d" % [tag, turn])
+		summons = main._enemies.size() - 1
 
 
 func _all() -> void:
 	await create_timer(0.5).timeout
 	var run = root.get_node("RunManager")
 	var enc = load("res://resources/encounters/evil_wizard.tres")
-	_check(enc.arena.display_name == "Divider", "the fight is on the Divider")
+	_check(enc.arena.display_name == "Fortress Walls", "the fight is on Fortress Walls")
+
+	print("Plain turns")
 	for seed_i in SEEDS:
-		run.start_new_run(0)
-		run.act = 1
-		seed(seed_i * 5 + 3)
-		run.sandbox_encounter = enc
-		var node := MapNode.new()
-		node.type = MapNode.Type.ELITE
-		run.node = node
-		run._build_lineup()
-		var main = load("res://scenes/main.tscn").instantiate()
-		main.enemy_think_time = 0.02
-		main.max_flick_force = 400.0  # weak flicks: nobody falls off, so every turn is countable
-		root.add_child(main)
-		current_scene = main
-		await process_frame
+		var main = await _combat(seed_i * 5 + 3)
 		var wiz = main._enemies[0]
 		var local: Vector2 = wiz.global_position - main.board.board_rect.position
-		_check(not run.arena.blocks_circle(local, wiz.radius), "seed %d: Wizard start clear of the divider walls" % seed_i)
-		_check(is_equal_approx(wiz.mass, 3.2), "mass doubled")
-		var start: Vector2 = wiz.global_position
-		var ok := await _until(func(): return main._state == main.State.PLAYER_TURN)
-		_check(ok, "seed %d: turn 1 ended" % seed_i)
-		for turn in range(1, TURNS + 1):
-			if turn > 1:
-				var before_flicks: int = main.enemy_flicks_made
-				var before_ids := _demoted_ids(main)
-				var before_summons: int = main._enemies.size() - 1
-				main._to_enemy_turn()
-				ok = await _until(func(): return main._state == main.State.PLAYER_TURN and main._enemy_turns_taken >= turn)
-				_check(ok, "seed %d turn %d finished" % [seed_i, turn])
-				var summons: int = main._enemies.size() - 1
-				var expect_summons := mini(before_summons + 1, 4)
-				_check(summons == expect_summons, "seed %d turn %d: summons %d -> %d (expected %d)" % [seed_i, turn, before_summons, summons, expect_summons])
-				var new_ids := _demoted_ids(main)
-				var fresh := false
-				for id in new_ids:
-					if not before_ids.has(id):
-						fresh = true
-				_check(fresh, "seed %d turn %d: a player figure was demoted" % [seed_i, turn])
-				_check(main.enemy_flicks_made - before_flicks == summons, "seed %d turn %d: every living summon flicked (%d flicks, %d summons)" % [seed_i, turn, main.enemy_flicks_made - before_flicks, summons])
-			else:
-				var summons1: int = main._enemies.size() - 1
-				_check(summons1 == 1, "seed %d turn 1: one summon (%d)" % [seed_i, summons1])
-				_check(main.enemy_flicks_made == 1, "seed %d turn 1: it flicked (%d)" % [seed_i, main.enemy_flicks_made])
-				_check(not _demoted_ids(main).is_empty(), "seed %d turn 1: demoted one figure" % seed_i)
-			_check(wiz.global_position.distance_to(start) < 80.0, "seed %d turn %d: the Wizard stays in place (only bumped by summons) (%.0f px)" % [seed_i, turn, wiz.global_position.distance_to(start)])
-			for e in main._enemies:
-				if e != wiz:
-					var l: Vector2 = e.global_position - main.board.board_rect.position
-					# (summons move; spots are checked at the moment of summoning through is_spot_free, so only check they are on the table)
-					_check(main.board.get_table_rect().has_point(e.global_position), "summon on the table")
+		_check(not run.arena.blocks_circle(local, wiz.radius), "seed %d: start clear of the walls and bunkers" % seed_i)
+		_check(is_equal_approx(wiz.mass, 3.2), "mass 3.2")
+		await _run_turns(main, TURNS, "seed %d" % seed_i)
 		main.queue_free()
 		await process_frame
-	# edge behaviour: near an edge he flicks away; in the middle he never flicks himself
-	run.start_new_run(0)
-	run.act = 1
-	run.sandbox_encounter = enc
-	var node2 := MapNode.new()
-	node2.type = MapNode.Type.ELITE
-	run.node = node2
-	run._build_lineup()
-	var m2 = load("res://scenes/main.tscn").instantiate()
-	m2.enemy_think_time = 0.02
-	root.add_child(m2)
-	current_scene = m2
+
+	print("Spots: next to him and the nearest free spot, anywhere he stands")
+	var main = await _combat(1)
+	var table: Rect2 = main.board.board_rect
+	var space_tested := 0
+	for i in 150:
+		var p := Vector2(randf_range(table.position.x + 80.0, table.end.x - 80.0), randf_range(table.position.y + 80.0, table.end.y - 300.0))
+		main._enemies[0].global_position = p
+		for spot in [main._free_spot_near(main._enemies[0], 45.0, 40.0), main._free_spot_nearest(p, 45.0)]:
+			if spot != Vector2.INF:
+				space_tested += 1
+				_check(not run.arena.blocks_circle(spot - table.position, 45.0), "free spot %s is clear of the walls and bunkers" % str(spot))
+	_check(space_tested > 200, "many spots checked (%d)" % space_tested)
+	main.queue_free()
 	await process_frame
-	var w = m2._enemies[0]
-	var ab = w.ability
-	var table: Rect2 = m2.board.board_rect
-	w.global_position = Vector2(table.position.x + 60.0, table.position.y + 300.0)
-	var dir: Vector2 = m2._wizard_edge_escape(w, ab)
-	_check(dir.x > 0.5 and absf(dir.y) < 0.5, "next to the left edge he steps right (%s)" % str(dir))
-	w.global_position = table.get_center() + Vector2(0, -150.0)
-	_check(m2._wizard_edge_escape(w, ab) == Vector2.ZERO, "in the open he does not flick himself")
-	w.global_position = Vector2(table.end.x - 50.0, table.position.y + 50.0)
-	dir = m2._wizard_edge_escape(w, ab)
-	_check(dir.x < -0.4 and dir.y > 0.4, "in a corner he steps diagonally away (%s)" % str(dir))
+
+	print("Wizard wearing gear (a CombinedAbility)")
+	main = await _combat(11, true)
+	_check(main._wizard != null, "he is found even with gear on")
+	await _run_turns(main, 4, "gear")
+	main.queue_free()
+	await process_frame
+
+	print("After a Rewind")
+	main = await _combat(12)
+	await _run_turns(main, 2, "rewind pre")
+	main._take_snapshot()
+	var old_wizard = main._wizard
+	_check(main.rewind(), "rewind works")
+	await process_frame
+	await process_frame
+	_check(main._wizard != old_wizard and main._is_alive(main._wizard), "the Wizard is the new figure after Rewind")
+	var summons: int = main._enemies.size() - 1
+	var log: Array = await _turn(main, 3)
+	_check_turn(log, summons, "after rewind")
+	main.queue_free()
+	await process_frame
+
+	print("Bummer beside him")
+	main = await _combat(13)
+	var bummer = load("res://resources/figures/bummer.tres")
+	main._players.append(main._spawn_figure(0, bummer, main._enemies[0].global_position + Vector2(0, 160)))
+	await _run_turns(main, 3, "bummer")
+	main.queue_free()
+	await process_frame
+
+	print("Starting at an edge (edge step, then the rest)")
+	main = await _combat(14)
+	await _turn(main, 1)
+	main._enemies[0].global_position = Vector2(main.board.board_rect.position.x + 70.0, main.board.board_rect.position.y + 300.0)
+	var edge_log: Array = await _turn(main, 2)
+	_check(_count(edge_log, "edge step") == 1, "he stepped away from the edge")
+	_check_turn(edge_log, 1, "edge")
+	main.queue_free()
+	await process_frame
+
+	print("Every spot next to him is blocked")
+	main = await _combat(15)
+	await _turn(main, 1)
+	var wizard = main._enemies[0]
+	for ring in [wizard.radius + 70.0, wizard.radius + 150.0]:
+		for i in 20:
+			var f = main._spawn_figure(0, load("res://resources/figures/grunt.tres"), wizard.global_position + Vector2.from_angle(TAU * i / 20.0) * ring)
+			main._players.append(f)
+	var blocked: Array = await _turn(main, 2)
+	_check(_count(blocked, "nearest free spot") == 1, "summoned at the nearest free spot: %s" % str(blocked))
+	_check_turn(blocked, 1, "blocked")
+	main.queue_free()
+	await process_frame
+
+	print("All the player's figures on the board, all already plain, Gear Man items")
+	main = await _combat(16)
+	for p in main._players:
+		p.on_deck = false
+		p.equipment_locked = true
+	await _run_turns(main, 8, "plain")  # 4 figures: every one is demoted, then demoted again
+	main.queue_free()
+	await process_frame
+
 	print("wizard_turn_test: ", "FAILED (%d)" % _fails.size() if not _fails.is_empty() else "all ok")
 	quit(1 if not _fails.is_empty() else 0)

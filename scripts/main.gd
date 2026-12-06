@@ -193,9 +193,7 @@ func _ready() -> void:
 		_fat_man.build(board.board_rect, RunManager.fat_man_hits_needed)
 	_enemy_flicks = maxi(RunManager.enemy_flicks_per_turn, 1)
 	board.show_deck_line = _has_creeper()
-	for enemy in _enemies:
-		if enemy.ability is WizardAbility:
-			_wizard = enemy
+	_find_wizard()
 	_raise_opening_shields()
 	if RunManager.enemy_goes_first and not (SandboxSetup.active and SandboxSetup.ai_off):
 		_state = State.ENEMY_TURN  # the enemy side takes the opening turn (EncounterData.enemy_goes_first)
@@ -1238,17 +1236,22 @@ func _creator_turn(serial: int) -> bool:
 
 
 ## The Evil Wizard's whole turn (he replaces the normal flick loop). He stays put: (0) only if he is within `edge_margin` of a
-## table edge he flicks himself `edge_move_distance` away from it; then (1) DEMOTE the player's strongest figure into a random plain
-## Common figure for this combat, (2) SUMMON a Grunt, Speedo or Powerhouse next to him (skipped at `max_summons` living summons)
-## and (3) EVERY living summon, the new one included, gets one flick. Each step waits for the board to settle. Returns true if the
-## turn (or the fight) is over and the caller should stop.
+## table edge he flicks himself `edge_move_distance` away from it; then (1) DEMOTE a player figure into a random plain
+## Common figure for this combat, (2) SUMMON a Grunt, Speedo or Powerhouse next to him (the nearest free spot anywhere if
+## none is free there; skipped only at `max_summons` living summons, he still demotes) and (3) EVERY living summon, the new
+## one included, gets one flick. Each step waits for the board to settle and is written to `wizard_log` / the console
+## ("[wizard] ..."). Returns true if the turn (or the fight) is over and the caller should stop.
 func _wizard_turn(serial: int) -> bool:
+	_find_wizard()  # (he may be a new figure: Rewind respawns everyone)
 	var wizard := _wizard
 	if not _is_alive(wizard):
+		_wizard_note("turn skipped: the Wizard is not on the table")
 		return _check_game_over()
-	var ability: WizardAbility = wizard.ability
+	var ability: WizardAbility = wizard.core_ability()  # (gear wraps `ability` in a CombinedAbility)
+	_wizard_note("turn %d starts: %d summons, %d player figures" % [_enemy_turns_taken, _wizard_summons().size(), _players.size()])
 	await get_tree().physics_frame  # the AI and the spot search use the physics space
 	if serial != _turn_serial:
+		_wizard_note("turn cut short: the turn was handed back before it started")
 		return true
 	# 0. step away from a nearby edge (his only flick)
 	var away := _wizard_edge_escape(wizard, ability)
@@ -1257,70 +1260,93 @@ func _wizard_turn(serial: int) -> bool:
 		var speed := ability.edge_move_distance * wizard.linear_damp + wizard.stop_speed
 		wizard.launch(away * speed * wizard.mass)
 		enemy_flicks_made += 1
+		_wizard_note("edge step toward %s" % str(away.snapped(Vector2(0.01, 0.01))))
 		await _wait_until_settled()
 		if serial != _turn_serial:
+			_wizard_note("turn cut short after the edge step")
 			return true
-		if _check_game_over():
-			return true
-		if not _is_alive(wizard):
+		if _check_game_over() or not _is_alive(wizard):
 			return true
 	# 1. DEMOTE
+	_busy_time = 0.0  # (the watchdog counts a long wizard turn from each step)
 	ui.show_enemy_turn("Evil Wizard 1/3: DEMOTE")
 	wizard.show_popup("DEMOTE!", Color(1.0, 0.35, 0.5))
 	await get_tree().create_timer(enemy_think_time).timeout
 	if serial != _turn_serial:
+		_wizard_note("turn cut short before the demote")
 		return true
 	_wizard_demote(wizard, ability)
 	await get_tree().create_timer(enemy_think_time * 1.5).timeout
 	if serial != _turn_serial:
+		_wizard_note("turn cut short after the demote")
 		return true
 	# 2. SUMMON
+	_busy_time = 0.0
 	ui.show_enemy_turn("Evil Wizard 2/3: SUMMON")
 	var alive_summons := _wizard_summons().size()
-	if alive_summons >= ability.max_summons or ability.summon_pool.is_empty():
+	if alive_summons >= ability.max_summons:
 		wizard.show_popup("Too many!", Color(0.8, 0.8, 0.9))
+		_wizard_note("summon skipped: %d living summons (cap %d)" % [alive_summons, ability.max_summons])
+	elif ability.summon_pool.is_empty():
+		_wizard_note("summon skipped: the summon pool is empty")
 	else:
 		wizard.show_popup("SUMMON!", ability.summon_color)
 		SpellRing.spawn(arena, wizard.global_position, 220.0, ability.summon_color)
 		await get_tree().create_timer(enemy_think_time).timeout
 		if serial != _turn_serial:
+			_wizard_note("turn cut short before the summon")
 			return true
+		if not _is_alive(wizard):
+			return _check_game_over()
 		var data: FigureData = ability.summon_pool.pick_random()
 		var spot := _free_spot_near(wizard, data.radius, ability.summon_gap)
+		var how := "next to him"
 		if spot == Vector2.INF:
-			spot = _free_spot_anywhere(data.radius)
+			spot = _free_spot_nearest(wizard.global_position, data.radius)
+			how = "at the nearest free spot (none next to him)"
 		if spot != Vector2.INF:
 			var summoned := _spawn_figure(Figure.Team.ENEMY, data, spot, null, null, RunManager.NO_UPGRADE, RunManager.enemy_scale(0))
 			_enemies.append(summoned)
 			_enemy_cycle[summoned.get_instance_id()] = true
 			summoned.show_popup("%s!" % data.display_name, ability.summon_color)
 			SpellRing.spawn(arena, spot, 110.0, ability.summon_color)
+			_wizard_note("summoned %s %s at %s" % [data.display_name, how, str(spot.snapped(Vector2(1, 1)))])
 		else:
 			wizard.show_popup("No room!", Color(0.8, 0.8, 0.9))
+			_wizard_note("summon FAILED: no free spot anywhere on the table")
 	await get_tree().create_timer(enemy_think_time * 1.5).timeout
 	if serial != _turn_serial:
+		_wizard_note("turn cut short after the summon")
 		return true
 	# 3. every living summon flicks once (the one just summoned too)
 	var flickers := _wizard_summons()
 	var index := 0
 	for summon in flickers:
 		index += 1
+		_busy_time = 0.0
 		if not _is_alive(summon) or summon.is_frozen():
+			_wizard_note("summon %d/%d skipped: %s" % [index, flickers.size(), "gone" if not _is_alive(summon) else "frozen"])
 			continue
 		ui.show_enemy_turn("Evil Wizard 3/3: summon flick %d/%d" % [index, flickers.size()])
 		await get_tree().physics_frame
 		if serial != _turn_serial:
+			_wizard_note("turn cut short before summon flick %d" % index)
 			return true
 		var choice := ai.choose_flick([summon], _players, board.get_table_rect(), max_flick_force)
 		await get_tree().create_timer(enemy_think_time).timeout
 		if serial != _turn_serial:
+			_wizard_note("turn cut short before summon flick %d" % index)
 			return true
 		if not _is_alive(summon):
+			_wizard_note("summon %d/%d fell before its flick" % [index, flickers.size()])
 			continue
+		var reason := "AI shot"
 		if choice.is_empty() or not choice.has("impulse"):  # the AI found nothing: a gentle flick toward the nearest player figure
 			choice = {"enemy": summon, "impulse": _wizard_fallback_impulse(summon)}
+			reason = "fallback flick (the AI found no shot)"
 		choice = await _takeover_choice(choice, serial)  # a Bummer's aura replaces the shot
 		if serial != _turn_serial:
+			_wizard_note("turn cut short during summon flick %d" % index)
 			return true
 		if not _is_alive(summon):
 			continue
@@ -1328,13 +1354,38 @@ func _wizard_turn(serial: int) -> bool:
 		_enemy_cycle[summon.get_instance_id()] = true
 		if choice.has("impulse"):
 			summon.launch(choice.impulse)
+		else:
+			reason += " (taken over: no flick)"
 		enemy_flicks_made += 1
+		_wizard_note("summon %d/%d (%s) flicked: %s" % [index, flickers.size(), summon.data.display_name, reason])
 		await _wait_until_settled()
 		if serial != _turn_serial:
+			_wizard_note("turn cut short while the board settled after flick %d" % index)
 			return true
 		if _check_game_over():
 			return true
+	_wizard_note("turn done")
 	return _check_game_over()
+
+
+## Every wizard step is remembered here (and printed) so a turn that did less than it should can be explained.
+var wizard_log: Array[String] = []
+
+
+func _wizard_note(text: String) -> void:
+	wizard_log.append(text)
+	print("[wizard] ", text)
+
+
+## Finds (or re-finds) the Evil Wizard among the enemies: by his CORE ability, because gear wraps `ability`, and again after
+## Rewind has respawned every figure.
+func _find_wizard() -> void:
+	if _is_alive(_wizard):
+		return
+	for enemy in _enemies:
+		if _is_alive(enemy) and enemy.core_ability() is WizardAbility:
+			_wizard = enemy
+			return
 
 
 ## The living enemy figures that are not the Wizard.
@@ -1362,35 +1413,57 @@ func _wizard_edge_escape(wizard: Figure, ability: WizardAbility) -> Vector2:
 	return away.normalized()
 
 
-## Demote: the player's strongest figure (one not demoted before, if there is one) becomes a random plain Common figure for this
-## combat. Fallback when no Common form exists: strip its gear instead.
+## Demote: a player figure becomes a random plain Common figure for this combat. Target order: the strongest figure that was not
+## demoted yet; then the strongest of any. The new form is never the same figure again when another exists. Fallbacks, in order:
+## any other target, then stripping gear from a figure that has some. Logs why when nothing could be demoted.
 func _wizard_demote(wizard: Figure, ability: WizardAbility) -> void:
-	var target := _strongest_player_figure(true)
-	if target == null:
-		target = _strongest_player_figure(false)
-	if target == null:
+	var targets: Array[Figure] = []
+	for figure in _players:
+		if _is_alive(figure) and not figure.held:
+			targets.append(figure)
+	if targets.is_empty():
+		_wizard_note("demote skipped: no player figure on the table")
 		return
-	var at := target.global_position
-	var radius := target.radius
-	var slot := target.deck_slot
+	targets.sort_custom(func(a: Figure, b: Figure) -> bool:
+		var a_fresh := not a.has_meta("demoted")
+		var b_fresh := not b.has_meta("demoted")
+		if a_fresh != b_fresh:
+			return a_fresh
+		return WizardAbility.strength_of(a) > WizardAbility.strength_of(b))
 	var options := TransfigureEffect.candidates()
-	var made: Figure = null
-	if not options.is_empty():
-		var form: FigureData = options.pick_random()
-		transfigure(target, form)
+	for target in targets:
+		var forms: Array[FigureData] = []
+		for form in options:
+			if form != target.base_data and form != target.data:
+				forms.append(form)
+		if forms.is_empty():
+			continue
+		var at := target.global_position
+		var radius := target.radius
+		var old_name: String = target.data.display_name
+		var form: FigureData = forms.pick_random()
+		var made := transfigure(target, form)
 		SpellRing.spawn(arena, at, radius + 90.0, ability.transform_color)
-		made = _players[-1] if not _players.is_empty() else null
 		if made != null:
+			made.set_meta("demoted", true)
 			made.show_popup("Now a %s!" % form.display_name, ability.transform_color)
-	elif WizardAbility.has_gear(target):
-		var base_data: FigureData = RunManager.deck[slot] if slot >= 0 and slot < RunManager.deck.size() else target.data
-		transfigure(target, base_data)
-		SpellRing.spawn(arena, at, radius + 90.0, ability.strip_color)
-		made = _players[-1] if not _players.is_empty() else null
-		if made != null:
-			made.show_popup("Stripped!", ability.strip_color)
-	if made != null:
-		made.set_meta("demoted", true)
+		_wizard_note("demoted %s -> %s%s" % [old_name, form.display_name, " (already demoted once)" if target.has_meta("demoted") else ""])
+		return
+	# no Common form to give: strip the gear of the best figure that has some
+	for target in targets:
+		if WizardAbility.has_gear(target):
+			var slot := target.deck_slot
+			var plain: FigureData = RunManager.deck[slot] if slot >= 0 and slot < RunManager.deck.size() else target.base_data
+			var at2 := target.global_position
+			var radius2 := target.radius
+			var made2 := transfigure(target, plain)
+			SpellRing.spawn(arena, at2, radius2 + 90.0, ability.strip_color)
+			if made2 != null:
+				made2.set_meta("demoted", true)
+				made2.show_popup("Stripped!", ability.strip_color)
+			_wizard_note("demote fallback: stripped the gear of %s" % plain.display_name)
+			return
+	_wizard_note("demote FAILED: no Common form differs from any player figure and none has gear (%d targets, %d forms)" % [targets.size(), options.size()])
 
 
 ## A gentle flick toward the nearest player figure (or straight down) for a summon whose AI found nothing.
@@ -1431,6 +1504,27 @@ func _free_spot_near(figure: Figure, radius: float, gap: float) -> Vector2:
 			if table.grow(-radius).has_point(spot) and arena.is_spot_free(space, table, spot, radius):
 				return spot
 	return Vector2.INF
+
+
+## The free spot nearest to `from` anywhere on the table (a grid search, nearest first), or Vector2.INF.
+func _free_spot_nearest(from: Vector2, radius: float) -> Vector2:
+	var table: Rect2 = board.board_rect
+	var space := get_world_2d().direct_space_state
+	var best := Vector2.INF
+	var best_distance := INF
+	var step := 30.0
+	var y := table.position.y + radius + 10.0
+	while y <= table.end.y - radius - 10.0:
+		var x := table.position.x + radius + 10.0
+		while x <= table.end.x - radius - 10.0:
+			var spot := Vector2(x, y)
+			var d := spot.distance_to(from)
+			if d < best_distance and arena.is_spot_free(space, table, spot, radius):
+				best = spot
+				best_distance = d
+			x += step
+		y += step
+	return best
 
 
 ## Any free spot on the enemy half of the board (the last resort when nothing is free next to the Wizard).
@@ -2232,6 +2326,7 @@ func rewind() -> bool:
 			_bonus_figure = figure  # it was Speedo's extra flick: offer it again
 			figure.flickable = true
 	_snapshot = {}
+	_find_wizard()  # (the Wizard is a new figure now)
 	_update_status()
 	return true
 

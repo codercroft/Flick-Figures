@@ -47,6 +47,10 @@ var enemy_positions: Array[Vector2] = []
 ## The arena the current encounter asks for (null = random), and the regular encounters used this run.
 var encounter_arena: ArenaData
 var used_encounters: Array[EncounterData] = []
+## Elite fights this run has won, oldest first (the last one is never offered again right away; unfought ones are preferred).
+var fought_elites: Array[EncounterData] = []
+## The named encounter the current combat was built from (null for random lineups and bosses); recorded in `fought_elites` when an elite is won.
+var current_encounter: EncounterData
 ## Map events: the one being played, and the ones already seen this run (no repeats where possible).
 var event: EventData
 var used_events: Array[EventData] = []
@@ -168,6 +172,7 @@ func start_new_run(ascension_level := 0) -> void:
 	shop_offers.clear()
 	reward_steps.clear()
 	used_encounters.clear()
+	fought_elites.clear()
 	used_events.clear()
 	first_combat_played = false
 	regular_combats_played = 0
@@ -521,6 +526,9 @@ func finish_node() -> void:
 ## last act's boss (the run is won); the caller then shows the end screen instead of rewards.
 func combat_won() -> bool:
 	clear_bruises()  # (Bruised only lasts for one combat)
+	if node != null and node.type == MapNode.Type.ELITE and current_encounter != null and not SandboxSetup.active:
+		fought_elites.erase(current_encounter)  # (most recent goes to the back)
+		fought_elites.append(current_encounter)
 	if node.type == MapNode.Type.BOSS and is_last_act():
 		if asc(config.ascension.level_double) and not in_second_boss and _start_second_boss():
 			return false  # Double Boss: main reloads the fight instead of showing rewards (see second_boss_next)
@@ -1008,6 +1016,7 @@ func _build_lineup() -> void:
 	enemy_forced_upgrade.clear()
 	enemy_relics.clear()
 	elite_encounter = false
+	current_encounter = null
 	encounter_name = ""
 	encounter_arena = null
 	random_spot_indices.clear()
@@ -1318,12 +1327,20 @@ func _roll_enemy_upgrade(figure: FigureData, tougher: bool) -> Vector2i:
 
 
 ## A named elite encounter that can appear in this act (random), or null if there is none.
+## Never the elite fought most recently (unless it is the only one), and elites not fought yet this run come first.
 func _pick_encounter() -> EncounterData:
 	var choices: Array[EncounterData] = []
 	for encounter in config.elite_encounters:
 		if encounter.available_in(act):
 			choices.append(encounter)
-	return choices.pick_random() if not choices.is_empty() else null
+	if choices.is_empty():
+		return null
+	var last: EncounterData = fought_elites.back() if not fought_elites.is_empty() else null
+	var pool: Array[EncounterData] = choices.filter(func(e): return e != last)
+	if pool.is_empty():
+		pool = choices  # (the act has a single elite)
+	var fresh: Array[EncounterData] = pool.filter(func(e): return not fought_elites.has(e))
+	return (fresh if not fresh.is_empty() else pool).pick_random()
 
 
 ## A hand-made regular encounter for this act that the run has not played yet (if all of them have been
@@ -1368,6 +1385,7 @@ func _place_random_spots() -> void:
 
 func _build_encounter(encounter: EncounterData) -> void:
 	encounter_name = encounter.display_name
+	current_encounter = encounter
 	encounter_arena = encounter.pick_arena()
 	if encounter.hard_arena != null and asc(config.ascension.level_elites):
 		encounter_arena = encounter.hard_arena
@@ -1661,6 +1679,7 @@ func _pick_easy_encounter() -> EncounterData:
 
 ## Sandbox mode: an empty enemy side (the sandbox then adds figures itself).
 func clear_lineup() -> void:
+	current_encounter = null
 	enemies.clear()
 	enemy_elite.clear()
 	enemy_boosts.clear()

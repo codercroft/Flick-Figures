@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/encounter_data.gd" id="2"]
 [ext_resource type="Resource" path="res://resources/figures/evil_wizard.tres" id="f0"]
 
-[ext_resource type="Resource" path="res://resources/arenas/divider_gaps.tres" id="arena"]
+[ext_resource type="Resource" path="res://resources/arenas/fortress.tres" id="arena"]
 
 [sub_resource type="Resource" id="enemy_0"]
 script = ExtResource("1")

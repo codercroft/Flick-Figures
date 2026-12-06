@@ -18,6 +18,8 @@ extends FigureAbility
 ## Cracks appear at these fractions of a segment's health (light, then heavy).
 @export var light_crack_at := 1.0 / 3.0
 @export var heavy_crack_at := 2.0 / 3.0
+## Extra knockback it DEALS on every hit (0.25 = +25%).
+@export var knockback_dealt_bonus := 0.25
 ## Shield thickness and the gap between the body's edge and the shield (px).
 @export var shield_thickness := 26.0
 @export var shield_gap := 12.0
@@ -208,6 +210,10 @@ func _restore_mass(figure: Figure) -> void:
 		if is_instance_valid(figure):
 			figure.mass = _normal_mass
 		_normal_mass = 0.0
+
+
+func get_dealt_knockback_bonus(_figure: Figure, _other: Figure) -> float:
+	return knockback_dealt_bonus
 
 
 func has_shield() -> bool:

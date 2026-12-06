@@ -56,6 +56,6 @@ func _all() -> void:
 				_check(not run.arena.blocks_circle(l, 60.0), "summon spot clear of walls on " + run.arena.display_name)
 		main.queue_free()
 		await process_frame
-	_check(seen.size() == 1 and seen.has("Divider"), "always the Divider: %s" % str(seen.keys()))
+	_check(seen.size() == 1 and seen.has("Fortress Walls"), "always Fortress Walls: %s" % str(seen.keys()))
 	print("elite_pools_test: ", "FAILED (%d)" % _fails.size() if not _fails.is_empty() else "all ok")
 	quit(1 if not _fails.is_empty() else 0)

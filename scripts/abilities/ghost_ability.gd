@@ -9,7 +9,7 @@ extends FigureAbility
 ## times in the whole combat; after that it falls off the table normally (so it can still be killed).
 @export var wraps_on_opponent_turn := false
 @export var opponent_wraps_per_combat := 1
-## Haunt path: +x knockback dealt and +x flick power for the combat for every wrap so far (Spooky Gains / Spirit Power: 0.2 each).
+## Haunt path: +x knockback dealt and +x flick power for the combat for every wrap so far (Spooky Gains / Spirit Power: 0.15 each).
 @export var wrap_knockback := 0.0
 @export var wrap_power := 0.0
 ## Phase path: it passes through allies (Ghost Walk), can teleport to another spot once per turn (Teleport; it can

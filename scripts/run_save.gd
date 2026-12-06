@@ -53,6 +53,7 @@ static func save(run, pending_node := -1) -> void:
 		"powers": _paths(run.powers),
 		"act_bosses": _paths(run.act_bosses),
 		"used_encounters": _paths(run.used_encounters),
+		"fought_elites": _paths(run.fought_elites),
 		"used_events": _paths(run.used_events),
 		"arena": _path(run.arena),
 		"map": {"columns": run.map.columns, "lanes": run.map.lanes, "boss_id": run.map.boss_id, "nodes": map_nodes},
@@ -144,6 +145,11 @@ static func load_into(run) -> int:
 		var encounter = _load(path)
 		if encounter is EncounterData:
 			run.used_encounters.append(encounter)
+	run.fought_elites.clear()
+	for path in data.get("fought_elites", []):
+		var elite = _load(path)
+		if elite is EncounterData:
+			run.fought_elites.append(elite)
 	run.used_events.clear()
 	for path in data.get("used_events", []):
 		var event = _load(path)

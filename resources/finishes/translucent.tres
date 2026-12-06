@@ -9,7 +9,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Translucent"
-description = "Ignores the first ally it touches each flick."
+description = "Passes through all allies on every flick."
 look = 3
 color = Color(0.7, 0.9, 1.0, 1)
 effect = SubResource("Resource_1")

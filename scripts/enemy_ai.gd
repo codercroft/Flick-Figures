@@ -142,6 +142,10 @@ const TOUCH_MARGIN := 4.0
 @export var wikka_reverse_margin := 60.0
 @export var shield_exposed_penalty := 60.0
 @export var shield_far_edge_bonus := 80.0
+## Aggression: in attack scoring the shield-position value counts only this much (it used to be 0.5), and a Shieldon with an
+## intact shield gets a flat bonus per attack, so it attacks far more often instead of repositioning defensively.
+@export var shield_attack_weight := 0.15
+@export var shield_attack_bonus := 60.0
 ## Goo Chain Glue Guy: bonus per extra player figure close to the target that the chain could pick up, and how close.
 @export var glue_chain_bonus := 60.0
 @export var glue_chain_reach := 150.0
@@ -659,7 +663,9 @@ func _score_attack(enemy: Figure, shape: CircleShape2D, direction: Vector2, spee
 			var slide_end := other.global_position + target_velocity.normalized() * _travel_distance(other, target_velocity.length())
 			score += juice_push_bonus * mini(_arena.juice_pieces_on_path(other.global_position, slide_end, other.radius, enemy.team), 3)
 	# Ultimate Shieldon: where it ends up decides what its shield faces and which side is open.
-	score += _shield_position_value(enemy, contact, players, table) * weight * 0.5
+	score += _shield_position_value(enemy, contact, players, table) * weight * shield_attack_weight
+	if not enemy.ability.get_ai_shield(enemy).is_empty():
+		score += shield_attack_bonus * weight
 	# Landmines: a path through a player mine sets it off under us; a player figure shoved across our mines is worth it;
 	# a Land Miner's flick drops mines along the way (worth more across the player's flick lanes).
 	score -= mine_path_penalty * mini(_mines_near_path(_other_team(enemy.team), enemy.global_position, contact), mine_count_cap)

@@ -113,7 +113,7 @@ func _all() -> void:
 	await process_frame
 
 	print("The Evil Wizard's arena")
-	_check(wiz_enc.arena != null and wiz_enc.arena.display_name == "Divider", "always the Divider arena")
+	_check(wiz_enc.arena != null and wiz_enc.arena.display_name == "Fortress Walls", "always Fortress Walls")
 
 	print("Nothing wraps or teleports into the Mad Creator's box")
 	run.start_new_run(0)
