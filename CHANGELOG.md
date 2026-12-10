@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-10: Menu and table art
+
+- Four art files added under `art/ui/` (byte-identical to the originals): `table_background.png`, `main_menu_background.png`, `menu_bar.png`, and `main_menu_mockup_reference.png` (reference only, excluded from both exports). Imported lossless, no mipmaps, linear filter.
+- New `TiledBackdrop` (`scripts/tiled_backdrop.gd`): draws art at native width and fills extra screen height with a repeating strip of the plain middle (never stretches the dots). Table: whole 17 px strips, the few leftover rows are cropped off the top and bottom screen edges (max 16 px). Menu: art stays anchored to the top, strips are scaled under 2% so the bottom piece lands on the screen bottom.
+- Main menu rebuilt: art background, six bar buttons (Continue, New Run, Sandbox, Compendium, Run History, Settings) at x 487, 510 x 69.4, centres y 270 / 457 / 651 / 839 / 1036 / 1255 (within about 5 px of the mockup). Continue is dimmed and disabled with no save (nothing moves). Hover darkens + scales 1.02, pressed darkens more + 0.98, all on the bar texture. Touch area is 28 px taller above and below each bar. Old title and coloured buttons are gone; New Run confirm, Ascension selector and Settings open as a dark panel over the art. Test: `tools/menu_test.gd`; screenshot tool: `tools/art_shot.gd`.
+- Combat, sandbox and minigames get the table art on a CanvasLayer behind everything. The turn and progress labels got a dark outline so they stay readable on the light art.
+- Screenshots: `docs/art_ui/`.
+
 ## 2026-12-10: Unequip fixes, Pachinko removed, Ambush vs Ghost
 - UNEQUIP ROOT CAUSE: figure demos (`DemoStage`, shown in the Inventory details and the Compendium) register themselves as `RunManager.combat`, so after tapping a figure the Inventory believed it was in a fight and locked equipping and unequipping outside combat. New `RunManager.in_combat()` (a demo has `is_demo()` and does not count) is used by `equipment_change_allowed()` and the Inventory.
 - Other unequip fixes: the badge tap always unequips (before, a picked storage item turned it into an equip and a stale pick could linger; refresh clears a pick that no longer exists); the badge hit area is bigger; dragging the badge up or down off the figure unequips (`DeckStrip.item_dragged_off`); the Unequip button is never greyed, a refusal (permanent item, combat lock, not your turn) shows a message (`_unequip_block_reason`); `Main.refresh_equipment` only touches the slot's own figure (Splitter minis share the slot number).

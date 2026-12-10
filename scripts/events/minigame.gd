@@ -63,6 +63,7 @@ var _next_scene := MAP_SCENE
 
 func _ready() -> void:
 	RunManager.combat = null
+	TiledBackdrop.add_table_layer(self)
 	camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
 	add_child(camera)
 	add_child(figures_root)

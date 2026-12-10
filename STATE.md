@@ -698,3 +698,10 @@ Headless simulations that play the game as it is and write `BALANCE_REPORT.md` p
 - Safety: workers refuse to start unless user:// is a throw-away folder (`run_sims.py` sets XDG_DATA_HOME), so saves, unlocks and run history are never touched. Reproducible: fixed seeds, and the AI's 700 ms think budget is lifted in the sims (otherwise a result would depend on the machine's speed).
 - Speed: `--fixed-fps 60` (the default mode) runs one physics step per frame as fast as the CPU goes; see the speed check in BALANCE_REPORT.md.
 - After changing `enemy_ai.gd`: `python3 tools/balance/run_sims.py --check-ai` compares its shot choices on 60 fixed-seed positions with `tools/balance/ai_regression_baseline.json` (`--update-ai-baseline` after an intended change).
+
+
+## Menu and table art (2026-12-10)
+
+- `art/ui/`: `table_background.png` (combat, sandbox, minigames; `TiledBackdrop.table()` on a CanvasLayer -100 added in `Main._ready` and `Minigame._ready`), `main_menu_background.png` + `menu_bar.png` (main menu), `main_menu_mockup_reference.png` (reference only, not exported).
+- `TiledBackdrop` keeps the art at native width; extra height is filled by repeating a thin strip of the middle (table: 17 px strips from row 952, leftover rows cropped at the screen edges; menu: top-anchored, strips from row 1581 scaled <2%).
+- Main menu: six `Button`s over `menu_bar.png` art (`BAR_LEFT` 487, `BAR_CENTERS`), Continue disabled + dimmed without a save. Sub pages (New Run confirm, Ascension, Settings, Save not found) show in a dark overlay panel.
