@@ -3,7 +3,8 @@ extends Node2D
 
 @export var dot_spacing := 36.0
 @export var dot_radius := 8.0
-@export var dot_color := Color(1, 1, 1, 0.9)
+@export var dot_color := Color(0.05, 0.12, 0.45, 0.95)  # dark blue, readable on the light table art
+@export var bounce_color := Color(0.15, 0.3, 0.75, 0.85)  # Aim Assist's bounce leg (lighter blue)
 
 var _active := false
 var _origin := Vector2.ZERO
@@ -40,7 +41,6 @@ func _draw() -> void:
 		along += dot_spacing
 	# Aim Assist: a second, fainter leg showing where it bounces to.
 	if not _bounce.is_empty():
-		var bounce_color := Color(1.0, 0.9, 0.4, 0.8)
 		var step := dot_spacing
 		while step <= _bounce.length:
 			draw_circle(_bounce.point + _bounce.direction * step, dot_radius * 0.7 * lerpf(1.0, 0.5, step / _bounce.length), bounce_color)

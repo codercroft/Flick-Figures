@@ -4,6 +4,10 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-10: Dark blue aim line
+
+- `AimLine.dot_color` is dark blue (0.05, 0.12, 0.45) and the Aim Assist bounce leg a lighter blue (`bounce_color`, new @export), so the dots read on the light table art.
+
 ## 2026-12-10: Doto title font
 
 - Fonts: `art/fonts/Doto-Black.ttf` (titles), `Doto-Bold.ttf` (lighter variation, unused so far) and `OFL.txt` (the SIL Open Font License text, written with the font's own copyright line; replace it with the official file from the Doto repo if you prefer). The other Doto weights you pushed stay in `Fonts/` with a `.gdignore` (not imported or exported).
