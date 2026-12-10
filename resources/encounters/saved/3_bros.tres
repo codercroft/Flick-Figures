@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EncounterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/encounter_enemy.gd" id="1_on1xs"]
+[ext_resource type="Resource" path="res://resources/figures/pinhead.tres" id="2_0ns08"]
+[ext_resource type="Resource" path="res://resources/figures/crazy_man.tres" id="3_on571"]
+[ext_resource type="Resource" path="res://resources/figures/grunt.tres" id="4_0ns08"]
+[ext_resource type="Script" path="res://scripts/arena_data.gd" id="4_7o8of"]
+[ext_resource type="Script" path="res://scripts/encounter_data.gd" id="5_ukqgf"]
+
+[sub_resource type="Resource" id="Resource_on571"]
+script = ExtResource("1_on1xs")
+figure = ExtResource("2_0ns08")
+positions = Array[Vector2]([Vector2(198.8, 175.4)])
+
+[sub_resource type="Resource" id="Resource_7o8of"]
+script = ExtResource("1_on1xs")
+figure = ExtResource("2_0ns08")
+positions = Array[Vector2]([Vector2(637.9, 190.2)])
+
+[sub_resource type="Resource" id="Resource_ukqgf"]
+script = ExtResource("1_on1xs")
+figure = ExtResource("3_on571")
+positions = Array[Vector2]([Vector2(433.1, 388.6)])
+
+[sub_resource type="Resource" id="Resource_v4ral"]
+script = ExtResource("1_on1xs")
+figure = ExtResource("4_0ns08")
+positions = Array[Vector2]([Vector2(770, 390)])
+
+[resource]
+script = ExtResource("5_ukqgf")
+display_name = "3 bros"
+enemies = Array[ExtResource("1_on1xs")]([SubResource("Resource_on571"), SubResource("Resource_7o8of"), SubResource("Resource_ukqgf"), SubResource("Resource_v4ral")])
+acts = Array[int]([1])
+saved_pool = "regular"
