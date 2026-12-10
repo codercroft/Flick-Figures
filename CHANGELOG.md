@@ -4,6 +4,10 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-10: docs screenshots no longer imported
+
+- Added `docs/.gdignore` and removed the generated `docs/**/*.png.import` files from git (they caused pull conflicts with locally generated copies). No gameplay change.
+
 ## 2026-12-10: Dark blue aim line
 
 - `AimLine.dot_color` is dark blue (0.05, 0.12, 0.45) and the Aim Assist bounce leg a lighter blue (`bounce_color`, new @export), so the dots read on the light table art.
