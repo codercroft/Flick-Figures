@@ -36,6 +36,8 @@ const BOTTOM_UI_HEIGHT := 230.0
 ## The open table. Any figure whose center leaves it falls off.
 @export var board_rect := Rect2(90, 360, 900, 1000)
 @export var board_color := Color(0.78, 0.66, 0.47)
+## true: the halftone table art is the playing surface; false: a plain `board_color` fill (Mini-Golf's green).
+@export var use_table_art := true
 @export var border_color := Color(0.42, 0.3, 0.18)
 ## Where the player's figures start, this far above the bottom edge.
 @export var launch_margin := 90.0
@@ -63,7 +65,8 @@ var _next_scene := MAP_SCENE
 
 func _ready() -> void:
 	RunManager.combat = null
-	TiledBackdrop.add_table_layer(self)
+	if use_table_art:
+		TiledBackdrop.add_table_area(self, board_rect)  # the halftone art is the playing surface
 	camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
 	add_child(camera)
 	add_child(figures_root)
@@ -92,7 +95,8 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	draw_rect(board_rect, board_color)
+	if not use_table_art:
+		draw_rect(board_rect, board_color)
 	draw_rect(board_rect, border_color, false, 8.0)
 	_draw_table()
 

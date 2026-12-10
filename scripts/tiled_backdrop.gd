@@ -20,7 +20,7 @@ const MENU_ART := "res://art/ui/main_menu_background.png"
 @export var snap_to_strips := true
 
 
-## The combat / sandbox / minigame table: yellow bands top and bottom, cyan halftone in the middle (period 17 px).
+## The table surface (combat, sandbox, minigames): yellow bands top and bottom, cyan halftone in the middle (period 17 px).
 static func table() -> TiledBackdrop:
 	var back := TiledBackdrop.new()
 	back.texture = load(TABLE_ART)
@@ -40,19 +40,23 @@ static func menu() -> TiledBackdrop:
 	return back
 
 
-## Puts a table backdrop on its own CanvasLayer behind everything in `parent`'s canvas.
-static func add_table_layer(parent: Node) -> TiledBackdrop:
-	var layer := CanvasLayer.new()
-	layer.name = "TableBackdropLayer"
-	layer.layer = -100
-	parent.add_child(layer)
+## Puts the table art inside `rect` (the playing surface, in `parent`'s coordinates), behind the parent's own drawing.
+static func add_table_area(parent: Node2D, rect: Rect2) -> TiledBackdrop:
 	var back := table()
-	layer.add_child(back)
+	back.show_behind_parent = true
+	parent.add_child(back)
+	back.set_table_rect(rect)
 	return back
 
 
+func set_table_rect(rect: Rect2) -> void:
+	position = rect.position
+	size = rect.size
+
+
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if get_parent() is Control:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR

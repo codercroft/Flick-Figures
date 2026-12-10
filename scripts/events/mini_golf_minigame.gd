@@ -41,6 +41,7 @@ var _tee_world := Vector2.ZERO
 
 func _init() -> void:
 	board_color = Color(0.22, 0.55, 0.3)
+	use_table_art = false  # the green is the course
 	border_color = Color(0.2, 0.3, 0.2)
 
 

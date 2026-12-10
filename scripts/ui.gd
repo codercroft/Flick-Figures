@@ -21,9 +21,6 @@ var skip_button: Button
 
 
 func _ready() -> void:
-	for label in [turn_label, progress_label]:  # a dark outline keeps them readable on the light table art
-		label.add_theme_color_override("font_outline_color", Color(0.05, 0.06, 0.1, 0.95))
-		label.add_theme_constant_override("outline_size", 10)
 	skip_button = Button.new()
 	skip_button.text = "Skip bonus flick"
 	skip_button.add_theme_font_size_override("font_size", 30)

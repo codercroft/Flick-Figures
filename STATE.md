@@ -702,6 +702,6 @@ Headless simulations that play the game as it is and write `BALANCE_REPORT.md` p
 
 ## Menu and table art (2026-12-10)
 
-- `art/ui/`: `table_background.png` (combat, sandbox, minigames; `TiledBackdrop.table()` on a CanvasLayer -100 added in `Main._ready` and `Minigame._ready`), `main_menu_background.png` + `menu_bar.png` (main menu), `main_menu_mockup_reference.png` (reference only, not exported).
+- `art/ui/`: `table_background.png` (the table surface in combat, sandbox, minigames: `TiledBackdrop.add_table_area` from `Board._ready` / `Minigame._ready`), `main_menu_background.png` + `menu_bar.png` (main menu), `main_menu_mockup_reference.png` (reference only, not exported).
 - `TiledBackdrop` keeps the art at native width; extra height is filled by repeating a thin strip of the middle (table: 17 px strips from row 952, leftover rows cropped at the screen edges; menu: top-anchored, strips from row 1581 scaled <2%).
 - Main menu: six `Button`s over `menu_bar.png` art (`BAR_LEFT` 487, `BAR_CENTERS`), Continue disabled + dimmed without a save. Sub pages (New Run confirm, Ascension, Settings, Save not found) show in a dark overlay panel.

@@ -11,9 +11,9 @@ extends Node2D
 	set(value):
 		deck_rect = value
 		queue_redraw()
-@export var board_color := Color(0.78, 0.66, 0.47)
 @export var border_color := Color(0.42, 0.3, 0.18)
-@export var deck_color := Color(0.2, 0.22, 0.28)
+## The deck strip is tinted over the table art so it reads as its own area.
+@export var deck_color := Color(0.2, 0.22, 0.28, 0.6)
 ## Faint line shown when a boss creeps toward your deck: where it has to get to.
 @export var deck_line_color := Color(1.0, 0.3, 0.3, 0.6)
 
@@ -23,12 +23,20 @@ var show_deck_line := false:
 		queue_redraw()
 
 
+var _art: TiledBackdrop
+
+
+func _ready() -> void:
+	_art = TiledBackdrop.add_table_area(self, get_table_rect())  # the halftone art is the playing surface
+
+
 func get_table_rect() -> Rect2:
 	return board_rect.merge(deck_rect)
 
 
 func _draw() -> void:
-	draw_rect(board_rect, board_color)
+	if _art != null:
+		_art.set_table_rect(get_table_rect())
 	draw_rect(deck_rect, deck_color)
 	draw_rect(get_table_rect(), border_color, false, 8.0)
 	if show_deck_line:

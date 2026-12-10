@@ -150,7 +150,6 @@ const BOTTOM_UI_HEIGHT := 250.0
 
 func _ready() -> void:
 	RunManager.combat = self
-	TiledBackdrop.add_table_layer(self)  # the halftone table art behind the board (combat and sandbox)
 	add_child(_top_bar)
 	var insets := SafeArea.insets()
 	ui.apply_bottom_inset(insets.bottom)
