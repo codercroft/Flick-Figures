@@ -71,6 +71,7 @@ func show_banner(lines: Array[String], first_color := Color.WHITE) -> void:
 		var color := first_color if i == 0 else Color.WHITE
 		_banner_tween.tween_callback(func():
 			arena_label.text = line
+			TitleStyle.label(arena_label, 76, 960.0)  # Doto, shrunk to fit; long hint lines fall back to the normal font
 			arena_label.add_theme_color_override("font_color", color))
 		_banner_tween.tween_property(arena_label, "modulate:a", 1.0, 0.3)
 		_banner_tween.tween_interval(1.2)
@@ -112,8 +113,36 @@ func show_result(text: String) -> void:
 	power_bar.hide()
 	turn_label.hide()
 	progress_label.hide()
-	result_label.text = text
+	# The first line ("Run complete!", "Run over") is the big Doto title; the rest is body text in the normal font.
+	_ensure_result_title()
+	var lines := text.split("\n", true, 1)
+	_result_title.text = lines[0]
+	TitleStyle.label(_result_title, 76, 960.0)
+	result_label.text = lines[1] if lines.size() > 1 else ""
+	result_label.add_theme_font_size_override("font_size", 40)
 	result_panel.show()
+
+
+var _result_title: Label
+
+
+## Puts a title label and the (body) result label into one centred column, once.
+func _ensure_result_title() -> void:
+	if _result_title != null:
+		return
+	var column := VBoxContainer.new()
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_panel.add_child(column)
+	_result_title = Label.new()
+	_result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(_result_title)
+	result_label.reparent(column)
+	result_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	result_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 # --- Power bar (bottom of the screen) ---------------------------------------

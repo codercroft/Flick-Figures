@@ -91,9 +91,8 @@ func _build_bars() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.position = Vector2(BAR_LEFT, centre_y - bar_height * 0.5 - bar_touch_padding)
 		button.size = Vector2(bar_width, bar_height + bar_touch_padding * 2.0)
-		button.add_theme_font_size_override("font_size", bar_font_size)
-		button.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-		button.add_theme_constant_override("outline_size", 10)
+		TitleStyle.button(button, bar_font_size, bar_width - bar_text_left - 24.0)  # Doto Black, shrunk to the bar
+		button.add_theme_constant_override("outline_size", 6)  # thinner than big titles: the bar is small
 		for colour in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			button.add_theme_color_override(colour, Color.WHITE)
 		button.add_theme_color_override("font_disabled_color", Color(1.0, 1.0, 1.0, disabled_alpha))
@@ -177,7 +176,7 @@ func _show_confirm_new_run() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(spacer)
-	_label("Start a new run?", 56, Color.WHITE)
+	_label("Start a new run?", 56, Color.WHITE, true)
 	_label("Your saved run will be lost.", 38, Color(1.0, 0.6, 0.5))
 	_button("Yes, start a new run", Color(0.8, 0.35, 0.3), _show_ascension_select)
 	_button("No, go back", Color(0.45, 0.48, 0.58), _show_main)
@@ -190,7 +189,7 @@ func _show_ascension_select(selected := -1) -> void:
 	if selected < 0:
 		selected = unlocked
 	_clear()
-	_label("Ascension", 72, TITLE_COLOR)
+	_label("Ascension", 72, TITLE_COLOR, true)
 	_label("Pick a difficulty. Each level includes all lower ones.", 32, Color(0.6, 0.64, 0.75))
 	var grid := GridContainer.new()
 	grid.columns = 6
@@ -220,7 +219,7 @@ func _show_ascension_select(selected := -1) -> void:
 			button.add_theme_stylebox_override("normal", box)
 		button.pressed.connect(_show_ascension_select.bind(level))
 		grid.add_child(button)
-	_label("%s%s" % ["Ascension %d: " % selected if selected > 0 else "", config.level_name(selected)], 48, Color.WHITE)
+	_label("%s%s" % ["Ascension %d: " % selected if selected > 0 else "", config.level_name(selected)], 48, Color.WHITE, true)
 	_label(config.level_description(selected), 34, Color(0.8, 0.83, 0.9))
 	if unlocked < config.max_level:
 		_label("Win a run on Ascension %d to unlock Ascension %d." % [unlocked, unlocked + 1], 30, Color(0.55, 0.58, 0.68))
@@ -245,7 +244,7 @@ func _show_placeholder(heading: String, text: String) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(spacer)
-	_label(heading, 64, Color.WHITE)
+	_label(heading, 64, Color.WHITE, true)
 	_label(text, 34, Color(0.7, 0.73, 0.82))
 	_label("(coming soon)", 34, Color(0.5, 0.53, 0.62))
 	_button("Back", Color(0.45, 0.48, 0.58), _show_main)
@@ -257,7 +256,7 @@ func _show_settings() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(spacer)
-	_label("Settings", 64, Color.WHITE)
+	_label("Settings", 64, Color.WHITE, true)
 	_slider("Game sounds", AudioManager.sfx_volume, AudioManager.set_sfx_volume, func(): AudioManager.play_clack(1200.0))
 	_slider("Menu sounds", AudioManager.ui_volume, AudioManager.set_ui_volume, AudioManager.play_confirm)
 	var mute := CheckButton.new()
@@ -270,7 +269,20 @@ func _show_settings() -> void:
 		if on != AudioManager.muted:
 			AudioManager.toggle_mute())
 	_root.add_child(mute)
+	_button("Credits", Color(0.55, 0.4, 0.8), _show_credits)
 	_button("Back", Color(0.45, 0.48, 0.58), _show_main)
+
+
+## Settings > Credits: the font license line (SIL OFL: the full text is in art/fonts/OFL.txt).
+func _show_credits() -> void:
+	_clear()
+	_title()
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_root.add_child(spacer)
+	_label("Credits", 64, Color.WHITE, true)
+	_label("Title font: Doto, Copyright 2024 The Doto Project Authors (github.com/oliverlalan/Doto), used under the SIL Open Font License 1.1 (openfontlicense.org).", 32, Color(0.8, 0.83, 0.9))
+	_button("Back", Color(0.45, 0.48, 0.58), _show_settings)
 
 
 # --- Actions -----------------------------------------------------------------------------
@@ -305,12 +317,15 @@ func _start_new_run(ascension_level := 0) -> void:
 
 # --- Little builders ---------------------------------------------------------------------
 
-func _label(text: String, size: int, color: Color) -> Label:
+func _label(text: String, size: int, color: Color, title := false) -> Label:
 	var label := Label.new()
 	label.text = text
+	if title:
+		TitleStyle.label(label, size, 980.0)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
+	if not title:
+		label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	_root.add_child(label)
 	return label

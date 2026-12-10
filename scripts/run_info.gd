@@ -92,7 +92,7 @@ func _build_map_overlay() -> void:
 	var heading := Label.new()
 	heading.text = "Map"
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_theme_font_size_override("font_size", 44)
+	TitleStyle.label(heading, 44)
 	header.add_child(heading)
 	var close := Button.new()
 	close.text = "Close"

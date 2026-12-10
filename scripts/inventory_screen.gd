@@ -61,7 +61,7 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "Inventory"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 48)
+	TitleStyle.label(title, 48)
 	header.add_child(title)
 	header.add_child(_header_button("Main menu", 250.0, main_menu_requested.emit))
 	header.add_child(_header_button("Close", 190.0, closed.emit))

@@ -31,7 +31,7 @@ func _ready() -> void:
 	add_child(column)
 	_column = column
 
-	title.add_theme_font_size_override("font_size", 46)
+	TitleStyle.label(title, 46)  # autowrap below keeps a long title inside the screen
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(title)

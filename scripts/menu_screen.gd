@@ -27,7 +27,7 @@ func _ready() -> void:
 	column.offset_bottom = -(24.0 + insets.bottom)
 	column.add_theme_constant_override("separation", 14)
 	add_child(column)
-	title.add_theme_font_size_override("font_size", 56)
+	TitleStyle.label(title, 56)
 	title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)

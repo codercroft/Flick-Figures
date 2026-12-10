@@ -165,6 +165,9 @@ func _ready() -> void:
 	if RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS and RunManager.boss != null and RunManager.boss.glass_edges:
 		arena.add_glass_edges(board.board_rect.size, RunManager.boss.glass_across, RunManager.boss.glass_down, RunManager.glass_hits_needed)
 	var banner: Array[String] = []
+	var boss_fight: bool = RunManager.boss != null and RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS
+	if boss_fight:
+		banner.append(RunManager.boss.display_name)  # the boss announces itself
 	if RunManager.encounter_name != "":
 		banner.append(RunManager.encounter_name)
 	if RunManager.arena != null:
@@ -182,7 +185,7 @@ func _ready() -> void:
 	if RunManager.boss != null and RunManager.boss.fat_man and RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS:
 		banner.append("Hit his stomach %d times (one hit per flick)" % RunManager.fat_man_hits_needed)
 	if not banner.is_empty():
-		ui.show_banner(banner, Color(1.0, 0.82, 0.25) if RunManager.encounter_name != "" else Color.WHITE)
+		ui.show_banner(banner, Color(1.0, 0.82, 0.25) if (RunManager.encounter_name != "" or boss_fight) else Color.WHITE)
 	_fit_world(TopBar.height(), BOTTOM_UI_HEIGHT + insets.bottom + (SandboxPanel.STRIP_RESERVE if SandboxSetup.active else 0.0))
 	_spawn_players()
 	_spawn_enemies()

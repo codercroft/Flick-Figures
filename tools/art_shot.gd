@@ -9,7 +9,31 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "/tmp/art_shot.png"
 	var what: String = args[1] if args.size() > 1 else "menu"
-	if what == "menu":
+	var run = root.get_node("RunManager")
+	if what == "inventory":
+		run.start_new_run(0)
+		for i in 2:
+			run.replace_figure(i + 1, load("res://resources/figures/bumper.tres") if i == 0 else load("res://resources/figures/duwall.tres"))
+		var scene = load("res://scenes/map.tscn").instantiate()
+		root.add_child(scene)
+		current_scene = scene
+		await create_timer(0.5).timeout
+		root.get_node("RunInfo").open_inventory()
+	elif what == "reward":
+		run.start_new_run(0)
+		run.enter_node(run.map.nodes[0].id)
+		run.combat_won()
+		var scene = load("res://scenes/reward.tscn").instantiate()
+		root.add_child(scene)
+		current_scene = scene
+	elif what == "boss":
+		run.start_new_run(0)
+		run.enter_node(run.map.boss_id)
+		var main = load("res://scenes/main.tscn").instantiate()
+		root.add_child(main)
+		current_scene = main
+		await create_timer(0.9).timeout
+	elif what == "menu":
 		var menu = load("res://scenes/main_menu.tscn").instantiate()
 		root.add_child(menu)
 		current_scene = menu
@@ -28,6 +52,9 @@ func _run() -> void:
 		current_scene = main
 	for i in 30:
 		await process_frame
+	if what == "banner":
+		current_scene.ui.show_banner(["The Wall", "Open Field (Easy)"] as Array[String], Color(1.0, 0.82, 0.25))
+		await create_timer(0.7).timeout
 	var img := root.get_texture().get_image()
 	img.save_png(out)
 	print("saved ", out, " ", img.get_size())

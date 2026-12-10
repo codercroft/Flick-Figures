@@ -4,6 +4,15 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-10: Doto title font
+
+- Fonts: `art/fonts/Doto-Black.ttf` (titles), `Doto-Bold.ttf` (lighter variation, unused so far) and `OFL.txt` (the SIL Open Font License text, written with the font's own copyright line; replace it with the official file from the Doto repo if you prefer). The other Doto weights you pushed stay in `Fonts/` with a `.gdignore` (not imported or exported).
+- One place to change the font: `resources/ui_theme.tres`, set as the project theme (`gui/theme/custom`), with Theme type variations `TitleLabel`, `TitleButton` (Doto Black, dark outline 10) and `TitleLabelLight` (Doto Bold). `TitleStyle` (`scripts/title_style.gd`) applies them and shrinks a title to fit a width; below 32 px it falls back to the normal font.
+- Used for: the six main menu bars (shrunk to fit, outline 6), ScreenFrame titles (shop, rewards, events, upgrade, equip), Compendium / Run History titles, the Inventory and Map overlay headings, the Settings, Credits, Ascension and confirm headings, the combat banner (`ui.show_banner`, 76 px, shrinks to 960 px wide, long hint lines drop to the normal font), the win / loss panel (first line big in Doto, the rest normal body text) and minigame result headings. Everything else (descriptions, stats, top bar, small buttons) keeps the default font.
+- Boss fights now announce the boss name (gold) as the first banner line (new, was only the arena).
+- Settings > Credits page with the Doto / OFL line.
+- Tests: `tools/title_font_test.gd`; `tools/art_shot.gd` has new screens (inventory, reward, boss, banner). Screenshots in `docs/fonts_ui/`.
+
 ## 2026-12-10: Menu and table art
 
 - Four art files added under `art/ui/` (byte-identical to the originals): `table_background.png`, `main_menu_background.png`, `menu_bar.png`, and `main_menu_mockup_reference.png` (reference only, excluded from both exports). Imported lossless, no mipmaps, linear filter.

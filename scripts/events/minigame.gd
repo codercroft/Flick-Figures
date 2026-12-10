@@ -419,7 +419,7 @@ func show_result(title: String, color: Color, lines: Array[String], has_item := 
 	var heading := Label.new()
 	heading.text = title
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 64)
+	TitleStyle.label(heading, 64, 900.0)
 	heading.add_theme_color_override("font_color", color)
 	column.add_child(heading)
 	for line in lines:

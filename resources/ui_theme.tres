@@ -1,0 +1,21 @@
+[gd_resource type="Theme" load_steps=3 format=3]
+
+[ext_resource type="FontFile" path="res://art/fonts/Doto-Black.ttf" id="1_black"]
+[ext_resource type="FontFile" path="res://art/fonts/Doto-Bold.ttf" id="2_bold"]
+
+[resource]
+TitleLabel/base_type = &"Label"
+TitleLabel/colors/font_outline_color = Color(0.03, 0.04, 0.08, 0.95)
+TitleLabel/constants/outline_size = 10
+TitleLabel/font_sizes/font_size = 48
+TitleLabel/fonts/font = ExtResource("1_black")
+TitleButton/base_type = &"Button"
+TitleButton/colors/font_outline_color = Color(0.03, 0.04, 0.08, 0.95)
+TitleButton/constants/outline_size = 10
+TitleButton/font_sizes/font_size = 40
+TitleButton/fonts/font = ExtResource("1_black")
+TitleLabelLight/base_type = &"Label"
+TitleLabelLight/colors/font_outline_color = Color(0.03, 0.04, 0.08, 0.95)
+TitleLabelLight/constants/outline_size = 8
+TitleLabelLight/font_sizes/font_size = 40
+TitleLabelLight/fonts/font = ExtResource("2_bold")
