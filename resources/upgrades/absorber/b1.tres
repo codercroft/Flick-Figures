@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Heavy Meal"
-description = "Each figure it absorbs gives it +20% mass for the rest of the combat (stacks, up to +100%)."
-ability_overrides = {"mass_per_absorb": 0.2}
+display_name = "Weak Spot"
+description = "Figures it shrinks also lose 50% flick power."
+ability_overrides = {"shrunk_flick_power": 0.5}

@@ -97,6 +97,8 @@ var glue_joints: Array[PinJoint2D] = []
 var frozen_rounds := 0
 var bubble_rounds := 0
 var shrunk := false
+## Flick power multiplier of a figure an Absorber shrank (Drain tier 1).
+var shrunk_power := 1.0
 ## Duwall: true once its shell has burst and it has become a Grunt.
 var shell_broken := false
 ## Bloodluster: bonus flicks taken this turn (main.gd resets it with turn_flicks).
@@ -581,10 +583,6 @@ func _on_body_entered(body: Node) -> void:
 		var point := global_position + (other.global_position - global_position).normalized() * radius
 		ability.on_impact.call_deferred(self, other, speed, point)
 		_apply_dealt_bonus.call_deferred(other)
-		if has_meta("spat_explode"):  # a figure an Absorber spat out explodes on its first impact
-			var blast: Array = get_meta("spat_explode")
-			remove_meta("spat_explode")
-			explode.call_deferred(blast[0], blast[1])
 		# Both figures get this signal; only the one with the lower id reports the impact.
 		if get_instance_id() < other.get_instance_id():
 			emit_signal.call_deferred(&"impacted", self, other, speed, point)
@@ -612,7 +610,7 @@ func aura_flick_multiplier() -> float:
 		multiplier *= RunManager.enemy_relic_power(RunManager.combat, self)  # enemy relics (act 3 elites)
 	for source in _aura_sources():
 		multiplier *= source.ability.get_aura_flick_multiplier(source)
-	multiplier *= charge_power * shock_flick * (doused_flick if doused_rounds > 0 else 1.0)
+	multiplier *= shrunk_power * charge_power * shock_flick * (doused_flick if doused_rounds > 0 else 1.0)
 	multiplier *= enemy_aura_factor().y
 	for other in glue_partners():  # glued to an opposing figure: Glue Guy's Tar
 		if other.team != team and not other.knocked_off:
@@ -1104,7 +1102,7 @@ func set_size(new_radius: float, new_mass: float) -> void:
 
 
 ## Can this figure act in the current flick cycle? (A player figure that has not flicked yet / an enemy that has not
-## acted yet.) Used by tap abilities (Magnet's Collapse, Ghost's Teleport, Absorber's Spit).
+## acted yet.) Used by tap abilities (Magnet's Collapse, Ghost's Teleport).
 func can_act_now() -> bool:
 	if team == Team.PLAYER:
 		return flickable

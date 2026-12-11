@@ -256,28 +256,3 @@ func _count(team: int) -> int:
 	return count
 
 
-func absorb_figure(figure: Figure) -> void:
-	if _alive(figure):
-		figure.knocked_off = true
-		figure.linear_velocity = Vector2.ZERO
-		figure.collision_layer = 0
-		figure.collision_mask = 0
-		figure.freeze = true
-		figure.visible = false
-
-
-func finish_absorbed(figure: Figure) -> void:
-	if is_instance_valid(figure):
-		figure.knocked_off = false
-		figure.visible = true
-		figure.knock_off(fall_fade)
-
-
-func release_absorbed(figure: Figure, at: Vector2, velocity := Vector2.ZERO) -> void:
-	if is_instance_valid(figure):
-		figure.knocked_off = false
-		figure.visible = true
-		figure.freeze = false
-		figure.global_position = at
-		figure.linear_velocity = velocity
-		figure._update_collision()

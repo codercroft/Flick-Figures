@@ -403,19 +403,9 @@ func set_spray(_figure: Figure, _active: bool, _point := Vector2.ZERO) -> void:
 	pass
 
 
-## Absorber: the impact speed needed to absorb a smaller figure (0 = cannot, or it already holds one).
-func get_absorb_speed(_figure: Figure) -> float:
-	return 0.0
-
-
-## Absorber holding a figure: the impact speed from a teammate of the held figure that frees it (0 = holds nothing).
-## The held figure itself is returned by get_held_figure.
-func get_escape_speed(_figure: Figure) -> float:
-	return 0.0
-
-
-func get_held_figure(_figure: Figure) -> Figure:
-	return null
+## Absorber (AI hint): would touching `other` shrink it right now?
+func shrinks_target(_figure: Figure, _other: Figure) -> bool:
+	return false
 
 
 ## AI hint: Rally's aimed nudge speed on its teammates (0 = none).

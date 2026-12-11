@@ -9,7 +9,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Absorber"
-description = "Its hit absorbs a smaller figure, which shrinks inside for 3 rounds, then is knocked off. A teammate's very hard hit frees it."
+description = "Its first touch each turn shrinks an enemy to half size for the combat."
 rarity = 0
 label = "AB"
 icon = 35

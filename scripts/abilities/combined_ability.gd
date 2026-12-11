@@ -356,17 +356,8 @@ func set_spray(figure: Figure, active: bool, point := Vector2.ZERO) -> void:
 	second.set_spray(figure, active, point)
 
 
-func get_absorb_speed(figure: Figure) -> float:
-	return maxf(first.get_absorb_speed(figure), second.get_absorb_speed(figure))
-
-
-func get_escape_speed(figure: Figure) -> float:
-	return maxf(first.get_escape_speed(figure), second.get_escape_speed(figure))
-
-
-func get_held_figure(figure: Figure) -> Figure:
-	var held := first.get_held_figure(figure)
-	return held if held != null else second.get_held_figure(figure)
+func shrinks_target(figure: Figure, other: Figure) -> bool:
+	return first.shrinks_target(figure, other) or second.shrinks_target(figure, other)
 
 
 func get_dealt_knockback_bonus(figure: Figure, other: Figure) -> float:

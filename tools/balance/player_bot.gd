@@ -283,7 +283,7 @@ func _bonus_window() -> void:
 
 # --- Tap abilities, placements ----------------------------------------------------------------------------------------
 
-## Magnet's push / implode, Absorber's spit, Ghost's teleport (the same decisions the enemy side makes at the start of its turn).
+## Magnet's push / implode, Ghost's teleport (the same decisions the enemy side makes at the start of its turn).
 func _tap_abilities() -> void:
 	var opponents: Array = []
 	for enemy in main._enemies:

@@ -1,34 +1,30 @@
 class_name AbsorberAbility
 extends FigureAbility
-## A big, short-range figure. When its own flick hits an OPPOSING figure with a smaller radius at `absorb_speed`
-## or more, it absorbs it: the figure is held inside (removed from play, shown shrinking in its belly). The held
-## figure shrinks over `shrink_rounds` rounds; when it is fully shrunk it counts as knocked off. If a teammate of a
-## held figure hits the Absorber at `escape_speed` or more, that figure pops out at its current (reduced) size.
-## Bosses, boss pieces and other uneatable figures cannot be absorbed. If the Absorber is knocked off, the held
-## figures pop out where it fell.
+## A big, short-range figure. The first OPPOSING figure it touches while it moves on its own side's turn shrinks to
+## `shrink_factor` of its radius and mass for the rest of the combat (a figure can only be shrunk once, by anything).
+## Bosses, boss pieces and unique elites cannot be shrunk (Drain tier 3 lets it shrink bosses and boss pieces).
 
-## Minimum impact speed (px/s) of the Absorber's own hit to absorb something.
-@export var absorb_speed := 150.0
-## Heavy Meal (Spit tier 1): each figure it absorbs adds this share of its starting mass to the Absorber for the rest of the
-## combat (stacking, up to `max_mass_gain`). 0 = none.
-@export var mass_per_absorb := 0.0
-## Cap on the total mass bonus from `mass_per_absorb` (1.0 = at most double the starting mass).
-@export var max_mass_gain := 1.0
-## Rounds until a held figure is fully shrunk (and counts as knocked off).
-@export var shrink_rounds := 3
-## Gut path: how many figures it can hold, and how much a figure shrinks at once when absorbed (0.5 = half size).
-@export var capacity := 1
-@export var instant_shrink := 0.0
-## Spit path: tap to spit the oldest held figure out at this speed (uses the action); spat figures explode on impact.
-@export var spit_speed := 0.0
-@export var spat_explode := false
-@export var spat_blast_radius := 170.0
-@export var spat_blast_force := 900.0
+## Radius and mass multiplier of a shrunk figure (0.5 = half size).
+@export var shrink_factor := 0.5
+## Shrinks per turn (0 = no limit). Shrink Wave: tier 1 = 2, tier 2 = unlimited.
+@export var shrinks_per_turn := 1
+## Shrink Wave tier 3: any opposing figure that touches it shrinks, on BOTH sides' turns (and without its own flick).
+@export var any_touch := false
+## Drain tier 1: flick power of a figure it shrank (0.5 = half).
+@export var shrunk_flick_power := 1.0
+## Drain tier 2: share of the mass a shrunk figure loses that the Absorber gains for the combat (0 = none).
+@export var mass_gain_share := 0.0
+## Cap on the total mass the Absorber can gain this way.
+@export var max_mass_gain := 3.0
+## Drain tier 3: it can also shrink bosses and boss pieces, but only to this size (0.75 = three quarters).
+@export var shrinks_bosses := false
+@export var boss_shrink_factor := 0.75
+## Color of the shrink ring.
+@export var ring_color := Color(0.75, 0.45, 0.85)
 
-var held: Array[Dictionary] = []  # {figure, radius, mass, rounds}
-var _armed := false
-var _absorbed_count := 0
-var _base_mass := 0.0
+var _armed := false  # true from its own flick until it stops (it shrinks things during its own movement)
+var _turn_shrinks := 0
+var _gained := 0.0
 
 
 func on_flicked(_figure: Figure, _impulse: Vector2) -> void:
@@ -39,141 +35,45 @@ func on_stopped(_figure: Figure) -> void:
 	_armed = false
 
 
-func _prune() -> void:
-	for i in range(held.size() - 1, -1, -1):
-		if not is_instance_valid(held[i].figure):
-			held.remove_at(i)
+func on_turn_ended(_figure: Figure) -> void:
+	_turn_shrinks = 0
 
 
-func on_impact(figure: Figure, other: Figure, speed: float, _point: Vector2) -> void:
-	if figure.knocked_off or other.knocked_off:
+func on_impact(figure: Figure, other: Figure, _speed: float, _point: Vector2) -> void:
+	if not is_instance_valid(other) or figure.knocked_off or not shrinks_target(figure, other):
 		return
-	_prune()
-	if held.size() >= capacity or not _armed or speed < absorb_speed or other.team == figure.team:
-		return
-	if other.radius >= figure.radius or other.data.uneatable or other.data.boss_body:
-		return
-	var main := figure.get_tree().current_scene
-	if main == null or not main.has_method("absorb_figure"):
-		return
-	var entry := {"figure": other, "radius": other.radius, "mass": other.mass, "rounds": 0}
-	held.append(entry)
-	_armed = false
-	main.absorb_figure(other)
-	_apply_size(entry)
-	_gain_mass(figure)
-	figure.show_popup("Gulp!", Color(0.8, 0.5, 0.9))
+	var combat = RunManager.combat
+	if not any_touch:
+		if not _armed or (combat != null and combat.turret_side != figure.team):
+			return
+	_shrink(figure, other)
 
 
-## Heavy Meal: +`mass_per_absorb` of the starting mass per absorbed figure, capped by `max_mass_gain`.
-func _gain_mass(figure: Figure) -> void:
-	if mass_per_absorb <= 0.0:
-		return
-	if _absorbed_count == 0:
-		_base_mass = figure.mass
-	_absorbed_count += 1
-	figure.mass = _base_mass * (1.0 + minf(mass_per_absorb * _absorbed_count, max_mass_gain))
-
-
-func on_round_ticked(figure: Figure) -> void:
-	_prune()
-	for i in range(held.size() - 1, -1, -1):
-		var entry: Dictionary = held[i]
-		entry.rounds += 1
-		if entry.rounds >= shrink_rounds:
-			var victim: Figure = entry.figure
-			held.remove_at(i)
-			var main := figure.get_tree().current_scene
-			if main != null and main.has_method("finish_absorbed"):
-				main.finish_absorbed(victim)
-		else:
-			_apply_size(entry)
-
-
-func on_knocked_off(figure: Figure) -> void:
-	while not held.is_empty():
-		_release(figure, held.size() - 1, Vector2.ZERO)
-
-
-func _share(entry: Dictionary) -> float:
-	var share := (1.0 - instant_shrink) * (1.0 - float(entry.rounds) / float(maxi(shrink_rounds, 1)))
-	return clampf(share, 0.05, 1.0)
-
-
-func _apply_size(entry: Dictionary) -> void:
-	var share := _share(entry)
-	entry.figure.set_size(entry.radius * share, entry.mass * share)
-
-
-func _release(figure: Figure, index: int, velocity: Vector2) -> void:
-	var entry: Dictionary = held[index]
-	held.remove_at(index)
-	var victim: Figure = entry.figure
-	if not is_instance_valid(victim):
-		return
-	var main := figure.get_tree().current_scene
-	if main != null and main.has_method("release_absorbed"):
-		main.release_absorbed(victim, figure.global_position, velocity)
-		if velocity != Vector2.ZERO and spat_explode:
-			victim.set_meta("spat_explode", [spat_blast_radius, spat_blast_force])
-		figure.show_popup("Escaped!" if velocity == Vector2.ZERO else "Spit!", Color(0.9, 0.9, 0.5))
-
-
-## Spit path: tap the Absorber to spit the oldest held figure toward a figure of ITS OWN team (or away if none).
-func get_tap_ability(figure: Figure) -> Dictionary:
-	if spit_speed <= 0.0 or figure.knocked_off:
-		return {}
-	_prune()
-	return {"kind": "self", "ready": not held.is_empty() and figure.can_act_now(), "uses_action": true, "hint": "Spit!"}
-
-
-func use_tap_ability(figure: Figure, _point: Vector2) -> bool:
-	_prune()
-	if held.is_empty() or spit_speed <= 0.0:
+## Can this Absorber shrink `other` right now (rules only: not the side or the movement)? Also used by the enemy AI.
+func shrinks_target(figure: Figure, other: Figure) -> bool:
+	if other == null or other.team == figure.team or other.knocked_off or other.shrunk:
 		return false
-	var victim: Figure = held[0].figure
-	var best: Figure = null
-	var best_distance := INF
-	for node in figure.get_tree().get_nodes_in_group("figures"):
-		var other := node as Figure
-		if other == null or other == victim or other.knocked_off or other.team != victim.team:
-			continue
-		var d := other.global_position.distance_to(figure.global_position)
-		if d < best_distance:
-			best_distance = d
-			best = other
-	var direction := (best.global_position - figure.global_position).normalized() if best != null else Vector2.UP
-	_release(figure, 0, direction * spit_speed)
-	return true
-
-
-func get_absorb_speed(_figure: Figure) -> float:
-	return absorb_speed if held.size() < capacity else 0.0
-
-
-func get_held_figure(_figure: Figure) -> Figure:
-	_prune()
-	return held[held.size() - 1].figure if not held.is_empty() else null
-
-
-## The held figures, shrinking inside the belly.
-func draw_overlay(figure: Figure) -> void:
-	_prune()
-	for i in held.size():
-		var entry: Dictionary = held[i]
-		var inner := minf(entry.radius * _share(entry), figure.radius * (0.75 if held.size() == 1 else 0.45))
-		var spot := Vector2.ZERO if held.size() == 1 else Vector2.from_angle(TAU * i / held.size() - PI / 2.0) * figure.radius * 0.4
-		figure.draw_circle(spot, inner, Color(entry.figure.data.color, 0.9))
-		figure.draw_arc(spot, inner, 0.0, TAU, 20, Color(1, 1, 1, 0.8), 3.0, true)
-
-
-## Enemy AI: spit whenever it holds a figure and another of the same team is left to hit.
-func ai_wants_tap(figure: Figure, opponents: Array) -> bool:
-	_prune()
-	if held.is_empty():
+	if other.data.unique_enemy:
 		return false
-	var victim: Figure = held[0].figure
-	for other in opponents:
-		if is_instance_valid(other) and other != victim and not other.knocked_off and other.team == victim.team:
-			return true
-	return false
+	if _is_boss_like(other) and not shrinks_bosses:
+		return false
+	return shrinks_per_turn <= 0 or _turn_shrinks < shrinks_per_turn
+
+
+func _is_boss_like(other: Figure) -> bool:
+	return other.data.boss_body or other.data.uneatable or other.boss_unit
+
+
+func _shrink(figure: Figure, other: Figure) -> void:
+	var factor := boss_shrink_factor if _is_boss_like(other) else shrink_factor
+	var old_mass := other.mass
+	other.shrink(factor, factor)
+	other.shrunk_power = shrunk_flick_power
+	_turn_shrinks += 1
+	other.show_popup("Shrunk!")
+	SpellRing.spawn(other.get_parent(), other.global_position, other.radius * 2.2, ring_color, 0.45)
+	if mass_gain_share > 0.0 and _gained < max_mass_gain:
+		var gain := minf((old_mass - other.mass) * mass_gain_share, max_mass_gain - _gained)
+		_gained += gain
+		figure.set_size(figure.radius, figure.mass + gain)
+		figure.show_popup("+mass")

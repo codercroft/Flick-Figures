@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Big Belly"
-description = "Bigger: can swallow Duwalls and Bumpers."
-data_overrides = {"radius": 80.0, "mass": 3.0}
+display_name = "Double Shrink"
+description = "Shrinks up to 2 enemies per turn."
+ability_overrides = {"shrinks_per_turn": 2}

@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Spit Bomb"
-description = "Spat figures explode on impact."
-ability_overrides = {"spat_explode": true}
+display_name = "Boss Shrink"
+description = "Can shrink bosses and boss pieces, to 3/4 size."
+ability_overrides = {"shrinks_bosses": true}

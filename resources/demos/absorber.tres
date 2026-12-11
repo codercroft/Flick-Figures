@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DemoScript" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="DemoScript" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/demo/demo_script.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/demo/demo_placement.gd" id="2"]
@@ -32,18 +32,9 @@ target_actor = 1
 power = 0.0
 arrive_speed = 500.0
 
-[sub_resource type="Resource" id="a1"]
-script = ExtResource("3")
-time = 3.2
-kind = 2
-actor = 0
-target_actor = -1
-power = 0.0
-arrive_speed = 380.0
-
 [resource]
 script = ExtResource("1")
-loop_seconds = 6.0
-caption = "Absorbs a figure it hits, then spits it out"
+loop_seconds = 5.0
+caption = "Shrinks the first enemy it touches"
 placements = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2")])
-actions = Array[ExtResource("3")]([SubResource("a0"), SubResource("a1")])
+actions = Array[ExtResource("3")]([SubResource("a0")])

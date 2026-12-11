@@ -137,32 +137,64 @@ func _all() -> void:
 	await _start([_entry(glue, 0, Vector2(540, 1000), Vector2i(1, 2))])
 	_check(_main._players[0].ability.stuck_enemy_flick == 0.5, "Locked Down: a stuck enemy flicks 50% weaker")
 
-	print("Absorber")
-	await _start([_entry(absorber, 0, Vector2(540, 1000)), _entry(grunt, 1, Vector2(540, 700)), _entry(grunt, 1, Vector2(700, 700))])
+	print("Absorber (shrink)")
+	await _start([_entry(absorber, 0, Vector2(540, 1000)), _entry(grunt, 1, Vector2(540, 700)), _entry(grunt, 1, Vector2(700, 700)), _entry(grunt, 1, Vector2(300, 700))])
 	var ab = _main._players[0]
 	var ao = ab.ability
-	_check(ao.absorb_speed == 150.0, "absorb at 150 px/s")
 	var victim = _main._enemies[0]
 	var mate = _main._enemies[1]
+	var r0: float = victim.radius
+	var m0: float = victim.mass
+	ao.on_impact(ab, victim, 200.0, victim.global_position)
+	_check(not victim.shrunk, "not armed (no own flick): no shrink")
 	ao._armed = true
 	ao.on_impact(ab, victim, 200.0, victim.global_position)
-	_check(ao.held.size() == 1 and not _main._enemies.has(victim), "absorbed at 200 px/s")
-	ao.on_impact(ab, mate, 3000.0, mate.global_position)
-	_check(ao.held.size() == 1 and ao.get_escape_speed(ab) == 0.0, "no hit, however hard, frees a held figure")
-	var base_mass: float = ab.mass
-	await _start([_entry(absorber, 0, Vector2(540, 1000), Vector2i(1, 1)), _entry(grunt, 1, Vector2(540, 700)), _entry(grunt, 1, Vector2(700, 700))])
+	_check(victim.shrunk and absf(victim.radius - r0 * 0.5) < 0.01 and absf(victim.mass - m0 * 0.5) < 0.01, "first touch: half radius and mass")
+	ao.on_impact(ab, mate, 200.0, mate.global_position)
+	_check(not mate.shrunk, "one shrink per turn")
+	ao.on_turn_ended(ab)
+	ao.on_impact(ab, victim, 200.0, victim.global_position)
+	_check(absf(victim.radius - r0 * 0.5) < 0.01, "a shrunk figure is never shrunk twice")
+	ao.on_impact(ab, mate, 200.0, mate.global_position)
+	_check(mate.shrunk, "next turn: another figure")
+	await _start([_entry(absorber, 0, Vector2(540, 1000), Vector2i(0, 1)), _entry(grunt, 1, Vector2(540, 700)), _entry(grunt, 1, Vector2(700, 700)), _entry(grunt, 1, Vector2(300, 700))])
+	ab = _main._players[0]
+	ao = ab.ability
+	ao._armed = true
+	for e in _main._enemies:
+		ao.on_impact(ab, e, 200.0, e.global_position)
+	_check(_main._enemies.filter(func(e): return e.shrunk).size() == 2, "Shrink Wave 1: two per turn")
+	await _start([_entry(absorber, 0, Vector2(540, 1000), Vector2i(0, 3)), _entry(grunt, 1, Vector2(540, 700))])
 	ab = _main._players[0]
 	ao = ab.ability
 	victim = _main._enemies[0]
-	mate = _main._enemies[1]
-	base_mass = ab.mass
+	_main.turret_side = Figure.Team.ENEMY
+	ao.on_impact(ab, victim, 200.0, victim.global_position)
+	_check(victim.shrunk, "Shrink Wave 3: shrinks on the other side's turn, unarmed")
+	await _start([_entry(absorber, 0, Vector2(540, 1000), Vector2i(1, 2)), _entry(grunt, 1, Vector2(540, 700))])
+	ab = _main._players[0]
+	ao = ab.ability
+	victim = _main._enemies[0]
+	var ab_mass: float = ab.mass
 	ao._armed = true
 	ao.on_impact(ab, victim, 200.0, victim.global_position)
-	_check(is_equal_approx(ab.mass, base_mass * 1.2), "Heavy Meal: +20% mass after absorbing (%f vs %f)" % [ab.mass, base_mass])
-	ab.global_position = Vector2(2000, 1000)  # off the table
-	ab.knock_off(0.05)
-	await _frames(2)
-	_check(ao.held.is_empty() and _main._enemies.has(victim) and not victim.knocked_off, "the Absorber knocked off: the held figure still pops out")
+	_check(victim.shrunk_power == 0.5 and ab.mass > ab_mass, "Drain 1+2: shrunk figure flicks at half power, Absorber gains mass (%.2f -> %.2f)" % [ab_mass, ab.mass])
+	await _start([_entry(absorber, 0, Vector2(540, 1000), Vector2i(1, 3)), _entry(grunt, 1, Vector2(540, 700))])
+	ab = _main._players[0]
+	ao = ab.ability
+	victim = _main._enemies[0]
+	victim.boss_unit = true
+	ao._armed = true
+	var br: float = victim.radius
+	ao.on_impact(ab, victim, 200.0, victim.global_position)
+	_check(victim.shrunk and absf(victim.radius - br * 0.75) < 0.01, "Drain 3: a boss body shrinks to 3/4")
+	await _start([_entry(absorber, 0, Vector2(540, 1000)), _entry(grunt, 1, Vector2(540, 700))])
+	ab = _main._players[0]
+	victim = _main._enemies[0]
+	victim.boss_unit = true
+	ab.ability._armed = true
+	ab.ability.on_impact(ab, victim, 200.0, victim.global_position)
+	_check(not victim.shrunk, "base: bosses cannot be shrunk")
 
 	print("Spitter sprays after its flick")
 	await _start([_entry(spitter, 0, Vector2(540, 1500)), _entry(grunt, 1, Vector2(540, 600))], false)

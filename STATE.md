@@ -104,7 +104,7 @@ Stats come from the .tres files: mass, radius (px), flick power (multiplier on 2
 | Common | Splitter | 1.4 | 60 | 1 | 1 | 0.7 | 1 | Brood / Lil Warrior | - |
 | Uncommon | Alchemist | 0.9 | 58 | 1 | 1 | 0.7 | 1 | Potency / Brew | - |
 | Rare | Bummer | 1 | 60 | 1 | 1 | 0.7 | 1 | Gloom / Downer | - |
-| Common | Absorber | 2 | 66 | 1.6 | 1.1 | 0.5 | 1 | Gut / Spit | - |
+| Common | Absorber | 2 | 66 | 1.6 | 1.1 | 0.5 | 1 | Shrink Wave / Drain | - |
 | Common | Cluster | 2.2 (3 x 0.73) | ~97 round the three (circles of 45) | 1 | 1 | 0.7 | 1 | Swarm / Rebound | - |
 | Uncommon | Duwall | 2.5 | 70 | 1.5 | 1 | 0.5 | 0.5 | Shell / Ram | - |
 | Common | Energizer | 0.9 | 56 | 1 | 1 | 0.7 | 1 | Charge / Shock | - |
@@ -154,7 +154,7 @@ Explosion rule: explosions set off by the player's side never push player figure
 | Bumper | Bounce 1, damping x1.6, flick x0.7, takes x0.75 knockback. Anything that bounces off it leaves 1.18x faster (not a pushing Pusher). |
 | Cluster | Starts as 3 clustlings in ONE rigid body: one circle collision shape of radius 45 per clustling (a tight triangle for 3, a diamond for 4), each drawn as its own small figure, mass 0.73 each (rotation locked). Tap the board instead of flicking: tosses the clustling nearest that direction at 950 px/s (its circle leaves the body, which re-centres); it becomes its own flickable figure (Clustling: radius 45, mass 0.75, flick x0.7, pays no income) and the cluster shrinks and loses mass. Tosses replace flicking, but you can toss as many times per turn as you like (after each toss settles a toss window opens: tap the board for another, or Skip; "Done tossing"); cannot toss the last one. (Toss and Flick keeps the action instead.) Enemy Clusters still toss once. A loose clustling that touches its own cluster (after 0.4 s) rejoins it in the nearest free spot (the cluster grows back; a full cluster takes none). Big Bunch: starts with 4. |
 | Spitter | Select it, then press and hold ~0.25 s without moving (more than 40 px of movement is a normal flick drag) to spray toward the finger; the stream follows it; release stops it. Spraying does not use its action: spray first, then flick (or skip, or spray again, or pick another figure); after its flick settles a spray window opens (hold to spray, "Done spraying" ends the turn), sharing the same water. Enemy Spitters still spray before their flick only. 20 drops/s, 800 px/s, range 450, each drop pushes 20 impulse (a 3 s spray slides a resting mass-1 figure about 280 px; it nudges and redirects, no more). 4 s of water per combat, shrinking size and mass in proportion down to 50% at empty; a blue arc shows the water. Big Gulp: radius 68, mass 1.6, 6 s of water. |
-| Absorber | Its OWN flick hitting an opposing figure with a smaller radius at 150 px/s or more absorbs it (one at a time): the figure leaves play at once (win/loss ignore it), is drawn shrinking inside, and shrinks for 3 rounds (counted at each round tick); then it counts as knocked off. A held figure can never be knocked out by hits or explosions (any source): it only comes out if the Absorber is knocked off the table (where it fell, at its reduced size) or the Absorber spits it (Spit path). Heavy Meal (Spit tier 1): each absorbed figure adds +20% of its starting mass for the rest of the combat (`mass_per_absorb`, cap `max_mass_gain` 1.0 = +100%). Bosses, boss pieces and uneatable figures cannot be absorbed. Big Belly: radius 80, mass 3 (can absorb Duwall and Bumper, radius 70). |
+| Absorber | The first opposing figure it touches during its own flick (its side's turn) shrinks to half radius and mass for the combat (`shrink_factor` 0.5; 1 per turn; a figure can be shrunk once, by anything; bosses, boss pieces and unique elites are immune). A purple ring and a "Shrunk!" popup show it. Enemy Absorbers do the same to player figures. |
 | Eater | Eats any figure of either team it touches with a smaller radius (not uneatable bosses/pieces): victim counts as knocked off; Eater grows (60% of victim's area, 70% of its mass; caps radius 110, mass 4). |
 | Engineer | Tap empty board: place ONE turret (radius 30, mass 0.35, not a Figure). It fires a 260-impulse pellet every 1.5 s at the nearest opposing board figure within 520 px, on BOTH sides' turns, only while figures are moving. |
 
@@ -263,12 +263,12 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Spitter | Sprinkler | 1 | Wet Spray | The spray lightly Douses (+20%). |
 | Spitter | Sprinkler | 2 | Refill | Refills 1 s of water per round. |
 | Spitter | Sprinkler | 3 | Soaking Spray | The spray heavily Douses (+50%). |
-| Absorber | Gut | 1 | Big Belly | Bigger: can swallow Duwalls and Bumpers. |
-| Absorber | Gut | 2 | Quick Digest | Immediately shrinks the absorbed unit by 50%. |
-| Absorber | Gut | 3 | Three Stomachs | Can hold 3 figures. |
-| Absorber | Spit | 1 | Heavy Meal | Each figure it absorbs gives it +20% mass for the rest of the combat (stacks, up to +100%). |
-| Absorber | Spit | 2 | Spit Out | Tap to spit the held figure out at high speed (uses its action). |
-| Absorber | Spit | 3 | Spit Bomb | Spat figures explode on impact. |
+| Absorber | Shrink Wave | 1 | Double Shrink | Shrinks up to 2 enemies per turn. |
+| Absorber | Shrink Wave | 2 | Endless Shrink | No limit: every enemy it touches on its turn shrinks. |
+| Absorber | Shrink Wave | 3 | Shrink Aura | Any enemy that touches it shrinks, on both sides' turns. |
+| Absorber | Drain | 1 | Weak Spot | Figures it shrinks also lose 50% flick power (`Figure.shrunk_power`). |
+| Absorber | Drain | 2 | Mass Drain | Gains half the mass each shrunk enemy loses (up to +3 total). |
+| Absorber | Drain | 3 | Boss Shrink | Can shrink bosses and boss pieces, to 3/4 size. |
 | Alchemist | Potency | 1 | Strong Brew | Douse +75% (from +50%). |
 | Alchemist | Potency | 2 | Wide Zone | Zone radius +40%. |
 | Alchemist | Potency | 3 | Weakening Brew | Doused enemies also flick 25% weaker. |
@@ -655,9 +655,8 @@ The opponent in the versus games flicks with aim and power error (accuracy 0.6 /
 - Magnet: Repel Pulse is an instant outward shove (650 px/s at the magnet, fading to half at the edge of its pull range). Fixed 2026-11-24: after the Magnet is flicked, a tap ANYWHERE while it moves (> `pulse_min_speed` 80 px/s, its side's turn) fires it (once per combat, once per turn with tier 3); a ring on the Magnet shows the pulse is available (bright, pulsing "TAP" while it can fire) and an expanding ring shows the shove.
 - Piggy Bank: flick power scales by half of the scale gained; Receipts / Big Spender count the share of the money spent this run (`RunManager.money_spent`, saved).
 - Splitter Re-Split: a mini splits into 2 smaller minis (80% size) on its first impact after a flick. Juicer Big Splash makes the splash ring 50% wider. Pinhead Two Pins: 2 per turn and 2 on the table; Lasting Pins stay through cycle resets (up to 4); Wet Pins use the normal Alchemist Douse; Bomb Pins: radius 180, force 800, once per pin.
-- Absorber Spit: tap the Absorber (uses its action) to spit the oldest held figure at 1500 px/s toward the nearest other figure of ITS OWN team; Spit Bomb: it explodes (radius 170, force 900) on its first impact. Three Stomachs holds 3 (the newest escapes first).
 - Ghost: Wrap Gift gives one wrap to every ally the Ghost overlaps during its flick; Teleport is once per turn (tap an empty spot). Energizer: Instant Recharge and Bloodluster Pack Hunter queue a bonus flick that only the player side gets (`Main.grant_bonus_flick`); enemy Energizers just recharge. Stun is "can't flick for a round".
-- Enemy AI: it uses Magnet push / implode, Absorber spit and Ghost teleport at the start of its turn (simple rules in `ai_wants_tap` / `ai_tap_point`), plans with `get_flick_power_multiplier` (Speedo, Piggy, Ghost, Aggro Rage...) and extra flicks, and sprays/tosses as before. It does NOT model: Rally Edge Guard's inward nudges, Energizer / Bloodluster bonus flicks, Cluster's slide home, Pinhead pin explosions, Engineer rockets, Ghost Wrap Gift.
+- Enemy AI: it uses Magnet push / implode and Ghost teleport at the start of its turn (simple rules in `ai_wants_tap` / `ai_tap_point`), plans with `get_flick_power_multiplier` (Speedo, Piggy, Ghost, Aggro Rage...) and extra flicks, and sprays/tosses as before. It does NOT model: Rally Edge Guard's inward nudges, Energizer / Bloodluster bonus flicks, Cluster's slide home, Pinhead pin explosions, Engineer rockets, Ghost Wrap Gift.
 - Bonus items after combats can no longer roll a finish (the old "upgrade_item" gave a finish or an upgrade); finishes still come from the shop, bosses, elites and chance drops.
 
 ### Inconsistencies and rough edges

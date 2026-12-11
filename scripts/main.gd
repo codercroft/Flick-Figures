@@ -457,7 +457,7 @@ func _begin_aim(index: int, pos: Vector2) -> void:
 	var previous := _selected
 	var figure := _player_figure_at(pos, true) if _bonus_figure == null else null
 	if figure == null and _bonus_figure == null:
-		# A figure that already went can still be selected for a "tap again" ability (Magnet's push, Absorber's spit).
+		# A figure that already went can still be selected for a "tap again" ability (Magnet's push).
 		var tapped := _any_player_figure_at(pos)
 		if tapped != null and _tap_ability_ready(tapped, "self"):
 			figure = tapped
@@ -722,7 +722,7 @@ func _tap_ability_ready(figure: Figure, kind: String) -> bool:
 	return not tap.is_empty() and tap.kind == kind and tap.ready
 
 
-## Magnet's push, Absorber's spit, ...: tapping the selected figure again uses its ability.
+## Magnet's push, ...: tapping the selected figure again uses its ability.
 func _try_self_tap(figure: Figure) -> void:
 	var tap := figure.ability.get_tap_ability(figure)
 	if figure.ability.use_tap_ability(figure, figure.global_position):
@@ -1668,7 +1668,7 @@ func _takeover_choice(choice: Dictionary, serial: int) -> Dictionary:
 	return {"enemy": enemy, "impulse": shot.impulse}
 
 
-## Enemy figures with a tap ability (Magnet's push / implode, Absorber's spit, Ghost's teleport) use it at the start of
+## Enemy figures with a tap ability (Magnet's push / implode, Ghost's teleport) use it at the start of
 ## their turn when the AI thinks it pays (the abilities' `ai_wants_tap` / `ai_tap_point`).
 func _enemy_tap_abilities() -> void:
 	var opponents: Array = []
@@ -2236,58 +2236,6 @@ func retire_figure(figure: Figure) -> void:
 	figure.knock_off(knock_off_fade_time, true)
 
 
-## Absorber: `figure` is held inside it. It leaves play at once (win/loss ignore it) but is kept, hidden and
-## frozen, until it is freed or fully shrunk.
-func absorb_figure(figure: Figure) -> void:
-	if not _is_alive(figure):
-		return
-	_players.erase(figure)
-	_enemies.erase(figure)
-	figure.knocked_off = true
-	figure.linear_velocity = Vector2.ZERO
-	figure.collision_layer = 0
-	figure.collision_mask = 0
-	figure.freeze = true
-	figure.visible = false
-	if figure == _selected:
-		_deselect()
-
-
-## The held figure is fully shrunk: it counts as knocked off (relics, income, kill counts) and is gone.
-func finish_absorbed(figure: Figure) -> void:
-	if not is_instance_valid(figure):
-		return
-	figure.knocked_off = false  # (so the usual knock-off bookkeeping accepts it)
-	figure.visible = true
-	if figure.team == Figure.Team.PLAYER:
-		_figures_lost += 1
-	_count_kill(figure)
-	figure.knock_off(knock_off_fade_time)
-	if figure.team == Figure.Team.ENEMY:
-		for player in _players:
-			if _is_alive(player):
-				player.ability.on_opponent_knocked_off(player, figure)
-
-
-## The held figure escapes (or its Absorber fell): back in play at `at`, at its current (shrunk) size.
-func release_absorbed(figure: Figure, at: Vector2, velocity := Vector2.ZERO) -> void:
-	if not is_instance_valid(figure):
-		return
-	var table: Rect2 = board.get_table_rect()
-	figure.knocked_off = false
-	figure.visible = true
-	figure.freeze = false
-	figure.global_position = Vector2(clampf(at.x, table.position.x + 40.0, table.end.x - 40.0),
-			clampf(at.y, table.position.y + 40.0, table.end.y - 40.0))
-	figure.linear_velocity = velocity
-	figure._update_collision()
-	if figure.team == Figure.Team.PLAYER:
-		figure.on_deck = false
-		_players.append(figure)
-	else:
-		_enemies.append(figure)
-
-
 func recharge_figure(figure: Figure) -> void:
 	if not _is_alive(figure):
 		return
@@ -2365,7 +2313,7 @@ func _take_snapshot() -> void:
 			"data": figure.base_data, "team": figure.team, "position": figure.global_position,
 			"on_deck": figure.on_deck, "flickable": figure.flickable, "turn_flicks": figure.turn_flicks,
 			"deck_position": figure.deck_position, "radius": figure.radius, "mass": figure.mass,
-			"shrunk": figure.shrunk, "frozen": figure.frozen_rounds, "bubble": figure.bubble_rounds,
+			"shrunk": figure.shrunk, "shrunk_power": figure.shrunk_power, "frozen": figure.frozen_rounds, "bubble": figure.bubble_rounds,
 			"equipment": figure.equipment, "finish": figure.finish, "upgrade": figure.upgrade_state,
 			"scale": figure.scale_factors, "elite": figure.elite,
 		})
@@ -2395,6 +2343,7 @@ func rewind() -> bool:
 				entry.scale, entry.elite)
 		figure.set_size(entry.radius, entry.mass)
 		figure.shrunk = entry.shrunk
+		figure.shrunk_power = entry.get("shrunk_power", 1.0)
 		figure.deck_position = entry.deck_position
 		figure.turn_flicks = entry.turn_flicks
 		if entry.team == Figure.Team.PLAYER:

@@ -137,7 +137,7 @@ func _all() -> void:
 		await _settle()
 		var ab = await _probe(load(F + "absorber.tres"), deck)
 		ab.rally_nudge(Vector2(0, -600))
-		_check(ab.ability._armed, "%s: Absorber is armed" % where)
+		_check(ab.ability._armed, "%s: Absorber is armed (shrinks on touch)" % where)
 		var et = await _probe(load(F + "eater.tres"), deck, Vector2i(-1, 0), [[load(F + "speedo.tres"), Vector2(540, 800)]])
 		var prey = _main._enemies[0]
 		et.rally_nudge(Vector2(0, -1500))

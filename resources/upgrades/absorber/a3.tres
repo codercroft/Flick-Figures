@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Three Stomachs"
-description = "Can hold 3 figures."
-ability_overrides = {"capacity": 3}
+display_name = "Shrink Aura"
+description = "Any enemy that touches it shrinks, on both sides' turns."
+ability_overrides = {"any_touch": true}

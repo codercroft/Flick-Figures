@@ -198,7 +198,6 @@ func _ghost() -> void:
 func _swap_special() -> void:
 	var GR = load("res://resources/figures/grunt.tres")
 	var CL = load("res://resources/figures/cluster.tres")
-	var AB = load("res://resources/figures/absorber.tres")
 	var SW = load("res://resources/powers/swap.tres")
 	var a_pos := Vector2(400, 1000)
 	var b_pos := Vector2(700, 800)
@@ -224,11 +223,3 @@ func _swap_special() -> void:
 	var a0: Vector2 = a.global_position
 	await _swap(a, b)
 	_check(a.global_position.distance_to(b_pos) < 1.0 and b.global_position.distance_to(a0) < 1.0, "positions exchanged")
-	print("Swap: an absorbed figure cannot be tapped")
-	await _start([_entry(AB, 0, a_pos), _entry(GR, 1, b_pos), _entry(GR, 0, Vector2(300, 900))], [SW])
-	var victim = _main._enemies[0]
-	_main.absorb_figure(victim)
-	await _frames(2)
-	_main._on_power_slot_pressed(0)
-	await _tap(b_pos)
-	_check(_main._power_slot < 0 and _power_left(), "tap on the hidden figure's spot = empty space = cancel")

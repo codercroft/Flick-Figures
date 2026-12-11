@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Quick Digest"
-description = "Immediately shrinks the absorbed unit by 50%."
-ability_overrides = {"instant_shrink": 0.5}
+display_name = "Endless Shrink"
+description = "No limit: every enemy it touches on its turn shrinks."
+ability_overrides = {"shrinks_per_turn": 0}

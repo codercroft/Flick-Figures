@@ -178,8 +178,10 @@ const TOUCH_MARGIN := 4.0
 ## Spitter: a spray is worth this share of the equivalent push, and it needs at least this much water (seconds).
 @export var spray_factor := 0.9
 @export var spray_min_water := 0.8
-## Absorber: value of a hit that absorbs a smaller player figure; of a hard hit on a player Absorber holding an ally.
-@export var absorber_absorb_bonus := 200.0
+## Absorber: value of a hit that shrinks an unshrunk player figure.
+@export var absorber_shrink_bonus := 90.0
+## Extra value of hitting a player figure that is already shrunk (lighter, so easier to knock off).
+@export var shrunk_target_bonus := 40.0
 @export var blastoid_hit_bonus := 40.0
 ## Alchemist: value of each player figure caught in a new debuff zone (nearer the middle counts more).
 @export var zone_value_per_figure := 70.0
@@ -671,12 +673,13 @@ func _score_attack(enemy: Figure, shape: CircleShape2D, direction: Vector2, spee
 	if enemy.ability.sets_off_team_explosives(enemy):
 		combo += _team_detonation_value(enemy, players, table)
 	score += combo * weight
-	# Absorber: a hard enough hit swallows a smaller player figure; a hard hit on a player Absorber frees our held ally.
-	var hit_speed: float = hit.get("velocity", Vector2.ZERO).length()
-	var absorb_need := enemy.ability.get_absorb_speed(enemy)
-	if absorb_need > 0.0 and other.team == _foe and other.radius < enemy.radius \
-			and not other.data.uneatable and not other.data.boss_body and hit_speed >= absorb_need:
-		score += absorber_absorb_bonus * weight
+	# Absorber: touching an unshrunk player figure shrinks it (smaller and lighter for the rest of the combat); hitting
+	# an already shrunk one is easier to knock off.
+	if other.team == _foe:
+		if enemy.ability.shrinks_target(enemy, other):
+			score += absorber_shrink_bonus * weight
+		elif other.shrunk:
+			score += shrunk_target_bonus
 	# Rally: its flick sends each teammate toward that teammate's nearest player figure.
 	score += _rally_value(enemy, table) * weight
 	# Eater: touching a smaller figure eats it.

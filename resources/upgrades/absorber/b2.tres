@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Spit Out"
-description = "Tap to spit the held figure out at high speed (uses its action)."
-ability_overrides = {"spit_speed": 1500.0}
+display_name = "Mass Drain"
+description = "Gains half the mass each shrunk enemy loses (up to +3)."
+ability_overrides = {"mass_gain_share": 0.5}

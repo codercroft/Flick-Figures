@@ -4,6 +4,12 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-11: Absorber reworked: it shrinks instead of absorbing
+
+- Absorber no longer eats figures. The first opposing figure it touches during its own flick shrinks to half radius and mass for the combat (once per figure, 1 per turn, bosses / boss pieces / unique elites immune), with a ring and "Shrunk!" popup. All old absorb code is removed (held figures, digesting, spit, `Main.absorb_figure`/`finish_absorbed`/`release_absorbed` and the demo copies, `get_absorb_speed`/`get_escape_speed`/`get_held_figure`, `spat_explode`).
+- New tree: Shrink Wave (Double Shrink 2/turn, Endless Shrink no limit, Shrink Aura any touch on both sides' turns) and Drain (Weak Spot -50% flick power, Mass Drain gains half the lost mass up to +3, Boss Shrink bosses to 3/4). Saved runs: states are [path, tier], so old Gut tiers become the same tiers of Shrink Wave and Spit tiers of Drain with no migration needed (Big Belly's size bonus is gone).
+- AI: `absorber_shrink_bonus` (90) for touching an unshrunk player figure, `shrunk_target_bonus` (40) for hitting a shrunk one. New `Figure.shrunk_power`, kept by Rewind. Demo and description updated; tests: `balance_test`, `rally_nudge_test`, `swap_ghost_test` adjusted.
+
 ## 2026-12-11: four new relics, Sneaky Bomber timing, Speedo AI, Mad Creator win, balance
 
 - NEW RELICS (all in `RunConfig.relic_pool`, so the shops (never Boss), chests, the sandbox and the Inventory show them): Lucky Dip (Uncommon), Safe Landing (Common), Coupon Book (Common), Crossroads (Boss). Hooks on `RelicEffect`: `gives_temporary_equipment`, `upgrades_both_paths`, `get_shop_price_multiplier`.
