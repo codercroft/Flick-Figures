@@ -62,6 +62,11 @@ const TOUCH_MARGIN := 4.0
 @export var rarity_pick_bonus_rare := 80.0
 ## An EXTRA flick (Speedo's second shot) is only taken if the attack scores at least this much.
 @export var bonus_flick_min_score := 120.0
+## Speedo (more than one flick per turn): every extra flick is taken (best attack, else a reposition); only a shot whose
+## chance of knocking Speedo itself off is above this is skipped (0.6 = "clearly" off the table).
+@export var multi_flick_max_self_risk := 0.6
+## Added to the ranking of a multi-flick figure's attack when the enemy side picks who flicks (it gets two or more flicks).
+@export var multi_flick_pick_bonus := 60.0
 
 @export_group("Repositioning")
 ## How far (px) a repositioning flick slides.
@@ -330,6 +335,8 @@ func _choose_flick_core(candidates: Array, players: Array[Figure], table: Rect2,
 		if min_score > -INF and (shot.kind == "reposition" or shot.score < min_score):
 			continue
 		var rank := _shot_rank(shot) + _rarity_pick_bonus(enemy)
+		if shot.kind != "reposition" and enemy.ability.get_flicks_per_turn(enemy) > 1:
+			rank += multi_flick_pick_bonus  # Speedo: it flicks twice (or more) for this pick
 		if best.is_empty() or rank > best_rank:
 			best = shot
 			best_enemy = enemy
@@ -383,6 +390,18 @@ func _shot_rank(shot: Dictionary) -> float:
 
 ## Looks at the arena once per decision: is there anything on the floor that bends or speeds up a path,
 ## and which figures pull moving figures (Magnets)?
+var _aggressive := false  # set by choose_aggressive_flick: no minimum score, but skip shots that clearly knock the shooter off
+
+
+## An extra flick of a multi-flick figure (Speedo): the best attack whatever its score (else a reposition), skipping only
+## shots that would clearly knock the shooter itself off. {} = pass.
+func choose_aggressive_flick(shooter: Figure, players: Array[Figure], table: Rect2, max_force: float) -> Dictionary:
+	_aggressive = true
+	var result := _choose_flick_core([shooter], players, table, max_force)
+	_aggressive = false
+	return result
+
+
 func _prepare() -> void:
 	_arena = RunManager.combat.arena if RunManager.combat != null else null
 	_first_enemy_turn = RunManager.combat != null and RunManager.combat._enemy_turns_taken <= 1
@@ -499,6 +518,8 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 			var direction := to_target.normalized().rotated(deg_to_rad(offset))
 			for level in levels:
 				var shot := _score_attack(enemy, shape, direction, level * top_speed, top_speed, players, table, tier)
+				if _aggressive and not shot.is_empty() and shot.get("self_risk", 0.0) > multi_flick_max_self_risk:
+					continue  # would clearly knock the shooter itself off
 				if not shot.is_empty() and (best.is_empty() or shot.score > best.score):
 					shot["target"] = target  # who it is aimed at (Lucky Charm adds aim error)
 					best = shot
@@ -561,7 +582,7 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 		if not toss.is_empty() and toss.score >= min_attack_score and (best.is_empty() or toss.score > best.score):
 			best = toss
 
-	if best.is_empty() or best.score < min_attack_score:
+	if best.is_empty() or (best.score < min_attack_score and not (_aggressive and best.kind == "attack")):
 		# A loose clustling with nothing better walks home to its cluster.
 		var home := _rejoin_move(enemy)
 		if not home.is_empty():
@@ -698,13 +719,16 @@ func _score_attack(enemy: Figure, shape: CircleShape2D, direction: Vector2, spee
 		score += mine_push_bonus * mini(_mines_near_path(enemy.team, other.global_position, mine_slide_end), mine_count_cap)
 	score += _mine_lane_value(enemy, enemy.global_position, direction, minf(hit_distance, _travel_distance(enemy, speed))) * weight
 	# Would the shooter itself slide off after the hit? (Light shooters bounce back off heavy targets.)
-	score -= _self_penalty * _leave_chance(enemy, contact, shooter_velocity, table)
+	var self_leave := _leave_chance(enemy, contact, shooter_velocity, table)
+	score -= _self_penalty * self_leave
 	# Aim error can make the shot miss, and a shooter that misses just keeps sliding. Count that risk.
 	var to_other := other.global_position - enemy.global_position
 	var miss_chance := 1.0 - _hit_chance(direction.angle_to(to_other), _aim_error(enemy),
 			asin(clampf((enemy.radius + other.radius) / to_other.length(), 0.0, 1.0)))
 	if miss_chance > 0.0:
-		score -= _self_penalty * miss_chance * _flight_leave_chance(enemy, enemy.global_position, direction * speed, table)
+		var miss_leave := _flight_leave_chance(enemy, enemy.global_position, direction * speed, table)
+		score -= _self_penalty * miss_chance * miss_leave
+		self_leave = clampf(self_leave + miss_chance * miss_leave, 0.0, 1.0)
 	# Ending up inside a player Bummer's aura is bad; our own Bummer likes ending next to player figures.
 	if not enemy.bummer_effect_at(contact).is_empty():
 		score -= bummer_aura_penalty * weight
@@ -721,7 +745,7 @@ func _score_attack(enemy: Figure, shape: CircleShape2D, direction: Vector2, spee
 	# Prefer the lowest power that gets the job done.
 	score -= overpower_penalty * speed / max_speed
 
-	return {"kind": kind, "score": score, "direction": direction, "speed": speed, "distance": hit_distance}
+	return {"kind": kind, "score": score, "direction": direction, "speed": speed, "distance": hit_distance, "self_risk": self_leave}
 
 
 ## How many turrets (the opposing team's if `opposing`, otherwise `team`'s own) have the segment from `from` to

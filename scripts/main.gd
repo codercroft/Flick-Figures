@@ -117,6 +117,7 @@ var enemy_flicks_made := 0  # enemy flicks this combat (the Opening Act enemy re
 var _player_turns_started := 0  # player turns this combat (an enemy Safety Net acts on the second)
 var _gate_pending := false  # Out the Gate: the first player turn still owes its second flick
 var _gate_window := false  # the second flick is on offer (Skip button shown)
+var turn_first_flicker: Figure  # Safe Landing: the first player figure flicked this turn (cleared when the next player turn starts)
 var enemy_turns_done := 0  # enemy turns FINISHED this combat (the Expandler's aura and knockback grow with it)
 var _enemy_turns_taken := 0  # enemy turns started this combat (relics act on the first)
 var _figures_lost := 0  # player figures knocked off for good (Clean Sheet)
@@ -383,6 +384,7 @@ func _on_press(index: int, pos: Vector2) -> void:
 ## `new_round` is false for an Extra Turn flick: the round (and the powers that last a round)
 ## doesn't advance.
 func _start_player_turn(new_round := true) -> void:
+	turn_first_flicker = null
 	_end_turn_for_all()  # (the enemy's turn is over)
 	enemy_turns_done = _enemy_turns_taken  # (counts each finished enemy turn once, never an Extra Turn or Out the Gate flick)
 	_clear_temp_buffs(Figure.Team.PLAYER)
@@ -1149,7 +1151,11 @@ func _run_enemy_turn() -> void:
 			var bloodlust := _bloodlust_ready(shooter)
 			if bloodlust:
 				shooter.ability.on_bloodlust_bonus(shooter)  # stack first: the AI then plans with the longer slide
-			var extra := ai.choose_flick([shooter], _players, board.get_table_rect(), max_flick_force, ai.bonus_flick_min_score)
+			var extra: Dictionary
+			if not bloodlust and shooter.ability.get_flicks_per_turn(shooter) > 1:  # Speedo: always takes the extra flicks
+				extra = ai.choose_aggressive_flick(shooter, _players, board.get_table_rect(), max_flick_force)
+			else:
+				extra = ai.choose_flick([shooter], _players, board.get_table_rect(), max_flick_force, ai.bonus_flick_min_score)
 			await get_tree().create_timer(enemy_think_time).timeout
 			if serial != _turn_serial:
 				return
@@ -1793,21 +1799,28 @@ func _wait_until_settled_inner() -> void:
 	await get_tree().create_timer(settle_delay).timeout
 	var waited := settle_delay
 	var next_print := settle_debug_after
-	while not _all_figures_resting():
-		if waited >= max_settle_time:
-			var report := _moving_report()
-			push_warning("[settle] forced after %.1fs, still moving: %s" % [waited, report])
-			print("[settle] forced after %.1fs, still moving: %s" % [waited, report])
-			_force_settle()
-			break
-		if settle_debug and waited >= settle_debug_after:
-			var report := _moving_report()
-			ui.show_debug("Waiting %.1fs for: %s" % [waited, report])
-			if waited >= next_print:
-				print("[settle] waiting %.1fs, still moving: %s" % [waited, report])
-				next_print += 1.0
+	while true:
+		while not _all_figures_resting():
+			if waited >= max_settle_time:
+				var report := _moving_report()
+				push_warning("[settle] forced after %.1fs, still moving: %s" % [waited, report])
+				print("[settle] forced after %.1fs, still moving: %s" % [waited, report])
+				_force_settle()
+				break
+			if settle_debug and waited >= settle_debug_after:
+				var report := _moving_report()
+				ui.show_debug("Waiting %.1fs for: %s" % [waited, report])
+				if waited >= next_print:
+					print("[settle] waiting %.1fs, still moving: %s" % [waited, report])
+					next_print += 1.0
+			await get_tree().physics_frame
+			waited += get_physics_process_delta_time()
+		# A figure's `on_stopped` runs deferred, right AFTER the physics frame in which it came to rest (Sneaky Bomber's
+		# blast, Absorber...). Look once more a frame later so that blast, and everything it moves, belongs to THIS turn.
 		await get_tree().physics_frame
 		waited += get_physics_process_delta_time()
+		if _all_figures_resting() or waited >= max_settle_time:
+			break
 	ui.show_debug("")
 
 
@@ -1837,6 +1850,8 @@ func _all_figures_resting() -> bool:
 func _check_game_over() -> bool:
 	if SandboxSetup.active:
 		return false  # the sandbox never ends: no rewards, no run end
+	if _state == State.GAME_OVER:
+		return true  # (already ended, e.g. the Mad Creator fell mid-turn: the turn loops that check later must not end it twice)
 	if _fat_man != null:
 		if _fat_man.defeated():  # (phase 2 and Lil' Slugger is off the table)
 			_end_game(true)
@@ -1916,10 +1931,11 @@ func _spawn_players() -> void:
 		return  # (the sandbox spawns its own figures)
 	var deck: Rect2 = board.deck_rect
 	var slot_width := deck.size.x / RunManager.deck.size()
+	var lucky_dip := RunManager.roll_temporary_equipment()  # Lucky Dip: an item for this combat only
 	for i in RunManager.deck.size():
 		var pos := Vector2(deck.position.x + slot_width * (i + 0.5), deck.get_center().y)
 		var bruised := RunManager.is_bruised(i)
-		var figure := _spawn_figure(Figure.Team.PLAYER, RunManager.deck[i], pos, RunManager.deck_equipment[i],
+		var figure := _spawn_figure(Figure.Team.PLAYER, RunManager.deck[i], pos, lucky_dip.get(i, RunManager.deck_equipment[i]),
 				RunManager.deck_finish[i], RunManager.deck_upgrade[i], {"power": RunManager.config.minigames.bruised_power} if bruised else {})
 		figure.bruised = bruised
 		figure.equipment_locked = RunManager.is_locked(i)
@@ -2151,10 +2167,14 @@ func _knock_off_fallen_figures() -> void:
 		for player in _players:
 			if _is_alive(player):
 				player.ability.on_opponent_knocked_off(player, victim)
+	if _creator_box != null and _state != State.GAME_OVER and not _is_alive(_creator_box.creator):
+		_check_game_over()  # the Mad Creator fell: you win at once (its summons vanish, no waiting for the board to settle)
 
 
 ## A flick started (any figure): Bloodluster counts the opposing figures knocked off from now on.
 func _on_any_flick(figure: Figure, _impulse: Vector2) -> void:
+	if figure.team == Figure.Team.PLAYER and not is_instance_valid(turn_first_flicker):
+		turn_first_flicker = figure
 	_flicker = figure
 	_flick_kills = 0
 	_nudge_kills.clear()

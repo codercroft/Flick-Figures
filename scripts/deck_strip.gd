@@ -67,7 +67,7 @@ func refresh() -> void:
 	for slot in RunManager.deck.size():
 		var badge := FigureBadge.new()
 		badge.data = RunManager.deck[slot]
-		badge.upgraded = maxi(RunManager.deck_upgrade[slot].y, 0)
+		badge.upgraded = RunManager.state_total(RunManager.deck_upgrade[slot])
 		badge.item_locked = RunManager.is_locked(slot)
 		badge.bruised = RunManager.is_bruised(slot)
 		badge.item_label = RunManager.deck_equipment[slot].label if RunManager.deck_equipment[slot] != null else ""

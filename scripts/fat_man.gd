@@ -143,7 +143,7 @@ func grab_score(figure: Figure, table: Rect2) -> float:
 		score += board_bonus
 	if figure.equipment != null:
 		score += 10.0
-	score += 10.0 * maxi(figure.upgrade_state.y, 0)
+	score += 10.0 * RunManager.state_total(figure.upgrade_state)
 	return score
 
 

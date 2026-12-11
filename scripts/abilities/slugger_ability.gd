@@ -10,6 +10,9 @@ extends FigureAbility
 @export var arm_thickness := 14.0
 @export var bat_length := 85.0
 @export var bat_thickness := 30.0
+## The bat weighs this many times what it did before (1 = unchanged). The bat's share of the body's mass is its share of
+## the shape area (about 27%), and the extra goes onto the whole body, so it hits harder and is a little heavier too.
+@export var bat_mass_multiplier := 2.0
 ## Spin (rad/s) it gets when it flicks, and how fast it dies away (angular damp).
 @export var flick_spin := 13.0
 @export var spin_damp := 1.6
@@ -36,6 +39,12 @@ func setup_body(figure: Figure) -> void:
 	bat.position = direction * (figure.radius + arm_length + bat_length / 2.0 - 2.0)
 	figure.add_child(bat)
 	figure.rotation = _angle
+	# The bat's share of the mass (by area) is multiplied; the extra mass is added to the body.
+	var circle_area := PI * figure.radius * figure.radius
+	var arm_area := (arm_length + 6.0) * arm_thickness
+	var bat_area := bat_length * bat_thickness
+	var bat_share := bat_area / (circle_area + arm_area + bat_area)
+	figure.mass += figure.mass * bat_share * (bat_mass_multiplier - 1.0)
 
 
 ## The distance from the body's center to the bat's far end.

@@ -316,6 +316,46 @@ func equipment_change_allowed() -> bool:
 	return false
 
 
+## Coupon Book and friends: the product of every held relic's shop price multiplier.
+func relic_shop_price_multiplier() -> float:
+	return _relic_product(&"get_shop_price_multiplier")
+
+
+## Crossroads: figures may take upgrades from both paths.
+func relic_both_paths() -> bool:
+	for relic in relics:
+		if relic.effect != null and relic.effect.upgrades_both_paths():
+			return true
+	return false
+
+
+## Lucky Dip: {deck slot: EquipmentData} for this combat only (one figure with no equipment that a compatible
+## item exists for; {} without the relic or when every figure is equipped). Never stored in the deck.
+func roll_temporary_equipment() -> Dictionary:
+	var result := {}
+	var held := false
+	for relic in relics:
+		if relic.effect != null and relic.effect.gives_temporary_equipment():
+			held = true
+	if not held:
+		return result
+	var items: Array = []
+	for item in config.equipment_pool:
+		if not item.economy and not item.effect is SkullEffect:  # (no money items, no drawbacks)
+			items.append(item)
+	var slots: Array[int] = []
+	for slot in deck.size():
+		if deck_equipment[slot] == null and not is_locked(slot):
+			slots.append(slot)
+	slots.shuffle()
+	for slot in slots:
+		var item: EquipmentData = GearRules.pick(items, deck[slot])
+		if item != null:
+			result[slot] = item
+			break
+	return result
+
+
 func relic_enables_combat_equip() -> bool:
 	for relic in relics:
 		if relic.effect != null and relic.effect.enables_combat_equip():
@@ -520,6 +560,7 @@ func enter_node(id: int) -> bool:
 				var price := float(offer.price)
 				if asc(config.ascension.level_economy):  # Leaner Economy
 					price *= config.ascension.shop_price_multiplier
+				price *= relic_shop_price_multiplier()  # Coupon Book
 				offer.price = ceili(price * (1.0 - discount))
 		MapNode.Type.TREASURE:
 			reward_steps = [{"kind": "treasure"}]
@@ -782,35 +823,53 @@ func tree_for(figure: FigureData) -> UpgradeTree:
 	return null
 
 
-## The upgrades a figure with `state` (path, tier) owns, in order (tier 1 first).
+## UPGRADE STATE (path, tier): x = the first path taken (-1 none). y = tiers owned on that path (0-3), plus, with the
+## Crossroads relic, 4 x the tiers owned on the OTHER path (so y stays 0-3 for everyone else). Use these helpers.
+static func state_tiers(state: Vector2i, path: int) -> int:
+	if state.x < 0 or path < 0:
+		return 0
+	return state.y & 3 if path == state.x else state.y >> 2
+
+
+## Total upgrades a state owns (0-6).
+static func state_total(state: Vector2i) -> int:
+	if state.x < 0:
+		return 0
+	return (state.y & 3) + (state.y >> 2)
+
+
+## The upgrades a figure with `state` owns, in order (the first path's tier 1 first, then the other path's).
 func owned_upgrades(figure: FigureData, state: Vector2i) -> Array[UpgradeData]:
 	var owned: Array[UpgradeData] = []
 	var tree := tree_for(figure)
 	if tree == null or state.x < 0:
 		return owned
-	var tiers := tree.tiers(state.x)
-	for i in mini(state.y, tiers.size()):
-		owned.append(tiers[i])
+	for path in [state.x, 1 - state.x]:
+		var tiers := tree.tiers(path)
+		for i in mini(state_tiers(state, path), tiers.size()):
+			owned.append(tiers[i])
 	return owned
 
 
 ## What a slot could take next: [{path, tier, upgrade, state}] with state "owned", "available" or "locked", for every
 ## box of both paths (an empty list if the figure has no tree). Before the first pick both paths show their tier 1 as
-## available; afterwards only the chosen path is open and the other is locked.
+## available; afterwards only the chosen path is open and the other is locked, unless Crossroads is held: then both
+## paths stay open and each offers its next tier.
 func upgrade_boxes(figure: FigureData, state: Vector2i) -> Array[Dictionary]:
 	var boxes: Array[Dictionary] = []
 	var tree := tree_for(figure)
 	if tree == null:
 		return boxes
+	var both := relic_both_paths()
 	for path in 2:
 		var tiers := tree.tiers(path)
+		var owned_count := state_tiers(state, path)
 		for i in tiers.size():
 			var box_state := "locked"
-			if state.x == path or state.x == -1:
-				if i < state.y and state.x == path:
-					box_state = "owned"
-				elif (state.x == -1 and i == 0) or (state.x == path and i == state.y):
-					box_state = "available"
+			if i < owned_count:
+				box_state = "owned"
+			elif i == owned_count and (both or state.x == -1 or state.x == path):
+				box_state = "available"
 			boxes.append({"path": path, "tier": i + 1, "upgrade": tiers[i], "state": box_state})
 	return boxes
 
@@ -836,7 +895,11 @@ func upgradable_slots() -> Array[int]:
 func take_upgrade(slot: int, path: int) -> bool:
 	for box in upgrade_boxes(deck[slot], deck_upgrade[slot]):
 		if box.path == path and box.state == "available":
-			deck_upgrade[slot] = Vector2i(path, box.tier)
+			var state := deck_upgrade[slot]
+			if state.x < 0 or state.x == path:
+				deck_upgrade[slot] = Vector2i(path, (maxi(state.y, 0) & ~3) | box.tier)  # (keeps Crossroads' other-path tiers)
+			else:
+				deck_upgrade[slot] = Vector2i(state.x, (state.y & 3) | (box.tier << 2))
 			return true
 	return false
 
@@ -870,7 +933,10 @@ func upgrade_summary(slot: int) -> String:
 	var tree := tree_for(deck[slot])
 	if tree == null or state.x < 0:
 		return ""
-	return "%s %d/3" % [tree.path_name(state.x), state.y]
+	var text := "%s %d/3" % [tree.path_name(state.x), state_tiers(state, state.x)]
+	if state_tiers(state, 1 - state.x) > 0:  # (Crossroads)
+		text += " + %s %d/3" % [tree.path_name(1 - state.x), state_tiers(state, 1 - state.x)]
+	return text
 
 
 ## The tier the next upgrade on `path` would be (1-3), or 0 if that path is not open.

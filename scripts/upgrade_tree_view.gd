@@ -35,7 +35,7 @@ func setup(figure: FigureData, state: Vector2i) -> void:
 	add_theme_constant_override("separation", 6)
 	for path in 2:
 		var title := Label.new()
-		title.text = "%s%s" % [_tree.path_name(path), "  (locked)" if state.x >= 0 and state.x != path else ""]
+		title.text = "%s%s" % [_tree.path_name(path), "  (locked)" if state.x >= 0 and state.x != path and not RunManager.relic_both_paths() else ""]
 		title.add_theme_font_size_override("font_size", font_size)
 		add_child(title)
 		var row := HBoxContainer.new()

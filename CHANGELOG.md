@@ -4,6 +4,18 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-11: four new relics, Sneaky Bomber timing, Speedo AI, Mad Creator win, balance
+
+- NEW RELICS (all in `RunConfig.relic_pool`, so the shops (never Boss), chests, the sandbox and the Inventory show them): Lucky Dip (Uncommon), Safe Landing (Common), Coupon Book (Common), Crossroads (Boss). Hooks on `RelicEffect`: `gives_temporary_equipment`, `upgrades_both_paths`, `get_shop_price_multiplier`.
+  - Crossroads: `deck_upgrade` state is now (first path, tiers on it + 4 x tiers on the other path); helpers `RunManager.state_tiers` / `state_total`, `upgrade_boxes`, `take_upgrade`, `owned_upgrades`, `upgrade_summary` and the tree view follow it (saves store the same two ints, no migration).
+  - Lucky Dip never picks money items or Mr Potential's Skull (a drawback).
+- Sneaky Bomber: the "explode where it stops" blast ran deferred, right after the physics frame in which the main loop saw everything at rest, so it often went off as the enemy turn began. `_wait_until_settled` now looks one frame further. New test `tools/sneaky_timing_test.gd` (reproduced the bug first).
+- Enemy Speedo: takes all its flicks (also Triple Dash), best attack each time, skipped only when the shot clearly (>60%) knocks Speedo itself off; small pick bonus when ranking. AI baseline regenerated (3 of 60 positions changed, from the pick bonus only).
+- Mad Creator: knocked off = you win at once (no waiting for settle or the enemy turn); `_check_game_over` returns true when the fight already ended so the turn loops cannot end it twice.
+- Eater Meal Muscle +10% -> +25% per meal. Lil' Slugger: `bat_mass_multiplier` 2.0 (mass 0.9 -> 1.14).
+- Evil Wizard: could not reproduce a missed summon or demote (new `tools/wizard_fuzz_test.gd`: every draftable figure alone, base / two upgrade paths / gear, three turns each, 96 runs all clean). No code change.
+- Tests: `tools/relics3_test.gd`.
+
 ## 2026-12-10: docs screenshots no longer imported
 
 - Added `docs/.gdignore` and removed the generated `docs/**/*.png.import` files from git (they caused pull conflicts with locally generated copies). No gameplay change.

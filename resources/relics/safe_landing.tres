@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RelicData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/relic_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/relics/safe_landing_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+display_name = "Safe Landing"
+label = "SL"
+description = "The first figure you flick each turn takes half knockback until your next turn."
+color = Color(0.5, 0.8, 0.9, 1)
+rarity = 0
+effect = SubResource("Resource_1")

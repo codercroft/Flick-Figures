@@ -24,7 +24,7 @@ extends FigureAbility
 ## How strong a player figure looks to the Wizard: rarity, upgrade tiers, gear and weight.
 static func strength_of(figure: Figure) -> float:
 	var score := float(figure.data.rarity) * 3.0 + figure.mass * 0.5
-	score += float(maxi(figure.upgrade_state.y, 0)) * 2.0
+	score += float(RunManager.state_total(figure.upgrade_state)) * 2.0
 	if figure.equipment != null:
 		score += 2.0
 	if figure.finish != null:

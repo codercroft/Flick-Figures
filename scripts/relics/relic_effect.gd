@@ -108,6 +108,21 @@ func on_player_figure_falling(_main, _figure: Figure) -> bool:
 	return false
 
 
+## Lucky Dip: at the start of each combat one figure with no equipment gets a random item for that combat only.
+func gives_temporary_equipment() -> bool:
+	return false
+
+
+## Crossroads: figures can take upgrades from both paths of their tree.
+func upgrades_both_paths() -> bool:
+	return false
+
+
+## Multiplies every shop price (Coupon Book).
+func get_shop_price_multiplier() -> float:
+	return 1.0
+
+
 ## --- Run: rewards ---
 
 ## Extra money after every won combat.

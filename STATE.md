@@ -34,7 +34,7 @@ Godot 4.3, GDScript, GL Compatibility renderer, portrait 1080 wide (height varie
 - A figure is "slow" under 15 px/s; after 5 slow frames in a row it "rests" (velocity zeroed). Continuous-push abilities skip slow figures. The turn waits until everything rests and no projectile is flying (0.3 s settle delay). After 6 s everything is force-stopped; after 5 s an orange debug readout shows what is still moving. A 90 s watchdog hands control back if a turn ever hangs.
 
 ### Win / loss
-- Win: every enemy is off the table. Mad Creator: the Creator off the table wins (summons vanish). Slime/Skull-o-tron: all pieces/balls off. Bomb Duo and Nunchucks (act 1 elites): both bodies off. The Expandler: his body off the table (through a broken glass panel or the open bottom). Fat Man: the stomach burst (7 hits) starts phase 2, then Lil' Slugger off the table.
+- Win: every enemy is off the table. Mad Creator: the Creator off the table wins AT ONCE (`Main._knock_off_fallen_figures` ends the fight the moment he falls, mid-flick, summons vanish). Slime/Skull-o-tron: all pieces/balls off. Bomb Duo and Nunchucks (act 1 elites): both bodies off. The Expandler: his body off the table (through a broken glass panel or the open bottom). Fat Man: the stomach burst (7 hits) starts phase 2, then Lil' Slugger off the table.
 - Loss: all player figures off, or (The Wall) any wall piece's front edge reaches the deck line.
 - On a combat win: money = $1 per own figure still on the table that "pays income" (Splitter minis do not) + each figure's `income_bonus` (Cha-ching 2, 3 upgraded) + Coin Purse +$1 + Lucky Coin +$2 + Rich Boys +$1 per figure + node bonus (elite +$2, boss +$5).
 
@@ -147,8 +147,8 @@ Explosion rule: explosions set off by the player's side never push player figure
 | Pinhead | Tap empty board: place ONE temporary pin (radius 28, kicks figures x1.3) and still flick. Pin lasts until its side's cycle resets; tap it again elsewhere to move, on it to remove (before the once-per-turn lock). |
 | Powerhouse | Flick x2; takes x2 knockback from enemy figures. Mega Power: x2.5. |
 | Pusher | Flick x0.8, damping x1.3 (short range). During its own flick it hits as if 1.75x heavier, never rebounds, and keeps pushing (2600 px/s^2) for up to 1 s (2 s with Long Haul) while touching its target. |
-| Sneaky Bomber | If its flick touches no figure it explodes where it stops (radius 270, force 2200, pushes everyone). Long Fuse: radius grows with distance (45 per 100 px). Ambush: its blast fires as the opponent's turn ends and counts as ITS side's turn (`Main.turret_side` is set to its team first), so an enemy Ghost it pushes off falls instead of wrapping. |
-| Speedo | Mass 0.6, flick x0.525; two flicks per turn (offered after the first settles; tap to skip). Dash path: Building Speed, Flick Fury (+10% knockback dealt per flick taken this combat, up to 10), Triple Dash (three flicks). Zip path ends in Hard Hitter (+25% knockback dealt). |
+| Sneaky Bomber | If its flick touches no figure it explodes where it stops (radius 270, force 2200, pushes everyone). The blast belongs to the turn it stopped in: `Main._wait_until_settled` looks one more frame after everything rests (a figure's `on_stopped` runs deferred, after that frame's `physics_frame`, and used to fire as the enemy turn began, with `turret_side` already ENEMY), so the turn only passes after the blast and what it moves have settled and an enemy Ghost it pushes off falls. Test `tools/sneaky_timing_test.gd`. Long Fuse: radius grows with distance (45 per 100 px). Ambush: its blast fires as the opponent's turn ends and counts as ITS side's turn (`Main.turret_side` is set to its team first), so an enemy Ghost it pushes off falls instead of wrapping. |
+| Speedo | Mass 0.6, flick x0.525; two flicks per turn (offered after the first settles; tap to skip). ENEMY Speedos always take every extra flick (`EnemyAI.choose_aggressive_flick`: the best attack whatever its score, else a reposition; only a shot with more than `multi_flick_max_self_risk` 0.6 chance of knocking Speedo itself off is skipped), and a multi-flick enemy gets `multi_flick_pick_bonus` 60 when the enemy side ranks who flicks. Dash path: Building Speed, Flick Fury (+10% knockback dealt per flick taken this combat, up to 10), Triple Dash (three flicks). Zip path ends in Hard Hitter (+25% knockback dealt). |
 | Bloodluster | Damping x1.667 (flicks about 60% as far). A flick that knocks an opposing figure off earns a bonus flick from where it stopped, chaining while each flick kills; each bonus adds +50% damping until the round ticks or it becomes flickable again (red pips + tint). |
 | Bombo | Explodes (radius 200, force 900) on its first hit after each flick and survives. Boom Boom: every hit. |
 | Bumper | Bounce 1, damping x1.6, flick x0.7, takes x0.75 knockback. Anything that bounces off it leaves 1.18x faster (not a pushing Pusher). |
@@ -165,7 +165,7 @@ Explosion rule: explosions set off by the player's side never push player figure
 | Bomb Duo (display only) | - | - | - | - | - | - | - | its bodies are the stock Aggro-bom and Land Miner, resized by the encounter's boosts |
 | Nunchuck (NC, enemy-only) | 1.2 | 60 | 0.8 | 1 | 6.0 (very high: a jolt stops almost dead) | 1 | 1 | tied to its partner by a stretchy rope (see Elites, Nunchucks) |
 | The Expandler (boss, EX) | 3.2 | 85 | 1.9 | 0.5 | 1.0 | 0.6 | 0.85 | Bummer aura (start 220 px) + knockback dealt, both x1.1 after every enemy turn (cap x100); boss body, uneatable |
-| Lil' Slugger (Fat Man phase 2) | 0.9 | 45 | 1.1 | 0.6 | 1.0 | 1.0 | 0.8 | one bat on a short arm (arm 40 px, bat 85 x 30); a flick spins it (13 rad/s, alternating direction, angular damp 1.6, zero at rest); the bat never breaks; boss body, uneatable |
+| Lil' Slugger (Fat Man phase 2) | 0.9 (1.14 with the doubled bat: `SluggerAbility.bat_mass_multiplier` 2.0 scales the bat's area share of the mass) | 45 | 1.1 | 0.6 | 1.0 | 1.0 | 0.8 | one bat on a short arm (arm 40 px, bat 85 x 30); a flick spins it (13 rad/s, alternating direction, angular damp 1.6, zero at rest); the bat never breaks; boss body, uneatable |
 | Fat Man (display only) | - | - | - | - | - | - | - | no figure bodies (stomach + hands) |
 | Mad Creator | 3 | 60 | 1 | 1 | 0.9 | 1 | 0.8 | uneatable, boss body |
 | Medium Slime | 2.4 | 70 | 1.3 | 1 | 0.6 | 1.1 | 0.75 | uneatable |
@@ -181,7 +181,7 @@ Explosion rule: explosions set off by the player's side never push player figure
 | Wall Piece | 6 | 88 | 1 | 1.5 | 0.6 | 1 | 0.8 | uneatable, boss body |
 
 ### Upgrade trees
-Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades/<figure>/tree.tres`, listed in `RunConfig.upgrade_trees`): two paths of three tiers (`a1`..`a3`, `b1`..`b3`; each tier is an `UpgradeData` with a name, a description, stat overrides / multipliers and an optional effect script). Rules: tiers are taken in order; the figure's FIRST upgrade picks its path and locks the other (at most 3 upgrades per figure); upgrades belong to the figure and are lost if it is replaced; finishes are a separate slot. Tier effects are cumulative (tier 2 on top of tier 1...; multipliers compound). The Upgrade reward step shows both paths until the first pick, then only the chosen path (owned / available / locked boxes, tap for the description). Sources: elites 1 Upgrade step, bosses 1 Upgrade step (plus 1 finish), the shop's one Upgrade ($20), duplicate figures (Recruit / Upgrade); regular combats never give one, the Trader's high trade grants one for the new figure. Enemies: from Ascension 5 (Upgraded Enemies) they roll tier 1 on one path, elites and bosses' figures up to tier 2; Mirror Match copies your tiers exactly. Upgrade pips (one per tier owned) show on figures and on the deck strip; the Inventory figure details and the Compendium figure page show the tree. Saved runs migrate the old single upgrades to tiers (Hair Trigger = Fuse 1, Twin Rockets = Artillery 2, Boom Boom = Boom 2, Bomb Shelter = Shell 2, Full Haunt = Haunt 3, Rallying Cry = Charge 3, Long Fuse = Fuse 2, ... lower tiers of the path are filled in).
+Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades/<figure>/tree.tres`, listed in `RunConfig.upgrade_trees`): two paths of three tiers (`a1`..`a3`, `b1`..`b3`; each tier is an `UpgradeData` with a name, a description, stat overrides / multipliers and an optional effect script). Rules: tiers are taken in order; the figure's FIRST upgrade picks its path and locks the other (at most 3 upgrades per figure; with the Crossroads relic both paths stay open, up to 6); upgrades belong to the figure and are lost if it is replaced; finishes are a separate slot. Tier effects are cumulative (tier 2 on top of tier 1...; multipliers compound). The Upgrade reward step shows both paths until the first pick, then only the chosen path (owned / available / locked boxes, tap for the description). Sources: elites 1 Upgrade step, bosses 1 Upgrade step (plus 1 finish), the shop's one Upgrade ($20), duplicate figures (Recruit / Upgrade); regular combats never give one, the Trader's high trade grants one for the new figure. Enemies: from Ascension 5 (Upgraded Enemies) they roll tier 1 on one path, elites and bosses' figures up to tier 2; Mirror Match copies your tiers exactly. Upgrade pips (one per tier owned) show on figures and on the deck strip; the Inventory figure details and the Compendium figure page show the tree. Saved runs migrate the old single upgrades to tiers (Hair Trigger = Fuse 1, Twin Rockets = Artillery 2, Boom Boom = Boom 2, Bomb Shelter = Shell 2, Full Haunt = Haunt 3, Rallying Cry = Charge 3, Long Fuse = Fuse 2, ... lower tiers of the path are filled in).
 
 | Figure | Path | Tier | Name | Effect |
 |---|---|---|---|---|
@@ -363,7 +363,7 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Eater | Appetite | 2 | Bigger Belly | Growth cap radius 140 (from 110). |
 | Eater | Appetite | 3 | Equal Eater | Can eat figures its own size. |
 | Eater | Digest | 1 | Slow Digest | Keeps 80% of a meal's mass (from 70%). |
-| Eater | Digest | 2 | Meal Muscle | +10% knockback dealt per meal. |
+| Eater | Digest | 2 | Meal Muscle | +25% knockback dealt per meal. |
 | Eater | Digest | 3 | Minion Muncher | Can eat boss minions (medium and small slimes, Skull Balls...). |
 | Engineer | Turret | 1 | Rapid Fire | Fires every 1 s (from 1.5 s). |
 | Engineer | Turret | 2 | Two Turrets | 2 turrets. |
@@ -377,15 +377,18 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 
 ## 4. Relics, powers, equipment, finishes
 
-### Relics (15)
+### Relics (19)
 | Rarity | Relic | Effect (as coded) |
 |---|---|---|
 | Common | Aim Assist | The aim line shows the first bounce off a wall, pin or figure. |
 | Common | Grippy Table | During the enemy's turns your figures stop 30% sooner. |
 | Common | Costume Change | Equip, unequip and swap equipment in the Inventory during combat, on your own turn (nothing moving, not mid-aim). Costs no flick; effects apply at once. |
+| Common | Safe Landing | The first figure you flick each turn takes half knockback (all sources) until your next turn (`Main.turn_first_flicker`, set by the first player flick, cleared in `_start_player_turn`; bonus flicks and Extra Turn flicks of the same turn do not change it). |
+| Common | Coupon Book | Shop prices are 20% lower (`RelicEffect.get_shop_price_multiplier`, applied in `RunManager.enter_node` with the Ascension markup and Cha-ching's Savings discount: price x markup x (1 - discount) x 0.8, rounded up). |
 | Common | Home Field | Your figures take half knockback in your bottom third of the board. |
 | Common | Lucky Coin (economy) | +$2 after every won combat. |
 | Common | Wet Explosions | Your explosions (figures, rockets, landmines, Bomb Drop, implosions) Douse the enemies they hit: +30% knockback taken for 2 rounds (the shared Doused status: only the strongest Douse applies). |
+| Uncommon | Lucky Dip | At the start of each combat one random figure with no equipment gets a random compatible item for that fight only (`RunManager.roll_temporary_equipment`, spawned in `Main._spawn_players`; never stored in the deck, so it is gone afterwards; no money items and no Mr Potential's Skull; nothing happens when every figure has equipment). |
 | Uncommon | Blast Cap | Explosions are 50% bigger. |
 | Uncommon | Bully | 2x knockback against figures near the table edge. |
 | Uncommon | Clean Sheet | Win a combat without losing a figure to gain a random power. |
@@ -398,6 +401,7 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Rare | Starter Walls | Before the enemy's first turn, a wall pops up in front of each unflicked figure on the deck. It lasts that turn. |
 | Rare | Safety Net | At the start of the enemy's SECOND turn of each combat a full-width wall covers the bottom edge of the table (below the deck strip), so your figures can't be knocked off the bottom. It lasts that turn. |
 | Boss | Out the Gate | On your first turn of each combat you flick twice (a second figure, normal cycle rules; the Skip button skips it) before the enemy acts. |
+| Boss | Crossroads | Figures can take upgrades from BOTH paths: taking a tier no longer locks the other path (up to 6 upgrades). The Upgrade step and the tree views show both paths as available. State: `deck_upgrade` = (first path, tiers on it + 4 x tiers on the other path); use `RunManager.state_tiers` / `state_total`, never `.y` directly. |
 | Boss | Extra Pocket | +1 deck slot. |
 | Boss | Second Wind | The first of your figures knocked off each combat returns to the deck strip. (Only from boss rewards.) |
 
