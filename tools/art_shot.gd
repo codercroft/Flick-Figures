@@ -33,6 +33,31 @@ func _run() -> void:
 		root.add_child(main)
 		current_scene = main
 		await create_timer(0.9).timeout
+	elif what == "map" or what == "shop" or what == "trader" or what == "compendium" or what == "history" or what == "equip_offer":
+		run.start_new_run(5)
+		for i in 2:
+			run.replace_figure(i + 1, load("res://resources/figures/bumper.tres") if i == 0 else load("res://resources/figures/duwall.tres"))
+		run.money = 24
+		for r in run.config.relic_pool.slice(0, 5):
+			run.add_relic(r)
+		var path: String = {"map": "res://scenes/map.tscn", "shop": "res://scenes/shop.tscn", "trader": "res://scenes/events/trader.tscn",
+				"compendium": "res://scenes/compendium.tscn", "history": "res://scenes/run_history.tscn", "equip_offer": "res://scenes/map.tscn"}[what]
+		if what == "shop":
+			run.map.nodes[0].type = MapNode.Type.SHOP
+			run.enter_node(run.map.nodes[0].id)
+		var scene = load(path).instantiate()
+		root.add_child(scene)
+		current_scene = scene
+		await create_timer(0.5).timeout
+	elif what == "ascension" or what == "settings":
+		var menu = load("res://scenes/main_menu.tscn").instantiate()
+		root.add_child(menu)
+		current_scene = menu
+		await create_timer(0.3).timeout
+		if what == "ascension":
+			menu._show_ascension_select(3)
+		else:
+			menu._show_settings()
 	elif what == "menu":
 		var menu = load("res://scenes/main_menu.tscn").instantiate()
 		root.add_child(menu)

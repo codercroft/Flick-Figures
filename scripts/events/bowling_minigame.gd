@@ -208,7 +208,7 @@ func _build_scoreboard() -> void:
 	panel.offset_top = TopBar.height() + 10.0
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.08, 0.09, 0.12, 0.9)
+	box.bg_color = Color(UiStyle.PAPER, 0.92)
 	box.set_corner_radius_all(14)
 	box.set_content_margin_all(12)
 	panel.add_theme_stylebox_override("panel", box)

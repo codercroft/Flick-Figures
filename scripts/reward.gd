@@ -362,25 +362,25 @@ func _show_item(heading: String, text: String, on_take: Callable) -> void:
 func _add_lucky_flourish() -> void:
 	if not _lucky:
 		return
-	var label := Label.new()
-	label.text = "* Lucky! *"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 44)
-	label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25))
-	label.add_theme_color_override("font_outline_color", Color(0.3, 0.2, 0.0))
-	label.add_theme_constant_override("outline_size", 8)
-	label.custom_minimum_size = Vector2(0.0, 56.0)
+	var label := UiStyle.tag("Lucky!", false)  # an orange pill that pops in
+	var box := UiStyle.outlined_box(UiStyle.ORANGE, 100)
+	box.content_margin_top = 4.0
+	box.content_margin_bottom = 4.0
+	label.add_theme_stylebox_override("panel", box)
+	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	label.get_child(0).add_theme_font_size_override("font_size", 40)
 	column.add_child(label)
-	label.pivot_offset = Vector2(column.size.x / 2.0, 28.0)
+	await get_tree().process_frame
+	label.pivot_offset = label.size / 2.0
 	label.scale = Vector2(0.3, 0.3)
 	var tween := create_tween()
 	tween.tween_property(label, "scale", Vector2(1.25, 1.25), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(label, "scale", Vector2.ONE, 0.15)
-	# After the pop it gently glows.
+	# After the pop it gently pulses.
 	var breathe := create_tween().set_loops()
 	breathe.tween_interval(0.4)
-	breathe.tween_property(label, "modulate", Color(1.0, 1.0, 0.7), 0.5)
-	breathe.tween_property(label, "modulate", Color.WHITE, 0.5)
+	breathe.tween_property(label, "scale", Vector2(1.06, 1.06), 0.5)
+	breathe.tween_property(label, "scale", Vector2.ONE, 0.5)
 
 
 func _show_message(text: String) -> void:

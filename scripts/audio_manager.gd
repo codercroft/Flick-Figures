@@ -329,6 +329,8 @@ func _on_button_pressed(button: BaseButton) -> void:
 	if button is Button:
 		text = (button as Button).text.strip_edges().to_lower()
 	var kind := "tap"
+	if button.is_in_group("back_button"):
+		kind = "back"
 	for word in BACK_WORDS:
 		if text.begins_with(word):
 			kind = "back"

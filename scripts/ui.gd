@@ -1,8 +1,9 @@
 extends CanvasLayer
 ## Bottom-of-screen UI: the turn label and the win/lose panel. main.gd drives it.
 
-@export var your_turn_color := Color(1, 1, 1)
-@export var enemy_turn_color := Color(1, 0.45, 0.4)
+## The turn pill: your turn is a black pill, the enemy's is orange.
+@export var your_turn_color := UiStyle.INK
+@export var enemy_turn_color := UiStyle.ORANGE
 
 ## A power slot button was pressed (slot index).
 signal power_pressed(slot: int)
@@ -13,7 +14,7 @@ var skip_button: Button
 ## The big hint for tap / hold abilities (a rounded backing over the table art), above the skip button and power bar.
 var hint_panel: PanelContainer
 var hint_label: Label
-@export var hint_font_size := 66  # 1.5x the turn label (44)
+@export var hint_font_size := 46
 
 @onready var power_bar: HBoxContainer = $PowerBar
 @onready var turn_label: Label = $TurnLabel
@@ -27,6 +28,7 @@ var hint_label: Label
 func _ready() -> void:
 	skip_button = Button.new()
 	skip_button.text = "Skip bonus flick"
+	skip_button.theme_type_variation = &"SecondaryButton"
 	skip_button.add_theme_font_size_override("font_size", 30)
 	skip_button.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	skip_button.offset_left = 200.0
@@ -46,23 +48,46 @@ func _ready() -> void:
 	hint_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hint_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The hint bar: a full-width black pill with an orange icon tile on the left and the instruction in bold white capitals.
+	hint_panel.anchor_left = 0.0
+	hint_panel.anchor_right = 1.0
+	hint_panel.offset_left = 30.0
+	hint_panel.offset_right = -30.0
 	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color(0.04, 0.06, 0.12, 0.8)
-	backing.set_corner_radius_all(30)
-	backing.set_border_width_all(3)
-	backing.border_color = Color(1, 1, 1, 0.3)
-	backing.content_margin_left = 40.0
-	backing.content_margin_right = 40.0
-	backing.content_margin_top = 14.0
-	backing.content_margin_bottom = 14.0
+	backing.bg_color = UiStyle.INK
+	backing.set_corner_radius_all(100)
+	backing.content_margin_left = 12.0
+	backing.content_margin_right = 36.0
+	backing.content_margin_top = 12.0
+	backing.content_margin_bottom = 12.0
 	hint_panel.add_theme_stylebox_override("panel", backing)
+	var hint_row := HBoxContainer.new()
+	hint_row.add_theme_constant_override("separation", 22)
+	hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_panel.add_child(hint_row)
+	var hint_icon := IconTile.make(UiIcons.Glyph.TARGET, IconTile.Kind.ORANGE, 84.0)
+	hint_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_row.add_child(hint_icon)
 	hint_label = Label.new()  # (the default font, not the title font)
 	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint_label.add_theme_font_size_override("font_size", hint_font_size)
-	hint_label.add_theme_color_override("font_color", Color(1, 1, 1))
-	hint_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	hint_label.add_theme_constant_override("outline_size", 8)
-	hint_panel.add_child(hint_label)
+	hint_label.add_theme_color_override("font_color", UiStyle.WHITE)
+	hint_row.add_child(hint_label)
+	# The turn label becomes a pill that hugs its text; the small labels sit on the table art with a paper halo.
+	turn_label.anchor_left = 0.5
+	turn_label.anchor_right = 0.5
+	turn_label.offset_left = 0.0
+	turn_label.offset_right = 0.0
+	turn_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	turn_label.add_theme_font_override("font", UiStyle.body_font(3.0))
+	turn_label.add_theme_font_size_override("font_size", 38)
+	UiStyle.on_art(progress_label, 28)
+	UiStyle.on_art(debug_label, 30)
+	UiStyle.on_art(arena_label)
+	result_panel.color = Color(UiStyle.PAPER, 0.88)
 	hint_panel.hide()
 	add_child(hint_panel)
 
@@ -71,7 +96,7 @@ func _ready() -> void:
 func set_hint(text: String) -> void:
 	if hint_label.text == text and hint_panel.visible == (text != ""):
 		return
-	hint_label.text = text
+	hint_label.text = text.to_upper()
 	hint_panel.visible = text != ""
 
 
@@ -85,13 +110,23 @@ func is_over_skip(screen_pos: Vector2) -> bool:
 
 
 func show_your_turn(text := "Your turn") -> void:
-	turn_label.text = text
-	turn_label.add_theme_color_override("font_color", your_turn_color)
+	_turn_pill(text, your_turn_color, UiStyle.WHITE)
 
 
 func show_enemy_turn(text := "Enemy turn") -> void:
-	turn_label.text = text
-	turn_label.add_theme_color_override("font_color", enemy_turn_color)
+	_turn_pill(text, enemy_turn_color, UiStyle.INK)
+
+
+func _turn_pill(text: String, fill: Color, ink: Color) -> void:
+	turn_label.text = text.to_upper()
+	turn_label.add_theme_color_override("font_color", ink)
+	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var box := UiStyle.outlined_box(fill, 100)
+	box.content_margin_left = 44.0
+	box.content_margin_right = 44.0
+	box.content_margin_top = 4.0
+	box.content_margin_bottom = 4.0
+	turn_label.add_theme_stylebox_override("normal", box)
 
 
 ## Shows the arena's name big in the middle of the lower half, then fades it out.
@@ -101,7 +136,7 @@ func show_arena_name(text: String) -> void:
 
 ## Shows each line in turn, big in the middle of the lower half, fading in and out. The first line
 ## can have its own color (an encounter's name is gold).
-func show_banner(lines: Array[String], first_color := Color.WHITE) -> void:
+func show_banner(lines: Array[String], _first_color := UiStyle.INK) -> void:
 	if _banner_tween != null:
 		_banner_tween.kill()
 	arena_label.modulate = Color(1, 1, 1, 0)
@@ -109,11 +144,10 @@ func show_banner(lines: Array[String], first_color := Color.WHITE) -> void:
 	_banner_tween = create_tween()
 	for i in lines.size():
 		var line := lines[i]
-		var color := first_color if i == 0 else Color.WHITE
 		_banner_tween.tween_callback(func():
 			arena_label.text = line
 			TitleStyle.label(arena_label, 76, 960.0)  # Doto, shrunk to fit; long hint lines fall back to the normal font
-			arena_label.add_theme_color_override("font_color", color))
+			arena_label.add_theme_color_override("font_color", UiStyle.INK if i > 0 else UiStyle.INK))
 		_banner_tween.tween_property(arena_label, "modulate:a", 1.0, 0.3)
 		_banner_tween.tween_interval(1.2)
 		_banner_tween.tween_property(arena_label, "modulate:a", 0.0, 0.4)
@@ -126,10 +160,7 @@ var _enemy_relic_label: Label
 func show_enemy_relics(text: String, top_offset: float) -> void:
 	if _enemy_relic_label == null:
 		_enemy_relic_label = Label.new()
-		_enemy_relic_label.add_theme_font_size_override("font_size", 34)
-		_enemy_relic_label.add_theme_color_override("font_color", Color(1, 0.55, 0.5))
-		_enemy_relic_label.add_theme_color_override("font_outline_color", Color.BLACK)
-		_enemy_relic_label.add_theme_constant_override("outline_size", 8)
+		UiStyle.on_art(_enemy_relic_label, 34)
 		_enemy_relic_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_enemy_relic_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_enemy_relic_label)
@@ -161,6 +192,8 @@ func show_result(text: String) -> void:
 	TitleStyle.label(_result_title, 76, 960.0)
 	result_label.text = lines[1] if lines.size() > 1 else ""
 	result_label.add_theme_font_size_override("font_size", 40)
+	result_label.add_theme_color_override("font_color", UiStyle.INK)
+	_result_title.add_theme_color_override("font_color", UiStyle.INK)
 	result_panel.show()
 
 
@@ -205,12 +238,19 @@ func set_powers(powers: Array, active_slot := -1) -> void:
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.add_theme_font_size_override("font_size", 28)
 		button.disabled = power == null
-		button.text = "Empty" if power == null else power.display_name
-		var color := Color(0.18, 0.19, 0.24) if power == null else power.color.darkened(0.45)
-		var border := Color(1.0, 0.9, 0.3) if i == active_slot else color.lightened(0.25)
-		for style_name in ["normal", "hover", "pressed", "focus", "disabled"]:
-			button.add_theme_stylebox_override(style_name, _power_box(color, border, i == active_slot))
-		button.add_theme_color_override("font_disabled_color", Color(0.45, 0.47, 0.53))
+		button.text = "EMPTY" if power == null else power.display_name
+		button.theme_type_variation = &"SecondaryButton"
+		button.add_to_group("keep_case")
+		var active := i == active_slot
+		var box := UiStyle.outlined_box(UiStyle.ORANGE if active else UiStyle.WHITE, 100)
+		box.content_margin_left = 8.0
+		box.content_margin_right = 8.0
+		box.content_margin_top = 4.0
+		box.content_margin_bottom = 4.0
+		for style_name in ["normal", "hover", "pressed", "focus"]:
+			button.add_theme_stylebox_override(style_name, box)
+		for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			button.add_theme_color_override(color_name, UiStyle.INK)
 		button.pressed.connect(power_pressed.emit.bind(i))
 		power_bar.add_child(button)
 		_power_buttons.append(button)
@@ -233,14 +273,3 @@ func apply_bottom_inset(inset: float) -> void:
 	for control in [turn_label, progress_label, power_bar, hint_panel]:
 		control.offset_top -= inset
 		control.offset_bottom -= inset
-
-
-func _power_box(background: Color, border: Color, thick: bool) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = background
-	box.set_corner_radius_all(14)
-	box.set_border_width_all(6 if thick else 3)
-	box.border_color = border
-	box.content_margin_left = 8.0
-	box.content_margin_right = 8.0
-	return box

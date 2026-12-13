@@ -39,12 +39,31 @@ func _show_offers(message := "") -> void:
 		if offer.sold:
 			label = "%s - SOLD" % offer.title
 		var card := FigureCard.new()
+		card.glyph = _glyph_for(offer)
 		card.setup(offer.figure, CARD_HEIGHT, label)
 		card.owned = offer.is_figure and RunManager.owns(offer.figure) and not offer.sold
 		card.disabled = offer.sold or offer.price > RunManager.money or reason != ""
 		card.pressed.connect(_on_offer_pressed.bind(offer))
 		column.add_child(card)
 	frame.add_action("Leave the shop", _on_leave_pressed)
+
+
+## The picture tile of a shop item that is not a figure (by the start of its title).
+func _glyph_for(offer: ShopOffer) -> int:
+	if offer.figure != null:
+		return -1
+	var title := offer.title
+	if title.begins_with("Relic"):
+		return UiIcons.relic_glyph(title)
+	if title.begins_with("Power"):
+		return UiIcons.Glyph.BOLT
+	if title.begins_with("Equipment"):
+		return UiIcons.Glyph.SHIELD
+	if title.begins_with("Upgrade"):
+		return UiIcons.Glyph.PLUS
+	if title.begins_with("Finish"):
+		return UiIcons.Glyph.SUN
+	return UiIcons.Glyph.DIAMOND
 
 
 func _on_offer_pressed(offer: ShopOffer) -> void:

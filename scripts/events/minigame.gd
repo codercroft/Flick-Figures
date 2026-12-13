@@ -87,6 +87,7 @@ func _ready() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	status_label.add_theme_font_size_override("font_size", 44)
+	UiStyle.on_art(status_label, 44)
 	ui.add_child(status_label)
 	_result_layer.layer = 25
 	add_child(_result_layer)
@@ -281,7 +282,7 @@ func pick_slot(title: String, subtitle := "", slots: Array[int] = []) -> int:
 	layer.layer = 24
 	add_child(layer)
 	var background := ColorRect.new()
-	background.color = Color(0.05, 0.06, 0.09, 0.97)
+	background.color = Color(UiStyle.PAPER, 0.97)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(background)
 	var frame := ScreenFrame.new()
@@ -407,11 +408,7 @@ func show_result(title: String, color: Color, lines: Array[String], has_item := 
 	panel.offset_right = -(24.0 + insets.right)
 	panel.offset_bottom = -(24.0 + insets.bottom)
 	panel.offset_top = -(24.0 + insets.bottom + 120.0 + 70.0 + 46.0 * lines.size() + 60.0)
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.08, 0.09, 0.12, 0.96)
-	box.set_border_width_all(4)
-	box.border_color = color
-	box.set_corner_radius_all(24)
+	var box := UiStyle.outlined_box(UiStyle.PAPER, 12)
 	box.set_content_margin_all(20)
 	panel.add_theme_stylebox_override("panel", box)
 	var column := VBoxContainer.new()
@@ -421,8 +418,7 @@ func show_result(title: String, color: Color, lines: Array[String], has_item := 
 	heading.text = title
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	TitleStyle.label(heading, 64, 900.0)
-	heading.add_theme_color_override("font_color", color)
-	column.add_child(heading)
+	column.add_child(heading)  # (`color` marked win / lose; the ink style uses text alone)
 	for line in lines:
 		var label := Label.new()
 		label.text = line

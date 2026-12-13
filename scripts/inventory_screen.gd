@@ -14,7 +14,7 @@ signal powers_changed
 
 const TAB_NAMES := ["Equipment", "Powers", "Relics"]
 const TAB_COLORS := [Color(0.9, 0.5, 0.25), Color(0.3, 0.75, 0.45), Color(0.7, 0.45, 0.9)]
-const BACKGROUND := Color(0.08, 0.09, 0.13)
+const BACKGROUND := UiStyle.PAPER
 
 @export var tile_size := 210.0
 ## Pixels a finger must move before an Inventory page scrolls (keeps item drags from turning into scrolls).
@@ -63,8 +63,10 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TitleStyle.label(title, 48)
 	header.add_child(title)
-	header.add_child(_header_button("Main menu", 250.0, main_menu_requested.emit))
-	header.add_child(_header_button("Close", 190.0, closed.emit))
+	var menu_pill := _header_button("Main menu", 250.0, main_menu_requested.emit)
+	menu_pill.theme_type_variation = &"SecondaryButton"
+	header.add_child(menu_pill)
+	header.add_child(IconTile.make(UiIcons.Glyph.CLOSE, IconTile.Kind.BLACK, 84.0, closed.emit))
 
 	var tab_row := HBoxContainer.new()
 	tab_row.add_theme_constant_override("separation", 8)
@@ -80,7 +82,7 @@ func _ready() -> void:
 		_tab_buttons.append(button)
 
 	_note.add_theme_font_size_override("font_size", 26)
-	_note.add_theme_color_override("font_color", Color(1.0, 0.75, 0.4))
+	_note.add_theme_color_override("font_color", UiStyle.INK_SOFT)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_note)
 
@@ -93,9 +95,7 @@ func _ready() -> void:
 
 	var details_panel := PanelContainer.new()
 	details_panel.custom_minimum_size = Vector2(0.0, details_height)
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.16, 0.18, 0.24)
-	box.set_corner_radius_all(14)
+	var box := UiStyle.card_box()
 	box.set_content_margin_all(14.0)
 	details_panel.add_theme_stylebox_override("panel", box)
 	column.add_child(details_panel)
@@ -193,17 +193,8 @@ func _select_tab(index: int) -> void:
 		_pages[i].visible = i == index
 	for i in _tab_buttons.size():
 		var active := i == index
-		var color: Color = TAB_COLORS[i]
-		for state in ["normal", "hover", "pressed", "focus"]:
-			var box := StyleBoxFlat.new()
-			box.bg_color = color if active else color.darkened(0.6)
-			box.set_corner_radius_all(18)
-			box.set_border_width_all(6 if active else 2)
-			box.border_color = Color(1, 1, 1) if active else color.darkened(0.2)
-			_tab_buttons[i].add_theme_stylebox_override(state, box)
-		var ink := Color(0.08, 0.08, 0.1) if active else Color(0.85, 0.87, 0.92)
-		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			_tab_buttons[i].add_theme_color_override(state, ink)
+		_tab_buttons[i].theme_type_variation = &"" if active else &"SecondaryButton"
+		_tab_buttons[i].add_to_group("keep_case")
 
 
 func _fill_equipment(equip_locked: bool) -> void:
@@ -239,14 +230,14 @@ func _fill_powers() -> void:
 		row.add_child(label)
 		if power == null:
 			label.text = "Slot %d: empty" % (slot + 1)
-			label.add_theme_color_override("font_color", Color(0.55, 0.58, 0.66))
+			label.add_theme_color_override("font_color", UiStyle.GREY)
 		elif _confirming_power == slot:
 			label.text = "Discard %s?" % power.display_name
-			row.add_child(_row_button("Yes", Color(0.8, 0.35, 0.3), _discard_power.bind(slot)))
-			row.add_child(_row_button("No", Color(0.45, 0.48, 0.58), _confirm_power.bind(-1)))
+			row.add_child(_row_button("Yes", false, _discard_power.bind(slot)))
+			row.add_child(_row_button("No", true, _confirm_power.bind(-1)))
 		else:
 			label.text = "Slot %d: %s\n%s" % [slot + 1, power.display_name, power.description]
-			row.add_child(_row_button("Discard", Color(0.55, 0.3, 0.3), _confirm_power.bind(slot)))
+			row.add_child(_row_button("Discard", true, _confirm_power.bind(slot)))
 
 
 func _fill_relics() -> void:
@@ -258,21 +249,10 @@ func _fill_relics() -> void:
 		_relics_grid.add_child(empty)
 		return
 	for relic in RunManager.relics:
-		var button := Button.new()
-		button.text = relic.label
-		button.custom_minimum_size = Vector2(150.0, 150.0)
-		button.add_theme_font_size_override("font_size", 56)
-		for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			button.add_theme_color_override(color_name, Color(0.1, 0.1, 0.12))
-		for state in ["normal", "hover", "pressed", "focus"]:
-			var box := StyleBoxFlat.new()
-			box.bg_color = relic.color
-			box.set_corner_radius_all(75)
-			box.set_border_width_all(8)
-			box.border_color = relic.rarity_color()
-			button.add_theme_stylebox_override(state, box)
-		button.pressed.connect(func(): _details.text = _relic_text(relic); _tree_view.hide())
-		_relics_grid.add_child(button)
+		var tile := IconTile.make(UiIcons.relic_glyph(relic.display_name), IconTile.Kind.OUTLINE, 150.0)
+		tile.accent = relic.rarity_color()
+		tile.pressed.connect(func(): _details.text = _relic_text(relic); _tree_view.hide())
+		_relics_grid.add_child(tile)
 
 
 # --- Actions ---------------------------------------------------------------------------
@@ -506,15 +486,7 @@ func _header_button(text: String, width: float, action: Callable) -> Button:
 	return button
 
 
-func _row_button(text: String, color: Color, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
+func _row_button(text: String, secondary: bool, action: Callable) -> Button:
+	var button := UiStyle.pill(text, secondary, action)
 	button.custom_minimum_size = Vector2(190.0, 90.0)
-	button.add_theme_font_size_override("font_size", 32)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = color
-		box.set_corner_radius_all(14)
-		button.add_theme_stylebox_override(state, box)
-	button.pressed.connect(action)
 	return button

@@ -66,7 +66,7 @@ func _build_map_overlay() -> void:
 	_map_root.visible = false
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.0, 0.0, 0.0, 0.72)
+	dim.color = Color(UiStyle.INK, 0.6)
 	dim.gui_input.connect(_on_dim_input)
 	_map_root.add_child(dim)
 	var insets := SafeArea.insets()
@@ -76,11 +76,7 @@ func _build_map_overlay() -> void:
 	_map_panel.offset_right = -(28.0 + insets.right)
 	_map_panel.offset_top = 70.0 + insets.top
 	_map_panel.offset_bottom = -(70.0 + insets.bottom)
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.11, 0.12, 0.16)
-	box.set_corner_radius_all(24)
-	box.set_border_width_all(3)
-	box.border_color = Color(0.3, 0.33, 0.42)
+	var box := UiStyle.outlined_box(UiStyle.PAPER, 12)
 	box.set_content_margin_all(18.0)
 	_map_panel.add_theme_stylebox_override("panel", box)
 	_map_root.add_child(_map_panel)
@@ -94,11 +90,7 @@ func _build_map_overlay() -> void:
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TitleStyle.label(heading, 44)
 	header.add_child(heading)
-	var close := Button.new()
-	close.text = "Close"
-	close.custom_minimum_size = Vector2(190.0, 84.0)
-	close.add_theme_font_size_override("font_size", 36)
-	close.pressed.connect(close_overlay)
+	var close := IconTile.make(UiIcons.Glyph.CLOSE, IconTile.Kind.BLACK, 84.0, close_overlay)
 	header.add_child(close)
 	_map_mini.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map_mini.custom_minimum_size = Vector2(0.0, 500.0)
@@ -106,9 +98,7 @@ func _build_map_overlay() -> void:
 	column.add_child(_map_mini)
 	var holder := PanelContainer.new()
 	holder.custom_minimum_size = Vector2(0.0, 220.0)
-	var detail_box := StyleBoxFlat.new()
-	detail_box.bg_color = Color(0.16, 0.18, 0.24)
-	detail_box.set_corner_radius_all(14)
+	var detail_box := UiStyle.card_box()
 	detail_box.set_content_margin_all(14.0)
 	holder.add_theme_stylebox_override("panel", detail_box)
 	_map_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -57,10 +57,8 @@ func setup(combat: Node) -> void:
 # --- Layout ---------------------------------------------------------------------------------
 
 func _box(color: Color) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
+	var box := UiStyle.outlined_box(UiStyle.PAPER, 12)
 	box.set_content_margin_all(10)
-	box.set_corner_radius_all(14)
 	return box
 
 
@@ -82,7 +80,7 @@ func _build_toolbar(bottom: float) -> void:
 	top.add_theme_constant_override("separation", 8)
 	column.add_child(top)
 	_status.add_theme_font_size_override("font_size", 22)
-	_status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	_status.add_theme_color_override("font_color", UiStyle.INK)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.custom_minimum_size = Vector2(0, 40)
@@ -105,6 +103,7 @@ func _add_button(row: Control, key: String, text: String, callback: Callable) ->
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size = Vector2(0, 64)
 	button.add_theme_font_size_override("font_size", 25)
+	button.theme_type_variation = &"SmallSecondaryButton"
 	button.pressed.connect(callback)
 	row.add_child(button)
 	_buttons[key] = button
@@ -129,15 +128,10 @@ func _build_drawer() -> void:
 	var header := HBoxContainer.new()
 	column.add_child(header)
 	_drawer_title.add_theme_font_size_override("font_size", 28)
-	_drawer_title.add_theme_color_override("font_color", Color(0.7, 0.8, 1.0))
+	_drawer_title.add_theme_color_override("font_color", UiStyle.INK)
 	_drawer_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_drawer_title)
-	var close := Button.new()
-	close.text = "Close X"
-	close.custom_minimum_size = Vector2(150, 56)
-	close.add_theme_font_size_override("font_size", 24)
-	close.pressed.connect(close_drawer)
-	header.add_child(close)
+	header.add_child(IconTile.make(UiIcons.Glyph.CLOSE, IconTile.Kind.BLACK, 60.0, close_drawer))
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
@@ -186,17 +180,22 @@ func _fit_drawer() -> void:
 
 func _refresh_buttons() -> void:
 	_buttons.mode.text = "Play" if SandboxSetup.mode == SandboxSetup.Mode.EDIT else "Edit"
-	_buttons.mode.modulate = Color(0.6, 0.9, 1.0) if SandboxSetup.mode == SandboxSetup.Mode.EDIT else Color.WHITE
+	_style_toggle(_buttons.mode, SandboxSetup.mode == SandboxSetup.Mode.EDIT)
 	for name in MENUS:
 		var button: Button = _buttons["menu_" + name]
-		button.modulate = Color(1.0, 0.9, 0.45) if _menu == name.to_lower() else Color.WHITE
+		_style_toggle(button, _menu == name.to_lower())
 	if _buttons.has("ai") and is_instance_valid(_buttons.ai):
 		_buttons.ai.text = "AI off" if SandboxSetup.ai_off else "AI on"
 		_buttons.free.text = "Free on" if SandboxSetup.free_flick else "Free off"
 		_buttons.pause.text = "Resume" if main.get_tree().paused else "Pause"
 		for key in ["ai", "free"]:
 			var on: bool = SandboxSetup.ai_off if key == "ai" else SandboxSetup.free_flick
-			_buttons[key].modulate = Color(1.0, 0.8, 0.4) if on else Color.WHITE
+			_style_toggle(_buttons[key], on)
+
+
+## Pills: a switched-on / open button is solid black, the rest are outlined.
+func _style_toggle(button: Button, on: bool) -> void:
+	button.theme_type_variation = &"SmallButton" if on else &"SmallSecondaryButton"
 
 
 func _update_status() -> void:
@@ -338,7 +337,7 @@ func _list_button(text: String, callback: Callable, highlighted := false, color 
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 24)
 	button.clip_text = true
-	button.modulate = Color(1.0, 0.9, 0.45) if highlighted else color
+	button.theme_type_variation = &"SmallButton" if highlighted else &"SmallSecondaryButton"
 	button.pressed.connect(callback)
 	return button
 
@@ -347,7 +346,7 @@ func _heading(text: String) -> void:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", 28)
-	label.add_theme_color_override("font_color", Color(0.7, 0.8, 1.0))
+	label.add_theme_color_override("font_color", UiStyle.INK)
 	_content.add_child(label)
 
 
@@ -819,7 +818,7 @@ func _tab_save() -> void:
 	_content.add_child(_option("Flicks", flicks, int(form.flicks) - 1, func(i): SandboxSetup.form.flicks = i + 1))
 	_content.add_child(_option("Order", orders, 1 if form.enemy_first else 0, func(i): SandboxSetup.form.enemy_first = i == 1))
 	_content.add_child(_option("Arena", arenas, 0 if form.arena_fixed else 1, func(i): SandboxSetup.form.arena_fixed = i == 0))
-	_save_button = _list_button("Save encounter", _save_encounter, false, Color(0.6, 1.0, 0.7))
+	_save_button = _list_button("Save encounter", _save_encounter, false, UiStyle.INK)
 	_content.add_child(_save_button)
 	_update_save_button()
 	if _result_note != "":
@@ -827,7 +826,7 @@ func _tab_save() -> void:
 		result.text = _result_note
 		result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		result.add_theme_font_size_override("font_size", 22)
-		result.add_theme_color_override("font_color", Color(0.6, 1.0, 0.7))
+		result.add_theme_color_override("font_color", UiStyle.INK)
 		_content.add_child(result)
 	if _result_text != "":
 		_content.add_child(_list_button("Copy export text", _copy_export))
@@ -846,7 +845,7 @@ func _tab_load() -> void:
 		note.text = _result_note
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.add_theme_font_size_override("font_size", 22)
-		note.add_theme_color_override("font_color", Color(0.6, 1.0, 0.7))
+		note.add_theme_color_override("font_color", UiStyle.INK)
 		_content.add_child(note)
 	var grid := _grid(2)
 	for item in EncounterStore.all_encounters(RunManager.config):
@@ -889,7 +888,7 @@ func _update_save_button() -> void:
 	var name: String = SandboxSetup.form.name.strip_edges()
 	var exists := name != "" and EncounterStore.find_by_name(RunManager.config, name) != null
 	_save_button.text = ("Overwrite \"%s\"" % name) if exists else "Save encounter"
-	_save_button.modulate = Color(1.0, 0.75, 0.4) if exists else Color(0.6, 1.0, 0.7)
+	_save_button.theme_type_variation = &"SmallSecondaryButton" if exists else &"SmallButton"
 
 
 ## The enemy figures now on the board, as EncounterStore.build_enemies wants them.

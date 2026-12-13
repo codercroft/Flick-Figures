@@ -29,7 +29,7 @@ func _show_grid() -> void:
 	for figure in figures:
 		if RunHistory.is_seen(figure):
 			unlocked += 1
-	add_text("%d of %d figures discovered" % [unlocked, figures.size()], 32, Color(0.6, 0.63, 0.72))
+	add_text("%d of %d figures discovered" % [unlocked, figures.size()], 32, UiStyle.INK_SOFT)
 	for rarity in 3:
 		var group: Array[FigureData] = []
 		for figure in figures:
@@ -38,7 +38,7 @@ func _show_grid() -> void:
 		if group.is_empty():
 			continue
 		group.sort_custom(func(a: FigureData, b: FigureData): return a.display_name < b.display_name)
-		add_heading(group[0].rarity_name(), 40).add_theme_color_override("font_color", group[0].rarity_color())
+		add_heading(group[0].rarity_name(), 40)
 		var grid := GridContainer.new()
 		grid.columns = COLUMNS
 		grid.add_theme_constant_override("h_separation", 14)
@@ -52,7 +52,7 @@ func _show_grid() -> void:
 		for boss in bosses:
 			if RunHistory.is_boss_seen(boss):
 				met += 1
-		add_heading("Bosses (%d of %d met)" % [met, bosses.size()], 40).add_theme_color_override("font_color", Color(0.95, 0.4, 0.35))
+		add_heading("Bosses (%d of %d met)" % [met, bosses.size()], 40).add_theme_color_override("font_color", UiStyle.INK)
 		var boss_grid := GridContainer.new()
 		boss_grid.columns = COLUMNS
 		boss_grid.add_theme_constant_override("h_separation", 14)
@@ -68,7 +68,7 @@ func _show_grid() -> void:
 		for elite in elites:
 			if RunHistory.is_elite_seen(elite):
 				met_elites += 1
-		add_heading("Elites (%d of %d met)" % [met_elites, elites.size()], 40).add_theme_color_override("font_color", Color(1.0, 0.8, 0.4))
+		add_heading("Elites (%d of %d met)" % [met_elites, elites.size()], 40).add_theme_color_override("font_color", UiStyle.INK)
 		var elite_grid := GridContainer.new()
 		elite_grid.columns = COLUMNS
 		elite_grid.add_theme_constant_override("h_separation", 14)
@@ -89,8 +89,7 @@ func _add_tabs() -> void:
 	for key in TABS:
 		var button := Button.new()
 		button.text = TABS[key]
-		button.toggle_mode = true
-		button.button_pressed = key == _tab
+		button.theme_type_variation = &"" if key == _tab else &"SecondaryButton"
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size = Vector2(0.0, 84.0)
 		button.add_theme_font_size_override("font_size", 32)
@@ -120,7 +119,7 @@ func _show_items() -> void:
 	for item in items:
 		if RunHistory.is_item_seen(item):
 			found += 1
-	add_text("%d of %d discovered" % [found, items.size()], 32, Color(0.6, 0.63, 0.72))
+	add_text("%d of %d discovered" % [found, items.size()], 32, UiStyle.INK_SOFT)
 	var has_rarity := _tab == "relics" or _tab == "equipment"
 	if has_rarity:  # grouped by rarity, then by name
 		items.sort_custom(func(a, b): return a.rarity < b.rarity or (a.rarity == b.rarity and a.display_name < b.display_name))
@@ -131,7 +130,7 @@ func _show_items() -> void:
 		if has_rarity and item.rarity != last_rarity:
 			last_rarity = item.rarity
 			var rarity_name: String = item.rarity_name()
-			add_heading(rarity_name, 40).add_theme_color_override("font_color", item.rarity_color())
+			add_heading(rarity_name, 40)
 		content.add_child(_item_row(item, RunHistory.is_item_seen(item)))
 
 
@@ -139,8 +138,10 @@ func _item_row(item: Resource, seen: bool) -> Control:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.17, 0.19, 0.25) if seen else Color(0.1, 0.11, 0.15)
-	box.set_corner_radius_all(18)
+	box.bg_color = UiStyle.WHITE if seen else UiStyle.SHADE
+	box.set_corner_radius_all(10)
+	box.set_border_width_all(4)
+	box.border_color = UiStyle.INK if seen else UiStyle.GREY
 	box.set_content_margin_all(14)
 	panel.add_theme_stylebox_override("panel", box)
 	var row := HBoxContainer.new()
@@ -150,11 +151,12 @@ func _item_row(item: Resource, seen: bool) -> Control:
 	icon.locked = not seen
 	match _tab:
 		"relics":
-			icon.color = item.color
+			icon.color = item.rarity_color()
+			icon.glyph = UiIcons.relic_glyph(item.display_name)
 			icon.label = item.label
 			icon.border = item.rarity_color()
 		"equipment":
-			icon.color = item.color
+			icon.color = item.rarity_color()
 			icon.label = item.label
 			icon.border = item.rarity_color()
 		"powers":
@@ -172,14 +174,14 @@ func _item_row(item: Resource, seen: bool) -> Control:
 	var title_text: String = item.display_name if seen else "???"
 	if seen and (_tab == "relics" or _tab == "equipment"):
 		title_text += " (%s)" % item.rarity_name()
-	text.add_child(_boss_label(title_text, 36, Color.WHITE if seen else Color(0.4, 0.42, 0.5)))
-	text.add_child(_boss_label(item.description if seen else "Not found yet. Meet it in a run to unlock it.", 28, Color(0.78, 0.81, 0.9) if seen else Color(0.4, 0.42, 0.5)))
+	text.add_child(_boss_label(title_text, 36, UiStyle.INK if seen else UiStyle.GREY))
+	text.add_child(_boss_label(item.description if seen else "Not found yet. Meet it in a run to unlock it.", 28, UiStyle.INK_SOFT if seen else UiStyle.GREY))
 	return panel
 
 
 func _elite_cell(elite: EncounterData) -> Button:
 	var seen := RunHistory.is_elite_seen(elite)
-	var button := _cell(elite.badge_figure(), seen, Color(1.0, 0.8, 0.4), elite.display_name)
+	var button := _cell(elite.badge_figure(), seen, UiStyle.INK, elite.display_name)
 	if seen:
 		button.pressed.connect(_show_elite_page.bind(elite))
 	return button
@@ -205,8 +207,8 @@ func _show_elite_page(elite: EncounterData) -> void:
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	header.add_child(names)
 	names.add_child(_boss_label(elite.display_name, 56, Color.WHITE))
-	names.add_child(_boss_label("Elite, act %s" % ", ".join(elite.acts.map(func(a): return str(a))), 38, Color(1.0, 0.8, 0.4)))
-	column.add_child(_boss_label("The fight", 38, Color(0.9, 0.92, 0.98)))
+	names.add_child(_boss_label("Elite, act %s" % ", ".join(elite.acts.map(func(a): return str(a))), 38, UiStyle.INK))
+	column.add_child(_boss_label("The fight", 38, UiStyle.INK))
 	var text := elite.description
 	if text == "":
 		var listed_names: Array[String] = []
@@ -214,22 +216,22 @@ func _show_elite_page(elite: EncounterData) -> void:
 			if entry.figure != null:
 				listed_names.append(("%dx " % entry.count if entry.count > 1 else "") + entry.figure.display_name)
 		text = "Enemies: " + ", ".join(listed_names) + "."
-	column.add_child(_boss_label(text, 32, Color(0.78, 0.81, 0.9)))
+	column.add_child(_boss_label(text, 32, UiStyle.INK_SOFT))
 	var abilities: Array[String] = []
 	for entry in elite.enemies:
 		if entry.figure != null and entry.figure.description != "" and not abilities.has(entry.figure.description):
 			abilities.append(entry.figure.description)
 	if not abilities.is_empty():
-		column.add_child(_boss_label("Figures", 38, Color(0.9, 0.92, 0.98)))
+		column.add_child(_boss_label("Figures", 38, UiStyle.INK))
 		for line in abilities:
-			column.add_child(_boss_label(line, 32, Color(0.78, 0.81, 0.9)))
+			column.add_child(_boss_label(line, 32, UiStyle.INK_SOFT))
 	scroll.scroll_vertical = 0
 	add_action("Back", _show_grid)
 
 
 func _boss_cell(boss: BossData) -> Button:
 	var seen := RunHistory.is_boss_seen(boss)
-	var button := _cell(boss.badge_figure(), seen, Color(0.95, 0.4, 0.35), boss.display_name)
+	var button := _cell(boss.badge_figure(), seen, UiStyle.INK, boss.display_name)
 	if seen:
 		button.pressed.connect(_show_boss_page.bind(boss))
 	return button
@@ -255,17 +257,17 @@ func _show_boss_page(boss: BossData) -> void:
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	header.add_child(names)
 	names.add_child(_boss_label(boss.display_name, 56, Color.WHITE))
-	names.add_child(_boss_label("Boss", 38, Color(0.95, 0.4, 0.35)))
-	column.add_child(_boss_label("The fight", 38, Color(0.9, 0.92, 0.98)))
-	column.add_child(_boss_label(boss.description, 32, Color(0.78, 0.81, 0.9)))
+	names.add_child(_boss_label("Boss", 38, UiStyle.INK))
+	column.add_child(_boss_label("The fight", 38, UiStyle.INK))
+	column.add_child(_boss_label(boss.description, 32, UiStyle.INK_SOFT))
 	var listed: Array[String] = []
 	for body in boss.enemies:
 		if body.description != "" and not listed.has(body.description):
 			listed.append(body.description)
 	if not listed.is_empty():
-		column.add_child(_boss_label("Bodies", 38, Color(0.9, 0.92, 0.98)))
+		column.add_child(_boss_label("Bodies", 38, UiStyle.INK))
 		for text in listed:
-			column.add_child(_boss_label(text, 32, Color(0.78, 0.81, 0.9)))
+			column.add_child(_boss_label(text, 32, UiStyle.INK_SOFT))
 	scroll.scroll_vertical = 0
 	add_action("Back", _show_grid)
 
@@ -285,10 +287,10 @@ func _cell(figure: FigureData, seen := RunHistory.is_seen(figure), border := Col
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(0.17, 0.19, 0.25) if seen else Color(0.1, 0.11, 0.15)
-		box.set_corner_radius_all(20)
+		box.bg_color = UiStyle.WHITE if seen else UiStyle.SHADE
+		box.set_corner_radius_all(10)
 		box.set_border_width_all(4)
-		box.border_color = (border if label != "" else figure.rarity_color()) if seen else Color(0.2, 0.22, 0.28)
+		box.border_color = UiStyle.INK if seen else UiStyle.GREY
 		button.add_theme_stylebox_override(state, box)
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -303,7 +305,7 @@ func _cell(figure: FigureData, seen := RunHistory.is_seen(figure), border := Col
 	name_label.text = (label if label != "" else figure.display_name) if seen else "???"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_font_size_override("font_size", 30)
-	name_label.add_theme_color_override("font_color", Color.WHITE if seen else Color(0.4, 0.42, 0.5))
+	name_label.add_theme_color_override("font_color", UiStyle.INK if seen else UiStyle.GREY)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(name_label)
 	if seen:

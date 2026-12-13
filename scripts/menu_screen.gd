@@ -4,7 +4,7 @@ extends Control
 ## scrolling `content` list in the middle and `actions` buttons pinned to the bottom (thumb reach). Unlike
 ## ScreenFrame it has no status bar, because there is no run to show. Subclass it and fill `content`.
 
-const BACKGROUND := Color(0.07, 0.08, 0.12)
+const BACKGROUND := UiStyle.PAPER
 
 var title := Label.new()
 var scroll := ScrollContainer.new()
@@ -28,7 +28,6 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 14)
 	add_child(column)
 	TitleStyle.label(title, 56)
-	title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -60,11 +59,7 @@ func clear_actions() -> void:
 
 
 func add_action(text: String, callback: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(0.0, 96.0)
-	button.add_theme_font_size_override("font_size", 40)
-	button.pressed.connect(callback)
+	var button := UiStyle.action(text, callback)
 	actions.add_child(button)
 	return button
 
@@ -73,12 +68,12 @@ func add_heading(text: String, size := 42) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", Color(0.9, 0.92, 0.98))
+	label.add_theme_color_override("font_color", UiStyle.INK)
 	content.add_child(label)
 	return label
 
 
-func add_text(text: String, size := 32, color := Color(0.78, 0.81, 0.9)) -> Label:
+func add_text(text: String, size := 32, color := UiStyle.INK_SOFT) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

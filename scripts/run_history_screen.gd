@@ -31,7 +31,7 @@ func _build_stats() -> void:
 	var overall := RunHistory.overall_stats()
 	add_heading("Stats")
 	if overall.runs == 0:
-		add_text("No finished runs yet. Win or lose a run and it shows up here.", 32, Color(0.6, 0.63, 0.72))
+		add_text("No finished runs yet. Win or lose a run and it shows up here.", 32, UiStyle.INK_SOFT)
 		return
 	add_text("Runs played: %d     Wins: %d     Win rate: %d%%\nFurthest act reached: %d of %d" % [
 			overall.runs, overall.wins, roundi(overall.win_rate * 100.0), overall.furthest_act, RunManager.config.acts], 32)

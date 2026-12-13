@@ -747,3 +747,8 @@ Volumes: Settings has a Music slider and a Sound effects slider (game and menu s
 Web: `web/shell.html` remembers every AudioContext and resumes them on the first touchend / pointerup / click / keydown; on the web build `MusicManager` shows a "Tap to start" cover (`TapGate`, canvas layer 128) until the first finished tap, then unlocks audio and starts the music for the state asked so far. iPhone: web audio follows the ringer switch, so a phone on silent plays nothing. Tests: `tools/music_test.gd`.
 
 - Run History: an expanded run has "Test team in sandbox" (`RunHistoryScreen._test_team`): sandbox with the final deck, relics, Ascension and act of that run; old records lack upgrade tiers.
+
+
+## UI look (2026-12-13)
+
+Ink (#0D0D0F) on paper (#E8EDF1) with one orange (#FF7A00). Theme and styles: `scripts/ui_style.gd`; `UiTheme` autoload (project-theme merge, short button texts uppercased); square `IconTile` buttons (back/close/map/bag/sound, relics, map nodes), pill text buttons (primary black, secondary outlined, disabled dashed), `RaritySeal` on figure cards, orange upgrade pips, black full-width hint bar and turn pill in combat. Behavior and layouts of all screens are unchanged.

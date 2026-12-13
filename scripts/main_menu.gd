@@ -4,7 +4,10 @@ extends Control
 ## would replace a saved run. The confirm, Ascension and Settings pages open as a dark panel over the art.
 ## Everything is built in code like the other screens.
 
-const TITLE_COLOR := Color(1.0, 0.82, 0.25)
+const TITLE_COLOR := UiStyle.INK
+## `_button` colors: ink = solid pill, SECONDARY = outlined pill (kept as colors so the call sites stay readable).
+const INK := UiStyle.INK
+const SECONDARY := Color(0.45, 0.48, 0.58)
 const BAR_ART := "res://art/ui/menu_bar.png"
 ## Where the bars sit in the 1080x1920 menu art (from the mockup): left edge and vertical centres.
 const BAR_LEFT := 487.0
@@ -39,13 +42,13 @@ var _bar_buttons: Array[Button] = []
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()  # shows behind the art on very wide screens
-	background.color = Color(0.07, 0.08, 0.12)
+	background.color = UiStyle.PAPER
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 	add_child(TiledBackdrop.menu())
 	_build_bars()
 	add_child(_bars)
-	_overlay.color = Color(0.05, 0.06, 0.09, 0.97)
+	_overlay.color = UiStyle.PAPER
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_overlay)
 	var insets := SafeArea.insets()
@@ -177,10 +180,10 @@ func _show_confirm_new_run() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(spacer)
-	_label("Start a new run?", 56, Color.WHITE, true)
-	_label("Your saved run will be lost.", 38, Color(1.0, 0.6, 0.5))
-	_button("Yes, start a new run", Color(0.8, 0.35, 0.3), _show_ascension_select)
-	_button("No, go back", Color(0.45, 0.48, 0.58), _show_main)
+	_label("Start a new run?", 56, UiStyle.INK, true)
+	_label("Your saved run will be lost.", 38, UiStyle.INK_SOFT)
+	_button("Yes, start a new run", INK, _show_ascension_select)
+	_button("No, go back", SECONDARY, _show_main)
 
 
 ## Pick the Ascension level for the new run (any unlocked one), with its description and everything that stacks.
@@ -191,7 +194,7 @@ func _show_ascension_select(selected := -1) -> void:
 		selected = unlocked
 	_clear()
 	_label("Ascension", 72, TITLE_COLOR, true)
-	_label("Pick a difficulty. Each level includes all lower ones.", 32, Color(0.6, 0.64, 0.75))
+	_label("Pick a difficulty. Each level includes all lower ones.", 32, UiStyle.INK_SOFT)
 	var grid := GridContainer.new()
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 10)
@@ -209,21 +212,18 @@ func _show_ascension_select(selected := -1) -> void:
 		button.disabled = level > unlocked
 		button.custom_minimum_size = Vector2(150.0, 110.0)
 		button.add_theme_font_size_override("font_size", 52)
-		if level == selected:
-			button.add_theme_color_override("font_color", TITLE_COLOR)
-			button.add_theme_color_override("font_hover_color", TITLE_COLOR)
-			var box := StyleBoxFlat.new()
-			box.bg_color = Color(0.3, 0.34, 0.5)
-			box.set_corner_radius_all(14)
-			box.set_border_width_all(4)
-			box.border_color = TITLE_COLOR
-			button.add_theme_stylebox_override("normal", box)
+		if level == selected:  # the chosen level is the orange tile
+			var box := UiStyle.outlined_box(UiStyle.ORANGE, 100)
+			for state in ["normal", "hover", "pressed", "focus"]:
+				button.add_theme_stylebox_override(state, box)
+		elif level <= unlocked:
+			button.theme_type_variation = &"SecondaryButton"
 		button.pressed.connect(_show_ascension_select.bind(level))
 		grid.add_child(button)
-	_label("%s%s" % ["Ascension %d: " % selected if selected > 0 else "", config.level_name(selected)], 48, Color.WHITE, true)
-	_label(config.level_description(selected), 34, Color(0.8, 0.83, 0.9))
+	_label("%s%s" % ["Ascension %d: " % selected if selected > 0 else "", config.level_name(selected)], 48, UiStyle.INK, true)
+	_label(config.level_description(selected), 34, UiStyle.INK)
 	if unlocked < config.max_level:
-		_label("Win a run on Ascension %d to unlock Ascension %d." % [unlocked, unlocked + 1], 30, Color(0.55, 0.58, 0.68))
+		_label("Win a run on Ascension %d to unlock Ascension %d." % [unlocked, unlocked + 1], 30, UiStyle.INK_SOFT)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -233,10 +233,10 @@ func _show_ascension_select(selected := -1) -> void:
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary.add_theme_font_size_override("font_size", 28)
-	summary.add_theme_color_override("font_color", Color(0.7, 0.73, 0.82))
+	summary.add_theme_color_override("font_color", UiStyle.INK_SOFT)
 	scroll.add_child(summary)
-	_button("Start", Color(0.25, 0.65, 0.4), _start_new_run.bind(selected))
-	_button("Back", Color(0.45, 0.48, 0.58), _show_main)
+	_button("Start", INK, _start_new_run.bind(selected))
+	_button("Back", SECONDARY, _show_main)
 
 
 func _show_placeholder(heading: String, text: String) -> void:
@@ -245,10 +245,10 @@ func _show_placeholder(heading: String, text: String) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(spacer)
-	_label(heading, 64, Color.WHITE, true)
-	_label(text, 34, Color(0.7, 0.73, 0.82))
-	_label("(coming soon)", 34, Color(0.5, 0.53, 0.62))
-	_button("Back", Color(0.45, 0.48, 0.58), _show_main)
+	_label(heading, 64, UiStyle.INK, true)
+	_label(text, 34, UiStyle.INK_SOFT)
+	_label("(coming soon)", 34, UiStyle.INK_SOFT)
+	_button("Back", SECONDARY, _show_main)
 
 
 func _show_settings() -> void:
@@ -257,7 +257,7 @@ func _show_settings() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(spacer)
-	_label("Settings", 64, Color.WHITE, true)
+	_label("Settings", 64, UiStyle.INK, true)
 	_slider("Music", AudioManager.music_volume, AudioManager.set_music_volume, func(): pass)
 	_slider("Sound effects", AudioManager.sfx_volume, AudioManager.set_effects_volume, func(): AudioManager.play_clack(1200.0))
 	var mute := CheckButton.new()
@@ -270,8 +270,8 @@ func _show_settings() -> void:
 		if on != AudioManager.muted:
 			AudioManager.toggle_mute())
 	_root.add_child(mute)
-	_button("Credits", Color(0.55, 0.4, 0.8), _show_credits)
-	_button("Back", Color(0.45, 0.48, 0.58), _show_main)
+	_button("Credits", SECONDARY, _show_credits)
+	_button("Back", SECONDARY, _show_main)
 
 
 ## Settings > Credits: the font license line (SIL OFL: the full text is in art/fonts/OFL.txt).
@@ -281,9 +281,9 @@ func _show_credits() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(spacer)
-	_label("Credits", 64, Color.WHITE, true)
-	_label("Title font: Doto, Copyright 2024 The Doto Project Authors (github.com/oliverlalan/Doto), used under the SIL Open Font License 1.1 (openfontlicense.org).", 32, Color(0.8, 0.83, 0.9))
-	_button("Back", Color(0.45, 0.48, 0.58), _show_settings)
+	_label("Credits", 64, UiStyle.INK, true)
+	_label("Title font: Doto, Copyright 2024 The Doto Project Authors (github.com/oliverlalan/Doto), used under the SIL Open Font License 1.1 (openfontlicense.org).", 32, UiStyle.INK_SOFT)
+	_button("Back", SECONDARY, _show_settings)
 
 
 # --- Actions -----------------------------------------------------------------------------
@@ -333,25 +333,21 @@ func _label(text: String, size: int, color: Color, title := false) -> Label:
 
 
 func _button(text: String, color: Color, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(button_width, button_height)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.add_theme_font_size_override("font_size", 46)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = color.lightened(0.15) if state == "pressed" else color
-		box.set_corner_radius_all(22)
-		box.set_border_width_all(3)
-		box.border_color = color.lightened(0.35)
-		button.add_theme_stylebox_override(state, box)
-	button.pressed.connect(action)
+	var button: Button
+	if text == "Back":
+		button = IconTile.make_back(action)
+		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	else:
+		button = UiStyle.pill(text, color == SECONDARY, action)
+		button.custom_minimum_size = Vector2(button_width, button_height)
+		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		button.add_theme_font_size_override("font_size", 40)
 	_root.add_child(button)
 	return button
 
 
 func _slider(text: String, value: float, on_change: Callable, preview: Callable) -> void:
-	_label(text, 36, Color(0.8, 0.83, 0.9))
+	_label(text, 36, UiStyle.INK_SOFT)
 	var slider := HSlider.new()
 	slider.min_value = 0.0
 	slider.max_value = 1.0

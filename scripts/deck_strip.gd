@@ -106,18 +106,21 @@ func _draw() -> void:
 	for i in _badges.size():
 		var rect := _slot_rect(i).grow(-3.0)
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(0.2, 0.22, 0.3) if i != selected else Color(0.3, 0.34, 0.5)
-		box.set_corner_radius_all(14)
+		box.bg_color = UiStyle.WHITE
+		box.set_corner_radius_all(8)
+		box.set_border_width_all(3)
+		box.border_color = UiStyle.INK
 		if i == selected:
-			box.set_border_width_all(4)
-			box.border_color = Color(1.0, 0.9, 0.3)
-		if i == _drop_hover:  # an item is being dragged over this slot: green = it will work, red = it will not
-			box.set_border_width_all(6)
-			box.border_color = Color(0.4, 1.0, 0.5) if _drop_ok else Color(1.0, 0.4, 0.35)
-			box.bg_color = Color(0.25, 0.4, 0.3) if _drop_ok else Color(0.4, 0.22, 0.22)
+			box.bg_color = UiStyle.SHADE
+			box.set_border_width_all(8)
+			box.border_color = UiStyle.ORANGE
+		if i == _drop_hover:  # an item is being dragged over this slot: solid orange = it will work, dashed grey = it will not
+			box.set_border_width_all(8)
+			box.border_color = UiStyle.ORANGE if _drop_ok else UiStyle.GREY
+			box.bg_color = UiStyle.SHADE if _drop_ok else UiStyle.GREY_SOFT
 		draw_style_box(box, rect)
-		draw_string(ThemeDB.fallback_font, rect.position + Vector2(10.0, 26.0), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT,
-				-1, 22, Color(1, 1, 1, 0.45))
+		draw_string(UiStyle.body_font(), rect.position + Vector2(10.0, 26.0), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT,
+				-1, 22, UiStyle.INK_SOFT)
 
 
 func _gui_input(event: InputEvent) -> void:

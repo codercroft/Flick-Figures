@@ -49,11 +49,11 @@ func _draw() -> void:
 	var center := size / 2.0
 	var font := ThemeDB.fallback_font
 	if locked:
-		draw_circle(center, radius, Color(0.03, 0.03, 0.05))
-		draw_arc(center, radius - 4.0, 0.0, TAU, 48, Color(0.16, 0.17, 0.22), 6.0, true)
+		draw_circle(center, radius, UiStyle.GREY_SOFT)
+		draw_arc(center, radius - 4.0, 0.0, TAU, 48, UiStyle.GREY, 6.0, true)
 		var font_size := int(radius * 0.8)
 		draw_string(font, center + Vector2(-radius, font_size * 0.35), "???", HORIZONTAL_ALIGNMENT_CENTER,
-				radius * 2.0, font_size, Color(0.3, 0.32, 0.4))
+				radius * 2.0, font_size, UiStyle.GREY)
 		return
 	var picture: FigureSprite = data.sprite if data.sprite != null and data.sprite.is_valid() else null
 	var wanted_filter := CanvasItem.TEXTURE_FILTER_PARENT_NODE
@@ -66,22 +66,24 @@ func _draw() -> void:
 		draw_texture_rect_region(picture.texture, Rect2(center + rect.position, rect.size), picture.frame_rect(picture.rest_frame()))
 	else:
 		draw_circle(center, radius, data.color)
-	draw_arc(center, radius - 4.0, 0.0, TAU, 48, Figure.PLAYER_RING, 8.0, true)
-	for i in upgraded:
-		draw_circle(center + Vector2(radius, -radius) * 0.7 + Vector2(-radius * 0.3 * i, radius * 0.08 * i), radius * 0.14, Color(1.0, 0.82, 0.25))
+	draw_arc(center, radius - 4.0, 0.0, TAU, 48, UiStyle.INK, 8.0, true)
+	for i in upgraded:  # upgrade pips: small squares, orange when owned
+		var pip := Rect2(center + Vector2(radius * 0.55 - radius * 0.3 * i, -radius * 0.95), Vector2(radius * 0.22, radius * 0.22))
+		draw_rect(pip, UiStyle.ORANGE)
+		draw_rect(pip, UiStyle.INK, false, 2.0)
 	if item_label != "":
 		var badge_center := center + Vector2(radius, radius) * 0.7
-		draw_circle(badge_center, radius * 0.26, Color(0.1, 0.1, 0.14, 0.9))
+		draw_rect(Rect2(badge_center - Vector2(radius, radius) * 0.26, Vector2(radius, radius) * 0.52), UiStyle.INK)
 		draw_string(ThemeDB.fallback_font, badge_center + Vector2(-radius * 0.26, radius * 0.1), item_label,
 				HORIZONTAL_ALIGNMENT_CENTER, radius * 0.52, int(radius * 0.3), Color.WHITE)
 	if second_hand:
 		var c2 := center + Vector2(-radius, radius) * 0.7
 		if item_label2 != "":
-			draw_circle(c2, radius * 0.26, Color(0.1, 0.1, 0.14, 0.9))
+			draw_rect(Rect2(c2 - Vector2(radius, radius) * 0.26, Vector2(radius, radius) * 0.52), UiStyle.INK)
 			draw_string(ThemeDB.fallback_font, c2 + Vector2(-radius * 0.26, radius * 0.1), item_label2,
 					HORIZONTAL_ALIGNMENT_CENTER, radius * 0.52, int(radius * 0.3), Color.WHITE)
 		else:
-			draw_arc(c2, radius * 0.26, 0.0, TAU, 20, Color(1, 1, 1, 0.6), 3.0, true)
+			draw_rect(Rect2(c2 - Vector2(radius, radius) * 0.26, Vector2(radius, radius) * 0.52), UiStyle.INK, false, 3.0)
 	if item_locked and item_label != "":
 		var at := center + Vector2(radius, radius) * 0.7 + Vector2(radius * 0.2, radius * 0.22)
 		draw_arc(at + Vector2(0.0, -radius * 0.05), radius * 0.09, PI, TAU, 10, Color(0.85, 0.85, 0.9), 3.0, true)

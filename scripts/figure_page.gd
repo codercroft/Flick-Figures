@@ -33,10 +33,10 @@ func show_figure(data: FigureData) -> void:
 	add_child(demo)
 	demo.show_figure(data)
 
-	add_child(_label("Ability", 38, Color(0.9, 0.92, 0.98)))
-	add_child(_label(data.description if data.description != "" else "No special ability.", 32, Color(0.78, 0.81, 0.9)))
+	add_child(_label("Ability", 38, UiStyle.INK))
+	add_child(_label(data.description if data.description != "" else "No special ability.", 32, UiStyle.INK_SOFT))
 
-	add_child(_label("Stats", 38, Color(0.9, 0.92, 0.98)))
+	add_child(_label("Stats", 38, UiStyle.INK))
 	var lines: Array[String] = [
 		"Size (radius): %s" % _number(data.radius),
 		"Mass: %s" % _number(data.mass),
@@ -46,22 +46,22 @@ func show_figure(data: FigureData) -> void:
 	]
 	lines.append_array(knockback_lines(data))
 	for line in lines:
-		add_child(_label(line, 32, Color(0.78, 0.81, 0.9)))
+		add_child(_label(line, 32, UiStyle.INK_SOFT))
 
-	add_child(_label("Upgrades", 38, Color(0.9, 0.92, 0.98)))
+	add_child(_label("Upgrades", 38, UiStyle.INK))
 	if RunManager.tree_for(data) == null:
-		add_child(_label("No upgrades for this figure.", 32, Color(0.6, 0.63, 0.72)))
+		add_child(_label("No upgrades for this figure.", 32, UiStyle.INK_SOFT))
 	else:
 		var view := UpgradeTreeView.new()
 		add_child(view)
 		view.setup(data, Vector2i(-1, 0))  # (everything shows as available / locked: tap a box to read it)
 
-	add_child(_label("Your stats", 38, Color(0.9, 0.92, 0.98)))
+	add_child(_label("Your stats", 38, UiStyle.INK))
 	var stats := RunHistory.stats_for(data)
-	add_child(_label("Times picked: %d" % stats.picked, 32, Color(0.78, 0.81, 0.9)))
-	add_child(_label("In the final deck: %d runs" % stats.in_deck, 32, Color(0.78, 0.81, 0.9)))
+	add_child(_label("Times picked: %d" % stats.picked, 32, UiStyle.INK_SOFT))
+	add_child(_label("In the final deck: %d runs" % stats.in_deck, 32, UiStyle.INK_SOFT))
 	var rate := "no finished run with it yet" if stats.win_rate < 0.0 else "%d%% (%d of %d)" % [roundi(stats.win_rate * 100.0), stats.wins, stats.in_deck]
-	add_child(_label("Win rate with it: %s" % rate, 32, Color(0.78, 0.81, 0.9)))
+	add_child(_label("Win rate with it: %s" % rate, 32, UiStyle.INK_SOFT))
 
 
 ## Every knockback modifier the figure's ability has, read from its exported numbers whose name mentions knockback

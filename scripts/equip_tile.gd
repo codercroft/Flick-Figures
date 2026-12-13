@@ -28,12 +28,13 @@ func _apply_styles() -> void:
 	if item == null:
 		return
 	for state in ["normal", "hover", "pressed", "focus"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = item.color.darkened(0.2) if state != "pressed" else item.color
-		box.set_corner_radius_all(18)
-		box.set_border_width_all(10 if selected else 4)
-		box.border_color = Color(1.0, 0.92, 0.3) if selected else item.color.lightened(0.3)
+		var box := UiStyle.outlined_box(UiStyle.WHITE if state != "pressed" else UiStyle.GREY_SOFT, 8,
+				UiStyle.ORANGE if selected else UiStyle.INK, 10 if selected else 4)
+		box.set_content_margin_all(6.0)
 		add_theme_stylebox_override(state, box)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		add_theme_color_override(color_name, UiStyle.INK)
+	add_to_group("keep_case")
 
 
 func _get_drag_data(_at_position: Vector2):
@@ -46,10 +47,10 @@ func _get_drag_data(_at_position: Vector2):
 	var preview := Label.new()
 	preview.text = "  %s %s  " % [item.label, item.display_name]
 	preview.add_theme_font_size_override("font_size", 34)
-	preview.add_theme_color_override("font_color", Color.WHITE)
+	preview.add_theme_color_override("font_color", UiStyle.WHITE)
 	var box := StyleBoxFlat.new()
-	box.bg_color = item.color.darkened(0.3)
-	box.set_corner_radius_all(14)
+	box.bg_color = UiStyle.INK
+	box.set_corner_radius_all(100)
 	preview.add_theme_stylebox_override("normal", box)
 	set_drag_preview(preview)
 	return {"equipment": item}

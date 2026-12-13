@@ -15,10 +15,10 @@ var _caption := Label.new()
 func _ready() -> void:
 	custom_minimum_size = Vector2(0.0, viewer_height)
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.1, 0.11, 0.16)
-	box.set_corner_radius_all(20)
+	box.bg_color = UiStyle.SHADE
+	box.set_corner_radius_all(8)
 	box.set_border_width_all(4)
-	box.border_color = Color(0.35, 0.38, 0.5)
+	box.border_color = UiStyle.INK
 	add_theme_stylebox_override("panel", box)
 	_build_placeholder()
 
@@ -33,5 +33,5 @@ func _build_placeholder() -> void:
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_caption.add_theme_font_size_override("font_size", 38)
-	_caption.add_theme_color_override("font_color", Color(0.5, 0.53, 0.65))
+	_caption.add_theme_color_override("font_color", UiStyle.INK_SOFT)
 	add_child(_caption)

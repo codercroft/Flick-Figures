@@ -4,6 +4,12 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-13: UI redesign (ink, paper and orange)
+
+- New look: black ink on paper (#E8EDF1), one orange accent (#FF7A00); halftone table and menu art kept. One place for it: `UiStyle` (colors, theme, pill/tag/card styles), `UiTheme` autoload (merges the theme into the project theme so CanvasLayer UIs get it, uppercases short button texts), `UiIcons` (original vector glyphs), `IconTile` (square tiles: black, orange, outline), `RaritySeal` (round rarity emblem).
+- Back/Close are arrow/cross tiles, text buttons are pills (primary black, secondary outlined, disabled dashed). Top bar, relic row, inventory, rewards, shop, events, compendium, history, ascension, settings, map icons, combat HUD (turn pill, black hint bar, power bar) and sandbox panels restyled; behavior unchanged.
+- Audio: `back_button` group plays the back sound. `encounter_save_test` matches button text case-insensitively.
+
 ## 2026-12-13: Fat Man stomach counts every separate hit
 
 - Removed the one-counted-hit-per-flick limit on the stomach (and per-flick for explosions). Every separate hit counts; a continuous contact (resting or scraping) counts once until the figure is `FatStomach.separate_gap` (6 px) away. Test: `tools/new_bosses_test.gd`.

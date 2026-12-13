@@ -6,9 +6,10 @@ extends VBoxContainer
 
 signal box_selected(path: int, tier: int, state: String)
 
-const OWNED := Color(0.55, 1.0, 0.6)
-const AVAILABLE := Color(1.0, 0.88, 0.35)
-const LOCKED := Color(0.5, 0.5, 0.56)
+## Box look: owned = orange fill, available = white with a thick outline, locked = grey dashed.
+const OWNED := UiStyle.ORANGE
+const AVAILABLE := UiStyle.WHITE
+const LOCKED := UiStyle.GREY
 
 @export var box_height := 120.0
 @export var font_size := 26
@@ -50,7 +51,8 @@ func setup(figure: FigureData, state: Vector2i) -> void:
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.custom_minimum_size = Vector2(0.0, box_height)
 			button.add_theme_font_size_override("font_size", font_size)
-			button.modulate = {"owned": OWNED, "available": AVAILABLE, "locked": LOCKED}[box.state]
+			button.add_to_group("keep_case")
+			_style(button, box.state, false)
 			button.pressed.connect(_on_box.bind(box.path, box.tier))
 			row.add_child(button)
 			_buttons[Vector2i(box.path, box.tier)] = button
@@ -62,10 +64,23 @@ func setup(figure: FigureData, state: Vector2i) -> void:
 	add_child(_description)
 
 
+func _style(button: Button, state: String, picked: bool) -> void:
+	var fill: Color = {"owned": OWNED, "available": AVAILABLE, "locked": UiStyle.GREY_SOFT}[state]
+	var box := UiStyle.outlined_box(fill, 8, UiStyle.ORANGE if picked and state != "owned" else UiStyle.INK, 8 if picked else 4)
+	if state == "locked":
+		box = UiStyle.outlined_box(fill, 8, UiStyle.GREY, 3)
+	box.set_content_margin_all(8.0)
+	for name in ["normal", "hover", "pressed", "focus", "disabled"]:
+		button.add_theme_stylebox_override(name, box)
+	var ink := UiStyle.GREY if state == "locked" else UiStyle.INK
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(color_name, ink)
+
+
 func _on_box(path: int, tier: int) -> void:
 	selected = Vector2i(path, tier)
 	for key in _buttons:
-		_buttons[key].self_modulate = Color(1.3, 1.3, 1.3) if key == selected else Color.WHITE
+		_style(_buttons[key], _box(key.x, key.y).state, key == selected)
 	var box := _box(path, tier)
 	_description.text = "%s (tier %d, %s)\n%s" % [box.upgrade.display_name, tier, box.state, box.upgrade.description]
 	box_selected.emit(path, tier, box.state)

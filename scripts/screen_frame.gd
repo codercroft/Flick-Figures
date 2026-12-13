@@ -37,7 +37,7 @@ func _ready() -> void:
 	column.add_child(title)
 
 	subtitle.add_theme_font_size_override("font_size", 34)
-	subtitle.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
+	subtitle.add_theme_color_override("font_color", UiStyle.INK_SOFT)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(subtitle)
@@ -69,12 +69,8 @@ func clear() -> void:
 		child.queue_free()
 
 
-## A big button in the bottom action area.
+## A button in the bottom action area ("Back" is the arrow tile, the rest are pills).
 func add_action(text: String, callback: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(0.0, 96.0)
-	button.add_theme_font_size_override("font_size", 40)
-	button.pressed.connect(callback)
+	var button := UiStyle.action(text, callback)
 	actions.add_child(button)
 	return button

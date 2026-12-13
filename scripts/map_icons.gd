@@ -18,45 +18,51 @@ const DESCRIPTIONS := {
 }
 
 
-static func color_for(node_type: MapNode.Type, boss_color: Color) -> Color:
+## The glyph for a node type (the boss uses its own icon / label).
+static func glyph_for(node_type: MapNode.Type) -> int:
 	match node_type:
 		MapNode.Type.ELITE:
-			return ELITE_COLOR
+			return UiIcons.Glyph.STAR
 		MapNode.Type.SHOP:
-			return SHOP_COLOR
+			return UiIcons.Glyph.COIN
 		MapNode.Type.TREASURE:
-			return TREASURE_COLOR
+			return UiIcons.Glyph.CHEST
 		MapNode.Type.EVENT:
-			return EVENT_COLOR
-		MapNode.Type.BOSS:
-			return boss_color
-	return COMBAT_COLOR
+			return -2  # a bold question mark
+	return UiIcons.Glyph.CLOSE  # combat: crossed strokes
 
 
-## Swords for combat, a star for elite, $ for shop, a chest for treasure, a label for the boss.
-static func draw(canvas: CanvasItem, font: Font, node_type: MapNode.Type, c: Vector2, r: float, ink: Color, boss_label := "B", boss_icon := FigureIcons.Icon.NONE) -> void:
-	match node_type:
-		MapNode.Type.COMBAT:
-			canvas.draw_line(c + Vector2(-r, -r) * 0.5, c + Vector2(r, r) * 0.5, ink, maxf(r * 0.16, 2.0), true)
-			canvas.draw_line(c + Vector2(r, -r) * 0.5, c + Vector2(-r, r) * 0.5, ink, maxf(r * 0.16, 2.0), true)
-		MapNode.Type.ELITE:
-			var points := PackedVector2Array()
-			for i in 10:
-				var length := r * (0.7 if i % 2 == 0 else 0.32)
-				points.append(c + Vector2.from_angle(-PI / 2.0 + TAU * i / 10.0) * length)
-			canvas.draw_colored_polygon(points, ink)
-		MapNode.Type.EVENT:
-			canvas.draw_string(font, c + Vector2(-r, r * 0.42), "?", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 1.4), ink)
-		MapNode.Type.SHOP:
-			canvas.draw_string(font, c + Vector2(-r, r * 0.38), "$", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 1.3), ink)
-		MapNode.Type.TREASURE:
-			var w := maxf(r * 0.13, 2.0)
-			canvas.draw_rect(Rect2(c + Vector2(-r * 0.55, -r * 0.1), Vector2(r * 1.1, r * 0.65)), ink, false, w)
-			canvas.draw_arc(c + Vector2(0.0, -r * 0.1), r * 0.55, PI, TAU, 12, ink, w, true)
-			canvas.draw_circle(c + Vector2(0.0, r * 0.2), maxf(r * 0.12, 2.0), ink)
-		MapNode.Type.BOSS:
-			if boss_icon != FigureIcons.Icon.NONE:
-				FigureIcons.draw(canvas, boss_icon, c + Vector2(0.0, -r * 0.28), r * 0.42, ink)
-				canvas.draw_string(font, c + Vector2(-r, r * 0.62), boss_label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 0.5), ink)
-			else:
-				canvas.draw_string(font, c + Vector2(-r, r * 0.3), boss_label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 0.9), ink)
+## One map node as a square tile. `state`: "reachable" (orange, pulses), "visited" (black, with a tick) or anything else
+## (white outlined, a stop you cannot reach yet). `current` rings the node you are on.
+static func draw_tile(canvas: CanvasItem, font: Font, node_type: MapNode.Type, c: Vector2, r: float, state: String, current: bool,
+		pulse := 0.0, boss_label := "B", boss_icon := FigureIcons.Icon.NONE) -> void:
+	var rect := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
+	var fill := UiStyle.WHITE
+	var ink := UiStyle.INK_SOFT
+	if state == "reachable":
+		fill = UiStyle.ORANGE
+		ink = UiStyle.WHITE
+		canvas.draw_rect(rect.grow(7.0 + pulse), UiStyle.ORANGE, false, 5.0)
+	elif state == "visited":
+		fill = UiStyle.INK
+		ink = UiStyle.WHITE
+	canvas.draw_rect(rect, fill)
+	if state == "locked" or state == "":
+		canvas.draw_rect(rect.grow(-2.0), UiStyle.INK_SOFT, false, 4.0)
+	if current:
+		canvas.draw_rect(rect.grow(8.0), UiStyle.INK, false, 5.0)
+	var glyph := glyph_for(node_type)
+	if node_type == MapNode.Type.BOSS:
+		if boss_icon != FigureIcons.Icon.NONE:
+			FigureIcons.draw(canvas, boss_icon, c + Vector2(0.0, -r * 0.28), r * 0.42, ink)
+			canvas.draw_string(font, c + Vector2(-r, r * 0.62), boss_label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 0.5), ink)
+		else:
+			canvas.draw_string(font, c + Vector2(-r, r * 0.3), boss_label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 0.9), ink)
+	elif glyph == -2:
+		canvas.draw_string(UiStyle.body_font(), c + Vector2(-r, r * 0.42), "?", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 1.45), ink)
+	else:
+		UiIcons.draw(canvas, glyph, rect, ink, fill)
+	if state == "visited":
+		var badge := Rect2(rect.end - Vector2(r, r) * 0.7, Vector2(r, r) * 0.7)
+		canvas.draw_rect(badge, UiStyle.ORANGE)
+		UiIcons.draw(canvas, UiIcons.Glyph.CHECK, badge.grow(r * 0.06), UiStyle.WHITE, UiStyle.ORANGE)

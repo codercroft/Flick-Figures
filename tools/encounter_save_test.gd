@@ -124,7 +124,7 @@ func _all() -> void:
 	for child in panel._content.get_children():
 		if child is GridContainer:
 			for b in child.get_children():
-				if b is Button and b.text.begins_with("Zz Test Fight"):
+				if b is Button and b.text.to_lower().begins_with("zz test fight"):
 					found = true
 	_check(found, "it shows up in the sandbox encounter picker")
 	# startup loading

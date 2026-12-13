@@ -40,15 +40,12 @@ func _ready() -> void:
 	hint.text = "Choose your next stop"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 32)
-	hint.add_theme_color_override("font_color", Color(0.6, 0.63, 0.72))
+	hint.add_theme_color_override("font_color", UiStyle.INK_SOFT)
 	column.add_child(hint)
 	if RunManager.minigame_penalty:
 		# A warning while the penalty is set: the next fight is harder.
-		var warning := Label.new()
-		warning.text = "!  The next fight will be harder"
-		warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		warning.add_theme_font_size_override("font_size", 32)
-		warning.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
+		var warning := UiStyle.tag("! The next fight will be harder", true)
+		warning.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		column.add_child(warning)
 
 	# Upgrade button (testing; equipping now lives in the top bar's Inventory), side by side along the bottom (thumb reach).

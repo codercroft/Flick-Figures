@@ -51,19 +51,13 @@ func _draw() -> void:
 	for node in map.nodes:
 		for id in node.next:
 			var open := reachable.has(id) and node.id == RunManager.current_node
-			var color := Color(1.0, 0.85, 0.3, 0.8) if open else (Color(0.3, 0.5, 0.36) if node.visited and map.nodes[id].visited else Color(0.33, 0.36, 0.45))
-			draw_line(_center(node), _center(map.nodes[id]), color, 3.0, true)
+			var color := UiStyle.ORANGE if open else (UiStyle.INK if node.visited and map.nodes[id].visited else UiStyle.GREY)
+			draw_line(_center(node), _center(map.nodes[id]), color, 4.0, false)
 	for node in map.nodes:
-		var c := _center(node)
-		var r := _radius(node)
-		var base := MapIcons.color_for(node.type, RunManager.boss.map_color)
 		var is_reachable := reachable.has(node.id)
-		draw_circle(c, r, Color(0.3, 0.5, 0.36) if node.visited else (base if is_reachable else base.darkened(0.55)))
-		if is_reachable:
-			draw_arc(c, r + 3.0 + 2.0 * sin(_time * 4.0 + node.id), 0.0, TAU, 28, Color(1.0, 0.85, 0.3), 3.0, true)
-		if node.id == RunManager.current_node:
-			draw_arc(c, r + 4.0, 0.0, TAU, 28, Color.WHITE, 3.0, true)
-		MapIcons.draw(self, font, node.type, c, r, Color(0.92, 0.94, 1.0), RunManager.boss.map_label, RunManager.boss.map_icon)
+		var state := "visited" if node.visited else ("reachable" if is_reachable else "locked")
+		MapIcons.draw_tile(self, font, node.type, _center(node), _radius(node), state, node.id == RunManager.current_node,
+				2.0 * (0.5 + 0.5 * sin(_time * 4.0 + node.id)), RunManager.boss.map_label, RunManager.boss.map_icon)
 	# "You are here": a marker at the start of the act, or the ringed node.
 	if RunManager.current_node == -1:
-		draw_string(font, Vector2(8.0, size.y - 6.0), "Start of the act", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.7, 0.75, 0.85))
+		draw_string(font, Vector2(8.0, size.y - 6.0), "Start of the act", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UiStyle.INK_SOFT)
