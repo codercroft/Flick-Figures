@@ -1123,7 +1123,10 @@ func _aggro_value(enemy: Figure, direction: Vector2, distance: float, players: A
 ## The enemy's aim error in radians (either way), from its accuracy.
 func _aim_error(enemy: Figure) -> float:
 	var accuracy := enemy.data.accuracy if accuracy_override < 0.0 else accuracy_override
-	return deg_to_rad((1.0 - accuracy) * max_aim_error_degrees)
+	var degrees := (1.0 - accuracy) * max_aim_error_degrees
+	if enemy.team == Figure.Team.ENEMY and RunManager.combat != null and not RunManager.relics.is_empty():
+		degrees += RunManager.relic_enemy_aim_error(RunManager.combat)  # Smoke Screen
+	return deg_to_rad(degrees)
 
 
 ## Chance (0 to 1) that a shot aimed `angle_off` radians away from the target's center still hits,

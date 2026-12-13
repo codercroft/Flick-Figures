@@ -34,6 +34,8 @@ extends Resource
 @export var swap_immune := false
 ## A unique enemy (Ultimate Shieldon): the Transfigure power cannot target it.
 @export var unique_enemy := false
+## Scapegoat's decoy: drawn as a target, never flicked, not counted as one of the player's figures.
+@export var decoy := false
 @export var can_flick := true
 ## After every enemy turn this figure slides this far (px) toward the player's deck. 0 = it never does.
 ## If it reaches the deck line, the player loses.

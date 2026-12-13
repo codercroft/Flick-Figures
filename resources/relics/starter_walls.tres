@@ -12,5 +12,5 @@ display_name = "Starter Walls"
 label = "ST"
 description = "Before the enemy's first turn, a wall pops up in front of each unflicked figure on the deck. It lasts that turn."
 color = Color(0.5, 0.62, 0.8, 1)
-rarity = 2
+rarity = 1
 effect = SubResource("Resource_1")

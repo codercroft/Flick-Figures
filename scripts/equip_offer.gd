@@ -55,9 +55,7 @@ func _build(heading: String, note: String) -> void:
 
 ## Why the item cannot go on `slot` ("" = it can).
 func _block_reason(slot: int, _dropped: EquipmentData) -> String:
-	if slot >= 0 and slot < RunManager.deck.size() and RunManager.is_locked(slot):
-		return "%s is permanently attached to %s and can't be replaced." % [RunManager.deck_equipment[slot].display_name, RunManager.deck[slot].display_name]
-	return ""
+	return RunManager.equip_block_reason(slot)
 
 
 func _toggle_selected() -> void:

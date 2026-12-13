@@ -71,6 +71,8 @@ func refresh() -> void:
 		badge.item_locked = RunManager.is_locked(slot)
 		badge.bruised = RunManager.is_bruised(slot)
 		badge.item_label = RunManager.deck_equipment[slot].label if RunManager.deck_equipment[slot] != null else ""
+		badge.second_hand = RunManager.equipment_slots() > 1
+		badge.item_label2 = RunManager.deck_equipment2[slot].label if RunManager.deck_equipment2[slot] != null else ""
 		add_child(badge)
 		_badges.append(badge)
 	_layout()
@@ -175,12 +177,15 @@ func _release(x: float) -> void:
 
 ## True if `point` is on the small equipment badge drawn at the lower right of a slot's picture.
 func _hit_item_badge(slot: int, point: Vector2) -> bool:
-	if RunManager.deck_equipment[slot] == null or slot >= _badges.size():
+	if slot >= _badges.size() or (RunManager.deck_equipment[slot] == null and RunManager.deck_equipment2[slot] == null):
 		return false
 	var badge := _badges[slot]
 	var radius := minf(badge.size.x, badge.size.y) * 0.4
 	var badge_center := badge.position + badge.size / 2.0 + Vector2(radius, radius) * 0.7
-	return point.distance_to(badge_center) <= radius * 0.75  # (a thumb-sized target, bigger than the drawn circle)
+	if RunManager.deck_equipment[slot] != null and point.distance_to(badge_center) <= radius * 0.75:  # (a thumb-sized target, bigger than the drawn circle)
+		return true
+	var second_center := badge.position + badge.size / 2.0 + Vector2(-radius, radius) * 0.7  # Two Handed's second pill
+	return RunManager.deck_equipment2[slot] != null and point.distance_to(second_center) <= radius * 0.75
 
 
 # --- Dropping equipment on a slot (Godot's built-in drag and drop) --------------------------
@@ -240,9 +245,15 @@ static func describe_slot(slot: int, replacing := true) -> String:
 			text += "\nLoses its " + " and ".join(extras)
 		if RunManager.deck_equipment[slot] != null:
 			text += ("\n%s is lost (permanently attached)" if RunManager.is_locked(slot) else "\n%s goes back to your inventory") % RunManager.deck_equipment[slot].display_name
+		if RunManager.deck_equipment2[slot] != null:
+			text += "\n%s goes back to your inventory" % RunManager.deck_equipment2[slot].display_name
 	else:
 		if RunManager.deck_equipment[slot] != null:
 			extras.append("item " + RunManager.deck_equipment[slot].display_name)
+		if RunManager.deck_equipment2[slot] != null:
+			extras.append("item " + RunManager.deck_equipment2[slot].display_name)
+		if RunManager.hardened_bonus(slot) > 0.0:
+			extras.append("Battle Hardened +%d%% knockback" % roundi(RunManager.hardened_bonus(slot) * 100.0))
 		if not extras.is_empty():
 			text += "\nHas " + ", ".join(extras)
 	return text

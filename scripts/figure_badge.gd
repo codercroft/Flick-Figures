@@ -16,6 +16,14 @@ var item_label := "":
 	set(value):
 		item_label = value
 		queue_redraw()
+var item_label2 := "":  # the second hand's item (Two Handed)
+	set(value):
+		item_label2 = value
+		queue_redraw()
+var second_hand := false:  # Two Handed is held: draw the second slot (an empty outline when free)
+	set(value):
+		second_hand = value
+		queue_redraw()
 var item_locked := false:  # the equipment is permanently attached (a small lock)
 	set(value):
 		item_locked = value
@@ -66,6 +74,14 @@ func _draw() -> void:
 		draw_circle(badge_center, radius * 0.26, Color(0.1, 0.1, 0.14, 0.9))
 		draw_string(ThemeDB.fallback_font, badge_center + Vector2(-radius * 0.26, radius * 0.1), item_label,
 				HORIZONTAL_ALIGNMENT_CENTER, radius * 0.52, int(radius * 0.3), Color.WHITE)
+	if second_hand:
+		var c2 := center + Vector2(-radius, radius) * 0.7
+		if item_label2 != "":
+			draw_circle(c2, radius * 0.26, Color(0.1, 0.1, 0.14, 0.9))
+			draw_string(ThemeDB.fallback_font, c2 + Vector2(-radius * 0.26, radius * 0.1), item_label2,
+					HORIZONTAL_ALIGNMENT_CENTER, radius * 0.52, int(radius * 0.3), Color.WHITE)
+		else:
+			draw_arc(c2, radius * 0.26, 0.0, TAU, 20, Color(1, 1, 1, 0.6), 3.0, true)
 	if item_locked and item_label != "":
 		var at := center + Vector2(radius, radius) * 0.7 + Vector2(radius * 0.2, radius * 0.22)
 		draw_arc(at + Vector2(0.0, -radius * 0.05), radius * 0.09, PI, TAU, 10, Color(0.85, 0.85, 0.9), 3.0, true)

@@ -383,7 +383,7 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Common | Aim Assist | The aim line shows the first bounce off a wall, pin or figure. |
 | Common | Grippy Table | During the enemy's turns your figures stop 30% sooner. |
 | Common | Costume Change | Equip, unequip and swap equipment in the Inventory during combat, on your own turn (nothing moving, not mid-aim). Costs no flick; effects apply at once. |
-| Common | Safe Landing | The first figure you flick each turn takes half knockback (all sources) until your next turn (`Main.turn_first_flicker`, set by the first player flick, cleared in `_start_player_turn`; bonus flicks and Extra Turn flicks of the same turn do not change it). |
+| Common | Safe Landing | The first figure you flick each COMBAT takes half knockback (all sources) during the enemy's first turn only (`Main.combat_first_flicker` / `first_flick_window`, window closed in `_start_player_turn`). |
 | Common | Coupon Book | Shop prices are 20% lower (`RelicEffect.get_shop_price_multiplier`, applied in `RunManager.enter_node` with the Ascension markup and Cha-ching's Savings discount: price x markup x (1 - discount) x 0.8, rounded up). |
 | Common | Home Field | Your figures take half knockback in your bottom third of the board. |
 | Common | Lucky Coin (economy) | +$2 after every won combat. |
@@ -391,21 +391,29 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Uncommon | Lucky Dip | At the start of each combat one random figure with no equipment gets a random compatible item for that fight only (`RunManager.roll_temporary_equipment`, spawned in `Main._spawn_players`; never stored in the deck, so it is gone afterwards; no money items and no Mr Potential's Skull; nothing happens when every figure has equipment). |
 | Uncommon | Blast Cap | Explosions are 50% bigger. |
 | Uncommon | Bully | 2x knockback against figures near the table edge. |
-| Uncommon | Clean Sheet | Win a combat without losing a figure to gain a random power. |
+| Uncommon | Clean Sheet | Win a combat without losing a figure: that combat's figure reward offers 1 extra choice, guaranteed Rare (`RunManager.clean_sheet_rare`, used by `offer_rewards`). |
+| Uncommon | Scapegoat | At combat start a light decoy (mass 0.5, `ScapegoatEffect.decoy_mass`) appears near a random enemy on your side. The AI targets it like a figure; it never flicks, pays nothing and does not count for the loss check (`Main._decoys`, `scapegoat_decoy.tres`). |
+| Uncommon | Big Bag | +1 power slot (`RunManager.power_slot_count()`). |
+| Common | Big Backed | Your figures get +10% mass (stat scale `mass`, flag `relic_mass` so Rewind and Splitter pieces do not double it). |
+| Common | Battle Hardened | After every won combat each roster figure permanently gains +2% knockback dealt (`RunManager.deck_hardened`, `Figure.battle_bonus`); a replacement starts at +0%; the bonus shows in the Inventory details. |
+| Common | Pool Party | Doused enemies take +20% knockback on top of the Douse (`RunManager.relic_doused_enemy_multiplier`). |
+| Common | Smoke Screen | During the enemy's first 3 turns of each combat every enemy shot has +15 degrees of aim error (`SmokeScreenEffect`, via `EnemyAI._aim_error`). |
+| Rare | Two Handed | every figure holds 2 equipment items (`RunManager.deck_equipment2`, `equipment_slots()`, merged into one item at spawn by `EquipmentData.merged`); badges show two pills, an empty ring for the free hand; removing the relic stores the extra items (`enforce_equipment_slots`). |
+| Boss | High Status | Each figure reward has a 40% chance that one choice is a guaranteed Rare. |
 | Uncommon | Gravity Well | Magnet-type pulls are twice as strong. |
 | Uncommon | Trophy Case | Figure rewards offer one more choice. |
 | Uncommon | Rich Boys (economy) | After a won combat each figure that pays income pays $2 instead of $1 (Splitter minis and loose clustlings still pay nothing). |
 | Uncommon | Underdog | +50% flick power while you have fewer figures on the table than the enemy. |
 | Rare | Last One Standing | Your final remaining figure gets 2x flick power and takes half knockback. |
 | Rare | Opening Act | The first flick of each combat has 2x power. |
-| Rare | Starter Walls | Before the enemy's first turn, a wall pops up in front of each unflicked figure on the deck. It lasts that turn. |
+| Uncommon | Starter Walls | Before the enemy's first turn, a wall pops up in front of each unflicked figure on the deck. It lasts that turn. |
 | Rare | Safety Net | At the start of the enemy's SECOND turn of each combat a full-width wall covers the bottom edge of the table (below the deck strip), so your figures can't be knocked off the bottom. It lasts that turn. |
 | Boss | Out the Gate | On your first turn of each combat you flick twice (a second figure, normal cycle rules; the Skip button skips it) before the enemy acts. |
 | Boss | Crossroads | Figures can take upgrades from BOTH paths: taking a tier no longer locks the other path (up to 6 upgrades). The Upgrade step and the tree views show both paths as available. State: `deck_upgrade` = (first path, tiers on it + 4 x tiers on the other path); use `RunManager.state_tiers` / `state_total`, never `.y` directly. |
 | Boss | Extra Pocket | +1 deck slot. |
 | Boss | Second Wind | The first of your figures knocked off each combat returns to the deck strip. (Only from boss rewards.) |
 
-Exact numbers: Blast Cap x1.5 radius; Bully x2 within 200 px of the edge; Grippy Table: damping x1/0.7 during the ENEMY's turns only (`Main._apply_grip` / `Figure.set_grip` at each turn change; the enemy-side relic version still applies to the enemy figures all the time); Home Field x0.5 in the bottom third; Last One Standing x2 power, x0.5 knockback; Opening Act first flick x2; Underdog x1.5 power; Gravity Well x2 pulls (Magnet, Magnet Charm, Magnet Throw); Trophy Case +1 figure choice; Extra Pocket +1 deck slot (Boss rarity, boss reward only); Starter Walls pops a 190 x 26 wall above every unflicked deck figure before the enemy's first turn (lasts that turn); Second Wind returns the first knocked-off figure each combat to its deck slot; Clean Sheet gives a random power if no figure was lost; Aim Assist shows the first bounce.
+Exact numbers: Blast Cap x1.5 radius; Bully x2 within 200 px of the edge; Grippy Table: damping x1/0.7 during the ENEMY's turns only (`Main._apply_grip` / `Figure.set_grip` at each turn change; the enemy-side relic version still applies to the enemy figures all the time); Home Field x0.5 in the bottom third; Last One Standing x2 power, x0.5 knockback; Opening Act first flick x2; Underdog x1.5 power; Gravity Well x2 pulls (Magnet, Magnet Charm, Magnet Throw); Trophy Case +1 figure choice; Extra Pocket +1 deck slot (Boss rarity, boss reward only); Starter Walls pops a 190 x 26 wall above every unflicked deck figure before the enemy's first turn (lasts that turn); Second Wind returns the first knocked-off figure each combat to its deck slot; Clean Sheet adds a guaranteed-Rare figure choice if no figure was lost; Aim Assist shows the first bounce.
 The enemy-side versions (Ascension 8+/act 3 elites) exist for Blast Cap, Home Field, Underdog, Bully, Grippy Table, Last One Standing, Opening Act, Wet Explosions (the enemy's explosions Douse your figures) and Safety Net (a wall covers the TOP edge during your second turn, so enemies cannot be knocked off the top); never economy relics, never Rich Boys or Out the Gate.
 
 ### Powers (12; 3 slots; used up when used; using one never ends the turn)

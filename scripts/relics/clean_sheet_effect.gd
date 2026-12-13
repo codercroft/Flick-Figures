@@ -1,14 +1,11 @@
 class_name CleanSheetEffect
 extends RelicEffect
-## Win a combat without losing a figure to gain a random power.
+## Win a combat without losing a figure: that combat's figure reward offers one extra choice, guaranteed Rare
+## (RunManager.clean_sheet_rare, used by offer_rewards).
 
 
 func on_combat_won(run, info: Dictionary) -> String:
 	if info.figures_lost > 0:
 		return ""
-	var power: PowerData = run.random_power()
-	if power == null:
-		return ""
-	if run.add_power(power):
-		return "Clean Sheet: gained %s!" % power.display_name
-	return "Clean Sheet: power slots full."
+	run.clean_sheet_rare = true
+	return "Clean Sheet: an extra Rare figure choice!"

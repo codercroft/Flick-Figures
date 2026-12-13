@@ -121,6 +121,7 @@ var doused_rounds := 0
 var doused_full := 1
 var doused_multiplier := 1.0
 var placed_count := 0  # placements made this turn (Pinhead and Engineer can place more than one)
+var battle_bonus := 0.0  # Battle Hardened: knockback dealt gained over the run (0.02 = +2%), set when the figure spawns
 var temp_dealt := 0.0  # extra knockback dealt until the end of the next turn (Rally's Hard Hitters)
 var temp_taken := 1.0  # knockback taken multiplier until the end of the next turn (Rally's Padded Ranks)
 var temp_taken_team := -1  # whose turn start clears the two above (-1 = none)
@@ -233,7 +234,21 @@ func setup(figure_data: FigureData, figure_team: Team, base_damping: float, spee
 	_refresh_sprite()
 
 
+## Scapegoat's decoy: a dashed outer ring and a bullseye, so it is never mistaken for a real figure.
+func _draw_decoy() -> void:
+	if not data.decoy:
+		return
+	for i in 12:
+		var start := TAU * i / 12.0
+		draw_arc(Vector2.ZERO, radius + 6.0, start, start + TAU / 24.0, 6, Color(1.0, 0.85, 0.3, 0.9), 5.0, true)
+	draw_arc(Vector2.ZERO, radius * 0.62, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, 0.9), 5.0, true)
+	draw_arc(Vector2.ZERO, radius * 0.32, 0.0, TAU, 24, Color(1.0, 0.3, 0.3, 0.95), 5.0, true)
+	draw_circle(Vector2.ZERO, radius * 0.1, Color(1.0, 0.3, 0.3, 0.95))
+
+
 func _copy_effect(effect: FigureAbility) -> FigureAbility:
+	if effect is CombinedAbility:  # (two equipment items at once, Two Handed: copy both halves)
+		return CombinedAbility.new(_copy_effect(effect.first), _copy_effect(effect.second))
 	return effect.duplicate() as FigureAbility if effect != null else null
 
 
@@ -450,7 +465,7 @@ func _draw() -> void:
 	if not bummer.is_empty():
 		draw_circle(Vector2.ZERO, bummer.radius, Color(0.55, 0.25, 0.7, 0.09))
 		draw_arc(Vector2.ZERO, bummer.radius, 0.0, TAU, 72, Color(0.65, 0.35, 0.8, 0.35), 4.0, true)
-	var greyed := team == Team.PLAYER and not flickable
+	var greyed := team == Team.PLAYER and not flickable and not data.decoy
 	var fill := data.color.lerp(GREYED_OUT, 0.85) if greyed else data.color
 	# The body squashes/stretches along _squash_angle; the details on top only grow.
 	var stretch := maxf(1.0 + _squash_amount, 0.2)
@@ -468,6 +483,7 @@ func _draw() -> void:
 	if not own_body and not has_picture:
 		draw_circle(Vector2(-radius, -radius) * 0.3, radius * 0.22, fill.lightened(0.4))
 	_draw_finish()
+	_draw_decoy()
 	_draw_doused()
 	_draw_sticky()
 	_draw_wrap_gift()
@@ -588,7 +604,7 @@ func _physics_process(delta: float) -> void:
 func _apply_dealt_bonus(other: Figure) -> void:
 	if knocked_off or other.knocked_off or other.team == team:
 		return
-	var bonus := ability.get_dealt_knockback_bonus(self, other) + temp_dealt
+	var bonus := ability.get_dealt_knockback_bonus(self, other) + temp_dealt + battle_bonus
 	if bonus > 0.0:
 		ability.extra_hit_knockback(self, other, bonus)
 
@@ -709,6 +725,8 @@ func bummer_effect() -> Dictionary:
 ## one earlier (1 = none). They do not stack: the strongest counts.
 func zone_knockback_multiplier() -> float:
 	var best := doused_multiplier if doused_rounds > 0 else 1.0
+	if doused_rounds > 0 and team == Team.ENEMY:
+		best *= RunManager.relic_doused_enemy_multiplier()  # Pool Party: on top of the Douse itself
 	var combat = RunManager.combat  # the Main node (untyped: Main is not a named class)
 	if combat == null or not is_inside_tree():
 		return best * temp_taken

@@ -18,6 +18,12 @@ var equipment_inventory: Array[EquipmentData] = []
 var deck_finish: Array[FinishData] = []
 ## Per slot: the equipment is permanently attached (Gear Man): it cannot be unequipped, swapped or replaced. Padded lazily (see _sync_flags).
 var deck_locked: Array[bool] = []
+## The second equipment item of each figure (Two Handed). Padded by _sync_flags like deck_locked.
+var deck_equipment2: Array[EquipmentData] = []
+## Battle Hardened: knockback dealt each figure has gained (0.02 = +2%), per deck slot.
+var deck_hardened: Array[float] = []
+## Clean Sheet: the next figure reward offers one extra choice, guaranteed Rare.
+var clean_sheet_rare := false
 ## Per slot: Bruised (-flick power) for the next combat only (The Duelist's loss).
 var deck_bruised: Array[bool] = []
 var deck_upgrade: Array[Vector2i] = []  # per slot: (path, tier): path -1 = none yet, 0 / 1 = path A / B, tier 0-3
@@ -158,6 +164,9 @@ func start_new_run(ascension_level := 0) -> void:
 	deck_finish.clear()
 	deck_upgrade.clear()
 	deck_locked.clear()
+	deck_equipment2.clear()
+	deck_hardened.clear()
+	clean_sheet_rare = false
 	deck_bruised.clear()
 	equipment_inventory.clear()
 	picked_figures.clear()
@@ -436,6 +445,7 @@ func _reset_powers() -> void:
 	powers.clear()
 	for i in config.power_slots:
 		powers.append(null)
+	sync_power_slots()
 	if config.start_with_powers:
 		var pool := config.power_pool.duplicate()
 		pool.shuffle()
@@ -663,6 +673,7 @@ func _roll_drop(kind: String, chance: float) -> void:
 func finish_rewards() -> void:
 	reward_steps.clear()
 	pending_choice_bonus = 0
+	clean_sheet_rare = false
 	harder_note = ""
 	if node != null and node.type == MapNode.Type.BOSS:
 		act += 1
@@ -773,13 +784,39 @@ func offer_rewards(boss := false) -> Array[FigureData]:
 			count += relic.effect.get_reward_choice_bonus()
 	if not boss:
 		count += pending_choice_bonus
+	var offered := _roll_offers(boss, count)
+	# Clean Sheet: one extra choice, guaranteed Rare (not a figure you already offered or own)
+	if clean_sheet_rare:
+		clean_sheet_rare = false
+		var extra := config.registry.random_draftable_weighted(1, Vector3(0, 0, 1), _taken(offered))
+		if not extra.is_empty():
+			offered.append(extra[0])
+	# High Status: sometimes one choice is swapped for a guaranteed Rare
+	var rare_chance := relic_guaranteed_rare_chance()
+	if rare_chance > 0.0 and randf() < rare_chance:
+		var has_rare := false
+		for figure in offered:
+			has_rare = has_rare or figure.rarity >= 2
+		if not has_rare and not offered.is_empty():
+			var rare := config.registry.random_draftable_weighted(1, Vector3(0, 0, 1), _taken(offered))
+			if not rare.is_empty():
+				offered[randi() % offered.size()] = rare[0]
+	RunHistory.mark_seen_all(offered)
+	return offered
+
+
+func _taken(offered: Array[FigureData]) -> Array[FigureData]:
+	var list: Array[FigureData] = []
+	list.append_array(offered)
+	return list
+
+
+func _roll_offers(boss: bool, count: int) -> Array[FigureData]:
 	if boss:
 		# Boss rewards: Rare figures you don't own (Uncommon, then Common, only if there are not enough).
 		var owned: Array[FigureData] = []
 		owned.append_array(deck)
-		var offered := config.registry.random_draftable_top(count, owned)
-		RunHistory.mark_seen_all(offered)
-		return offered
+		return config.registry.random_draftable_top(count, owned)
 	if node != null and node.type == MapNode.Type.ELITE:
 		return draft_figures(count, config.rewards.elite_rarity_weights)
 	return draft_figures(count)
@@ -808,6 +845,10 @@ func replace_figure(slot: int, new_figure: FigureData) -> void:
 	if deck_equipment[slot] != null and not deck_locked[slot]:  # (a permanently attached item is lost with its figure)
 		equipment_inventory.append(deck_equipment[slot])
 	deck_equipment[slot] = null
+	if deck_equipment2[slot] != null:
+		equipment_inventory.append(deck_equipment2[slot])
+		deck_equipment2[slot] = null
+	deck_hardened[slot] = 0.0  # (a replacement starts at +0%)
 	deck_locked[slot] = false
 	deck_bruised[slot] = false
 	deck_finish[slot] = null
@@ -960,22 +1001,198 @@ func next_tier(slot: int, path: int) -> int:
 ## item goes back to the inventory. Returns false if the item is not in the inventory.
 func equip(item: EquipmentData, slot: int) -> bool:
 	var index := equipment_inventory.find(item)
-	if index == -1 or slot < 0 or slot >= deck.size() or is_locked(slot):
+	if index == -1 or slot < 0 or slot >= deck.size():
+		return false
+	var hand := equip_target_hand(slot)
+	if hand == -1:
 		return false
 	equipment_inventory.remove_at(index)
-	if deck_equipment[slot] != null:
-		equipment_inventory.append(deck_equipment[slot])
-	deck_equipment[slot] = item
+	var old := hand_item(slot, hand)
+	if old != null:
+		equipment_inventory.append(old)
+	_set_hand(slot, hand, item)
 	return true
 
 
-## Takes the item off a deck slot and puts it back in storage. Returns false if the slot has none.
+## Takes the figure's items off and puts them back in storage (a permanently attached item stays). False if nothing came off.
 func unequip(slot: int) -> bool:
-	if slot < 0 or slot >= deck.size() or deck_equipment[slot] == null or is_locked(slot):
+	if slot < 0 or slot >= deck.size():
 		return false
-	equipment_inventory.append(deck_equipment[slot])
-	deck_equipment[slot] = null
-	return true
+	_sync_flags()
+	var took := false
+	if deck_equipment[slot] != null and not is_locked(slot):
+		equipment_inventory.append(deck_equipment[slot])
+		deck_equipment[slot] = null
+		took = true
+	if deck_equipment2[slot] != null:
+		equipment_inventory.append(deck_equipment2[slot])
+		deck_equipment2[slot] = null
+		took = true
+	return took
+
+
+# --- Equipment hands (one, or two with Two Handed) ---
+
+## How many items a figure can hold: 1, plus Two Handed's extra.
+func equipment_slots() -> int:
+	var count := 1
+	for relic in relics:
+		if relic.effect != null:
+			count += relic.effect.get_extra_equipment_slots()
+	return count
+
+
+## The item in hand `hand` (0 or 1) of a deck slot, or null.
+func hand_item(slot: int, hand: int) -> EquipmentData:
+	if slot < 0 or slot >= deck.size():
+		return null
+	_sync_flags()
+	return deck_equipment[slot] if hand == 0 else deck_equipment2[slot]
+
+
+func _set_hand(slot: int, hand: int, item: EquipmentData) -> void:
+	if hand == 0:
+		deck_equipment[slot] = item
+	else:
+		deck_equipment2[slot] = item
+
+
+## Every item a figure holds (1-2 entries; hands without an item are left out).
+func held_items(slot: int) -> Array[EquipmentData]:
+	var items: Array[EquipmentData] = []
+	for hand in 2:
+		var item := hand_item(slot, hand)
+		if item != null:
+			items.append(item)
+	return items
+
+
+## Which hand a new item would go in: an empty one, else the last hand that is not permanently attached. -1 = none.
+func equip_target_hand(slot: int) -> int:
+	if slot < 0 or slot >= deck.size():
+		return -1
+	_sync_flags()
+	var hands := mini(equipment_slots(), 2)
+	for hand in hands:
+		if hand_item(slot, hand) == null and not (hand == 0 and deck_locked[slot]):
+			return hand
+	for hand in range(hands - 1, -1, -1):
+		if not (hand == 0 and deck_locked[slot]):
+			return hand
+	return -1
+
+
+## "" if an item can be equipped on this figure, else why not (every item is permanent).
+func equip_block_reason(slot: int) -> String:
+	if slot >= 0 and slot < deck.size() and equip_target_hand(slot) == -1:
+		return "%s is permanently attached to %s and can't be replaced." % [deck_equipment[slot].display_name, deck[slot].display_name]
+	return ""
+
+
+## The one item a figure spawns with: its items merged into one (stats multiply or add, effects combined, labels joined).
+func slot_equipment(slot: int) -> EquipmentData:
+	var items := held_items(slot)
+	if items.is_empty():
+		return null
+	if items.size() == 1 or equipment_slots() < 2:
+		return items[0]
+	return EquipmentData.merged(items[0], items[1])
+
+
+## Without Two Handed the second items go back to storage (the relic was removed, or a save came from a run that had it).
+func enforce_equipment_slots() -> void:
+	_sync_flags()
+	if equipment_slots() >= 2:
+		return
+	for slot in deck.size():
+		if deck_equipment2[slot] != null:
+			equipment_inventory.append(deck_equipment2[slot])
+			deck_equipment2[slot] = null
+
+
+## Takes a relic away (the sandbox; nothing in a normal run does): its side effects are undone.
+func remove_relic(relic: RelicData) -> void:
+	relics.erase(relic)
+	enforce_equipment_slots()
+	sync_power_slots()
+
+
+# --- Power slots ---
+
+func power_slot_count() -> int:
+	var count := config.power_slots
+	for relic in relics:
+		if relic.effect != null:
+			count += relic.effect.get_extra_power_slots()
+	return count
+
+
+## Grows the power list to the slot count (Big Bag). It only shrinks over empty trailing slots.
+func sync_power_slots() -> void:
+	var wanted := power_slot_count()
+	while powers.size() < wanted:
+		powers.append(null)
+	while powers.size() > wanted and powers.back() == null:
+		powers.pop_back()
+
+
+# --- Battle Hardened ---
+
+func add_hardened(gain: float) -> void:
+	_sync_flags()
+	for slot in deck.size():
+		deck_hardened[slot] += gain
+
+
+func hardened_bonus(slot: int) -> float:
+	_sync_flags()
+	return deck_hardened[slot] if slot >= 0 and slot < deck.size() else 0.0
+
+
+func average_hardened() -> float:
+	_sync_flags()
+	if deck_hardened.is_empty():
+		return 0.0
+	var total := 0.0
+	for value in deck_hardened:
+		total += value
+	return total / deck_hardened.size()
+
+
+# --- Small relic queries ---
+
+func relic_player_mass() -> float:
+	return _relic_product(&"get_player_mass_multiplier")
+
+
+## Scapegoat's decoy mass, 0 = no decoy this combat.
+func relic_decoy_mass() -> float:
+	var mass := 0.0
+	for relic in relics:
+		if relic.effect != null:
+			mass = maxf(mass, relic.effect.get_decoy_mass())
+	return mass
+
+
+func relic_doused_enemy_multiplier() -> float:
+	return _relic_product(&"get_doused_enemy_knockback_multiplier")
+
+
+func relic_enemy_aim_error(main) -> float:
+	var degrees := 0.0
+	for relic in relics:
+		if relic.effect != null:
+			degrees += relic.effect.get_enemy_aim_error_degrees(main)
+	return degrees
+
+
+## High Status: chance (combined) that a figure reward has one choice guaranteed Rare.
+func relic_guaranteed_rare_chance() -> float:
+	var miss := 1.0
+	for relic in relics:
+		if relic.effect != null:
+			miss *= 1.0 - relic.effect.get_guaranteed_rare_chance()
+	return 1.0 - miss
 
 
 ## Keeps the per-slot flag lists the same length as the deck (the sandbox and sims build decks directly).
@@ -986,6 +1203,14 @@ func _sync_flags() -> void:
 		deck_bruised.append(false)
 	while deck_locked.size() > deck.size():
 		deck_locked.pop_back()
+	while deck_equipment2.size() < deck.size():
+		deck_equipment2.append(null)
+	while deck_equipment2.size() > deck.size():
+		deck_equipment2.pop_back()
+	while deck_hardened.size() < deck.size():
+		deck_hardened.append(0.0)
+	while deck_hardened.size() > deck.size():
+		deck_hardened.pop_back()
 	while deck_bruised.size() > deck.size():
 		deck_bruised.pop_back()
 
@@ -1652,7 +1877,7 @@ func move_deck_slot(from: int, to: int) -> void:
 	if from == to or from < 0 or to < 0 or from >= deck.size() or to >= deck.size():
 		return
 	_sync_flags()
-	for list in [deck, deck_equipment, deck_finish, deck_upgrade, deck_locked, deck_bruised]:
+	for list in [deck, deck_equipment, deck_finish, deck_upgrade, deck_locked, deck_bruised, deck_equipment2, deck_hardened]:
 		var value = list.pop_at(from)
 		list.insert(to, value)
 	autosave()  # (does nothing while a node is being played)
@@ -1666,6 +1891,10 @@ func remove_deck_slot(slot: int) -> bool:
 	_sync_flags()
 	if deck_equipment[slot] != null and not deck_locked[slot]:
 		equipment_inventory.append(deck_equipment[slot])
+	if deck_equipment2[slot] != null:
+		equipment_inventory.append(deck_equipment2[slot])
+	deck_equipment2.remove_at(slot)
+	deck_hardened.remove_at(slot)
 	deck_locked.remove_at(slot)
 	deck_bruised.remove_at(slot)
 	deck.remove_at(slot)

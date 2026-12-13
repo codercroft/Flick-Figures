@@ -306,8 +306,9 @@ func _equip_block_reason(slot: int, item: EquipmentData) -> String:
 		if RunManager.relic_enables_combat_equip():
 			return "Wait for your own turn: equipment can only change then (Costume Change)."
 		return "Equipment is locked during a fight (the Costume Change relic would allow it on your own turn)."
-	if slot >= 0 and slot < RunManager.deck.size() and RunManager.is_locked(slot):
-		return "%s is permanently attached to %s and can't be replaced." % [RunManager.deck_equipment[slot].display_name, RunManager.deck[slot].display_name]
+	var held_reason := RunManager.equip_block_reason(slot)
+	if held_reason != "":
+		return held_reason
 	if slot >= 0 and not RunManager.equipment_inventory.has(item):
 		return "%s is not in storage any more." % item.display_name
 	return ""
@@ -375,9 +376,9 @@ func _on_empty_space_input(event: InputEvent) -> void:
 
 ## Why the item on `slot` cannot be taken off right now ("" = it can).
 func _unequip_block_reason(slot: int) -> String:
-	if slot < 0 or slot >= RunManager.deck.size() or RunManager.deck_equipment[slot] == null:
+	if slot < 0 or slot >= RunManager.deck.size() or (RunManager.deck_equipment[slot] == null and RunManager.deck_equipment2[slot] == null):
 		return "That figure has no item to take off."
-	if RunManager.is_locked(slot):
+	if RunManager.is_locked(slot) and RunManager.deck_equipment2[slot] == null:
 		return "%s is permanently attached to %s and can't be taken off." % [RunManager.deck_equipment[slot].display_name, RunManager.deck[slot].display_name]
 	if not RunManager.equipment_change_allowed():
 		if not RunManager.in_combat():
@@ -411,16 +412,16 @@ func _unequip(slot: int) -> bool:
 		_notice(reason)
 		_update_unequip_button()
 		return false
-	var item: EquipmentData = RunManager.deck_equipment[slot]
+	var names := ", ".join(RunManager.held_items(slot).filter(func(i): return not (i == RunManager.deck_equipment[slot] and RunManager.is_locked(slot))).map(func(i): return i.display_name))
 	if RunManager.unequip(slot):
 		_sync_combat(slot)
 		refresh()
 		_strip.selected = slot
-		_details.text = "%s is back in storage.\n\n%s" % [item.display_name, _figure_text(slot)]
+		_details.text = "%s back in storage.\n\n%s" % [names, _figure_text(slot)]
 		_show_tree(slot)
 		_update_unequip_button()
 		return true
-	_notice("Could not take %s off." % item.display_name)
+	_notice("Could not take %s off." % (names if names != "" else "the item"))
 	return false
 
 
@@ -448,11 +449,14 @@ func _flash_locked() -> void:
 
 func _update_unequip_button() -> void:
 	var slot := _strip.selected
-	var show := slot >= 0 and slot < RunManager.deck.size() and RunManager.deck_equipment[slot] != null
+	var show := slot >= 0 and slot < RunManager.deck.size() and (RunManager.deck_equipment[slot] != null or RunManager.deck_equipment2[slot] != null)
 	_unequip_button.visible = show
 	_unequip_button.disabled = false  # (a refused press explains why instead of looking dead)
 	if show:
-		_unequip_button.text = ("%s (locked on)" if RunManager.is_locked(slot) else "Unequip %s") % RunManager.deck_equipment[slot].display_name
+		if RunManager.deck_equipment2[slot] != null:
+			_unequip_button.text = "Unequip %s" % ("both" if RunManager.deck_equipment[slot] != null and not RunManager.is_locked(slot) else RunManager.deck_equipment2[slot].display_name)
+		else:
+			_unequip_button.text = ("%s (locked on)" if RunManager.is_locked(slot) else "Unequip %s") % RunManager.deck_equipment[slot].display_name
 
 
 # --- Texts -----------------------------------------------------------------------------
@@ -467,6 +471,11 @@ func _figure_text(slot: int) -> String:
 	var summary := RunManager.upgrade_summary(slot)
 	lines.append("Upgrades: %s" % (summary if summary != "" else "none"))
 	lines.append("Equipment: %s" % (("%s - %s%s" % [item.display_name, item.description, " (permanently attached)" if RunManager.is_locked(slot) else ""]) if item else "none"))
+	if RunManager.deck_equipment2[slot] != null:
+		var item2: EquipmentData = RunManager.deck_equipment2[slot]
+		lines.append("Second item: %s - %s" % [item2.display_name, item2.description])
+	if RunManager.hardened_bonus(slot) > 0.0:
+		lines.append("Battle Hardened: +%d%% knockback dealt" % roundi(RunManager.hardened_bonus(slot) * 100.0))
 	if RunManager.is_bruised(slot):
 		lines.append("Bruised: -20% flick power in the next combat")
 	return "\n".join(lines)

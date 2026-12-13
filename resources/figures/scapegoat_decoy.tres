@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FigureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Decoy"
+label = " "
+description = "A light decoy from the Scapegoat relic: the enemy shoots at it."
+rarity = 0
+color = Color(0.7, 0.55, 0.85, 1)
+radius = 55.0
+mass = 0.5
+bounce = 0.7
+decoy = true
+can_flick = false
+pays_income = false
+accuracy = 0.8

@@ -654,7 +654,7 @@ func _tab_items() -> void:
 	for relic in pool:
 		var on := held.has(relic)
 		grid.add_child(_list_button(("[x] " if on else "[ ] ") + relic.display_name, _toggle_relic.bind(relic), on))
-	_heading("Powers (player only, %d slots; the enemy has no powers)" % config.power_slots)
+	_heading("Powers (player only, %d slots; the enemy has no powers)" % RunManager.power_slot_count())
 	var powers := _grid(2)
 	for power in config.power_pool:
 		var on := SandboxSetup.player_powers.has(power)
@@ -690,7 +690,7 @@ func _toggle_power(power: PowerData) -> void:
 	var list := SandboxSetup.player_powers
 	if list.has(power):
 		list.erase(power)
-	elif list.size() < RunManager.config.power_slots:
+	elif list.size() < RunManager.power_slot_count():
 		list.append(power)
 	_dirty = true
 	_show_tab("Items")

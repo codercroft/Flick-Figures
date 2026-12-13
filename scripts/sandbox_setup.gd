@@ -77,7 +77,7 @@ static func prepare() -> void:
 	run.deck_upgrade.clear()
 	run.relics.assign(player_relics)
 	run.powers.clear()
-	for i in run.config.power_slots:
+	for i in run.power_slot_count():
 		run.powers.append(player_powers[i] if i < player_powers.size() else null)
 	var node := MapNode.new()
 	node.column = 2

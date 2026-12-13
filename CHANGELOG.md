@@ -4,6 +4,12 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-13: new relics (Scapegoat, Two Handed, Big Bag, Big Backed, Battle Hardened, High Status, Pool Party, Smoke Screen)
+- 8 new relics in the pool (shops sell all but Boss High Status; sandbox and Inventory pick them up from the pool). Starter Walls is now Uncommon.
+- Safe Landing: only the first figure flicked each combat, only for the enemy's first turn. Clean Sheet: an extra guaranteed-Rare figure choice instead of a power.
+- Scapegoat decoy (`Main._decoys`), Two Handed second hand (badges, Inventory, equip offer, saves), Big Bag power slot, Battle Hardened per-slot bonus (saved, shown in details).
+- New hooks on `RelicEffect`; `Figure._copy_effect` copies `CombinedAbility`; test `tools/relic_changes_test.gd`.
+
 ## 2026-12-13: equip on receive, skip money, upgrade steps, Fewer Offers per act
 
 - New `EquipOffer`: any equipment you receive (reward, chance drop, Vending Machine, Trader low trade, shop purchase) shows your roster; equip by drag or tap, Send to inventory, or Skip. Normal equip rules. Inventory untouched.

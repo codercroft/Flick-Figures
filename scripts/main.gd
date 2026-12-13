@@ -66,6 +66,9 @@ const MAP_SCENE := "res://scenes/map.tscn"
 var _state := State.PLAYER_TURN
 var _players: Array[Figure] = []
 var _enemies: Array[Figure] = []
+## Scapegoat's decoys: player-side Figures that are targets for the enemy but not part of _players (no flicks, no income, no loss check).
+var _decoys: Array[Figure] = []
+const DECOY_DATA := preload("res://resources/figures/scapegoat_decoy.tres")
 var _last_player_flicker: Figure
 ## What the bonus offer is for: "flick" (a bonus flick), "spray" (a Spitter may spray after its flick) or "toss" (a Cluster may toss
 ## another clustling). The Skip button ends the offer.
@@ -117,6 +120,9 @@ var enemy_flicks_made := 0  # enemy flicks this combat (the Opening Act enemy re
 var _player_turns_started := 0  # player turns this combat (an enemy Safety Net acts on the second)
 var _gate_pending := false  # Out the Gate: the first player turn still owes its second flick
 var _gate_window := false  # the second flick is on offer (Skip button shown)
+var combat_first_flicker: Figure  # Safe Landing: the first player figure flicked this combat
+var first_flick_window := false  # Safe Landing: true from that flick until the next player turn starts
+var _combat_first_flick_done := false
 var turn_first_flicker: Figure  # Safe Landing: the first player figure flicked this turn (cleared when the next player turn starts)
 var enemy_turns_done := 0  # enemy turns FINISHED this combat (the Expandler's aura and knockback grow with it)
 var _enemy_turns_taken := 0  # enemy turns started this combat (relics act on the first)
@@ -195,6 +201,7 @@ func _ready() -> void:
 	_spawn_enemies()
 	if SandboxSetup.active:
 		_sandbox_spawn_entries()
+	_spawn_decoys()
 	if RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS and RunManager.boss != null \
 			and RunManager.boss.creator_box and not _enemies.is_empty():
 		_creator_box = CreatorBox.new()
@@ -414,6 +421,8 @@ func _on_press(index: int, pos: Vector2) -> void:
 ## doesn't advance.
 func _start_player_turn(new_round := true) -> void:
 	turn_first_flicker = null
+	if _combat_first_flick_done:
+		first_flick_window = false  # (Safe Landing ends with the enemy turn that followed the first flick)
 	_end_turn_for_all()  # (the enemy's turn is over)
 	enemy_turns_done = _enemy_turns_taken  # (counts each finished enemy turn once, never an Extra Turn or Out the Gate flick)
 	_clear_temp_buffs(Figure.Team.PLAYER)
@@ -1125,7 +1134,7 @@ func _run_enemy_turn() -> void:
 		await get_tree().physics_frame  # the AI shape-casts in the physics space
 		if serial != _turn_serial:
 			return
-		var choice := ai.choose_flick(_flick_candidates(), _players, board.get_table_rect(), max_flick_force)
+		var choice := ai.choose_flick(_flick_candidates(), _targets(), board.get_table_rect(), max_flick_force)
 		await get_tree().create_timer(enemy_think_time).timeout
 		if serial != _turn_serial:
 			return
@@ -1184,9 +1193,9 @@ func _run_enemy_turn() -> void:
 				shooter.ability.on_bloodlust_bonus(shooter)  # stack first: the AI then plans with the longer slide
 			var extra: Dictionary
 			if not bloodlust and shooter.ability.get_flicks_per_turn(shooter) > 1:  # Speedo: always takes the extra flicks
-				extra = ai.choose_aggressive_flick(shooter, _players, board.get_table_rect(), max_flick_force)
+				extra = ai.choose_aggressive_flick(shooter, _targets(), board.get_table_rect(), max_flick_force)
 			else:
-				extra = ai.choose_flick([shooter], _players, board.get_table_rect(), max_flick_force, ai.bonus_flick_min_score)
+				extra = ai.choose_flick([shooter], _targets(), board.get_table_rect(), max_flick_force, ai.bonus_flick_min_score)
 			await get_tree().create_timer(enemy_think_time).timeout
 			if serial != _turn_serial:
 				return
@@ -1426,7 +1435,7 @@ func _wizard_turn(serial: int) -> bool:
 		if serial != _turn_serial:
 			_wizard_note("turn cut short before summon flick %d" % index)
 			return true
-		var choice := ai.choose_flick([summon], _players, board.get_table_rect(), max_flick_force)
+		var choice := ai.choose_flick([summon], _targets(), board.get_table_rect(), max_flick_force)
 		await get_tree().create_timer(enemy_think_time).timeout
 		if serial != _turn_serial:
 			_wizard_note("turn cut short before summon flick %d" % index)
@@ -1510,7 +1519,7 @@ func _downula_turn(serial: int) -> bool:
 		await get_tree().physics_frame  # the AI shape-casts in the physics space
 		if serial != _turn_serial:
 			return true
-		var choice := ai.choose_flick([_downula], _players, board.get_table_rect(), max_flick_force)
+		var choice := ai.choose_flick([_downula], _targets(), board.get_table_rect(), max_flick_force)
 		await get_tree().create_timer(enemy_think_time).timeout
 		if serial != _turn_serial:
 			return true
@@ -1776,7 +1785,7 @@ func _place_enemy_turrets() -> void:
 		var stats := enemy.ability.get_turret_stats(enemy)
 		if stats.is_empty():
 			continue
-		var spot := ai.choose_turret_spot(enemy, _players, _enemies, stats, arena, board.board_rect, board.get_table_rect())
+		var spot := ai.choose_turret_spot(enemy, _targets(), _enemies, stats, arena, board.board_rect, board.get_table_rect())
 		if spot != Vector2.INF:
 			if arena.place_turret(enemy, spot, stats, board.board_rect):
 				enemy.placed_this_turn = true
@@ -1791,7 +1800,7 @@ func _place_enemy_zones() -> void:
 		var stats := enemy.ability.get_zone_stats(enemy)
 		if stats.is_empty():
 			continue
-		var spot := ai.choose_zone_spot(enemy, _players)
+		var spot := ai.choose_zone_spot(enemy, _targets())
 		if spot != Vector2.INF and arena.place_zone(enemy, spot, stats, board.board_rect):
 			enemy.placed_this_turn = true
 			if not stats.get("keeps_action", false):
@@ -2015,13 +2024,15 @@ func _spawn_players() -> void:
 		return  # (the sandbox spawns its own figures)
 	var deck: Rect2 = board.deck_rect
 	var slot_width := deck.size.x / RunManager.deck.size()
+	RunManager.enforce_equipment_slots()  # (Two Handed: without it second items are in storage)
 	var lucky_dip := RunManager.roll_temporary_equipment()  # Lucky Dip: an item for this combat only
 	for i in RunManager.deck.size():
 		var pos := Vector2(deck.position.x + slot_width * (i + 0.5), deck.get_center().y)
 		var bruised := RunManager.is_bruised(i)
-		var figure := _spawn_figure(Figure.Team.PLAYER, RunManager.deck[i], pos, lucky_dip.get(i, RunManager.deck_equipment[i]),
+		var figure := _spawn_figure(Figure.Team.PLAYER, RunManager.deck[i], pos, lucky_dip.get(i, RunManager.slot_equipment(i)),
 				RunManager.deck_finish[i], RunManager.deck_upgrade[i], {"power": RunManager.config.minigames.bruised_power} if bruised else {})
 		figure.bruised = bruised
+		figure.battle_bonus = RunManager.hardened_bonus(i)  # Battle Hardened
 		figure.equipment_locked = RunManager.is_locked(i)
 		figure.deck_position = pos
 		figure.deck_slot = i
@@ -2115,6 +2126,12 @@ func _spawn_enemies() -> void:
 
 func _spawn_figure(team: Figure.Team, data: FigureData, pos: Vector2, item: EquipmentData = null,
 		finish: FinishData = null, upgrade_state := Vector2i(-1, 0), scale := {}, elite := false) -> Figure:
+	if team == Figure.Team.PLAYER and not data.decoy and not scale.has("relic_mass"):  # Big Backed: more mass for every player figure
+		var mass_bonus := RunManager.relic_player_mass()
+		if mass_bonus != 1.0:
+			scale = scale.duplicate()
+			scale["mass"] = float(scale.get("mass", 1.0)) * mass_bonus
+			scale["relic_mass"] = true  # (Rewind and Splitter pieces reuse this scale: do not multiply twice)
 	var figure: Figure = figure_scene.instantiate()
 	var damping := figure_damping * (1.0 if team == Figure.Team.PLAYER else RunManager.enemy_relic_damping())  # (Grippy Table acts per turn: _apply_grip)
 	figure.setup(data, team, damping, stop_speed, settle_frames, item, finish, RunManager.owned_upgrades(data, upgrade_state), scale, elite)
@@ -2204,6 +2221,52 @@ func transfigure(figure: Figure, data: FigureData) -> Figure:
 	return spawned
 
 
+## What the enemy aims at: the player's figures plus Scapegoat's decoys.
+func _targets() -> Array[Figure]:
+	var all: Array[Figure] = []
+	all.append_array(_players)
+	for decoy in _decoys:
+		if _is_alive(decoy):
+			all.append(decoy)
+	return all
+
+
+## Enemy turns started this combat (1 during the first one). Smoke Screen counts it.
+func enemy_turn_number() -> int:
+	return _enemy_turns_taken
+
+
+## Scapegoat: the decoy appears next to a random enemy (or anywhere free on the enemy half). `at` = a remembered spot (Rewind).
+func _spawn_decoys() -> void:
+	var mass := RunManager.relic_decoy_mass()
+	if mass <= 0.0:
+		return
+	await get_tree().physics_frame  # (the enemies are in the physics space by now: the free-spot check sees them)
+	var radius: float = DECOY_DATA.radius
+	var spot := Vector2.INF
+	var candidates: Array[Figure] = _enemies.duplicate()
+	candidates.shuffle()
+	for enemy in candidates:
+		if _is_alive(enemy):
+			spot = _free_spot_near(enemy, radius, 25.0)
+			if spot != Vector2.INF:
+				break
+	if spot == Vector2.INF:
+		spot = _free_spot_anywhere(radius)
+	if spot != Vector2.INF:
+		_spawn_decoy(spot, mass)
+
+
+func _spawn_decoy(spot: Vector2, mass: float) -> Figure:
+	var decoy := _spawn_figure(Figure.Team.PLAYER, DECOY_DATA, spot)
+	decoy.on_deck = false
+	decoy.flickable = false
+	decoy.set_size(decoy.radius, mass)
+	decoy.modulate.a = 0.85
+	_decoys.append(decoy)
+	return decoy
+
+
 func _all_figures() -> Array[Figure]:
 	var all: Array[Figure] = []
 	all.append_array(_players)
@@ -2215,7 +2278,9 @@ func _knock_off_fallen_figures() -> void:
 	var table: Rect2 = board.get_table_rect()
 	var fallen_enemies: Array[Figure] = []
 	var fallen_players: Array[Figure] = []
-	for figure in _all_figures():
+	var everyone := _all_figures()
+	everyone.append_array(_decoys)
+	for figure in everyone:
 		if not table.has_point(figure.global_position) and not figure.held:
 			if figure.bubble_rounds > 0:
 				_stop_at_edge(figure, table)  # Bubble Shield
@@ -2230,13 +2295,14 @@ func _knock_off_fallen_figures() -> void:
 				continue
 			if figure.ability.on_left_table(figure, table):
 				continue  # saved (e.g. Ghost wrapped around)
-			if figure.team == Figure.Team.PLAYER and RunManager.relic_saves_figure(self, figure):
+			if figure.team == Figure.Team.PLAYER and not figure.data.decoy and RunManager.relic_saves_figure(self, figure):
 				continue  # saved by a relic (Second Wind)
-			if figure.team == Figure.Team.PLAYER:
-				_figures_lost += 1
+			if figure.team == Figure.Team.PLAYER and not figure.data.decoy:
+				_figures_lost += 1  # (a decoy is not one of your figures)
 			_count_kill(figure)
 			_players.erase(figure)
 			_enemies.erase(figure)
+			_decoys.erase(figure)
 			figure.knock_off(knock_off_fade_time)
 			if figure.team == Figure.Team.ENEMY:
 				fallen_enemies.append(figure)
@@ -2259,6 +2325,10 @@ func _knock_off_fallen_figures() -> void:
 func _on_any_flick(figure: Figure, _impulse: Vector2) -> void:
 	if figure.team == Figure.Team.PLAYER and not is_instance_valid(turn_first_flicker):
 		turn_first_flicker = figure
+	if figure.team == Figure.Team.PLAYER and not _combat_first_flick_done:
+		_combat_first_flick_done = true
+		combat_first_flicker = figure
+		first_flick_window = true
 	_flicker = figure
 	_flick_kills = 0
 	_nudge_kills.clear()
@@ -2277,11 +2347,12 @@ func _count_kill(fallen: Figure) -> void:
 func force_knock_off(figure: Figure) -> void:
 	if not _is_alive(figure):
 		return
-	if figure.team == Figure.Team.PLAYER:
+	if figure.team == Figure.Team.PLAYER and not figure.data.decoy:
 		_figures_lost += 1
 	_count_kill(figure)
 	_players.erase(figure)
 	_enemies.erase(figure)
+	_decoys.erase(figure)
 	figure.knock_off(knock_off_fade_time)
 	if figure.team == Figure.Team.ENEMY:
 		for player in _players:
@@ -2300,7 +2371,7 @@ func refresh_equipment(slot: int) -> void:
 	for figure in _players:
 		# (only the slot's own figure: Splitter minis share the slot number, and a demoted figure is no longer that figure)
 		if figure.deck_slot == slot and _is_alive(figure) and figure.base_data == RunManager.deck[slot]:
-			figure.set_equipment(RunManager.deck_equipment[slot])
+			figure.set_equipment(RunManager.slot_equipment(slot))
 
 
 
@@ -2317,6 +2388,7 @@ func retire_figure(figure: Figure) -> void:
 		return
 	_players.erase(figure)
 	_enemies.erase(figure)
+	_decoys.erase(figure)
 	figure.knock_off(knock_off_fade_time, true)
 
 
@@ -2399,9 +2471,13 @@ func _take_snapshot() -> void:
 			"deck_position": figure.deck_position, "radius": figure.radius, "mass": figure.mass,
 			"shrunk": figure.shrunk, "shrunk_power": figure.shrunk_power, "frozen": figure.frozen_rounds, "bubble": figure.bubble_rounds,
 			"equipment": figure.equipment, "finish": figure.finish, "upgrade": figure.upgrade_state,
-			"scale": figure.scale_factors, "elite": figure.elite,
+			"scale": figure.scale_factors, "elite": figure.elite, "battle_bonus": figure.battle_bonus,
 		})
-	_snapshot = {"fat_phase": _fat_man.phase if _fat_man != null else 0, "fat_hits": _fat_man.stomach.hits if _fat_man != null else 0, "player_flicks": player_flicks, "turns_done": player_turns_done, "figures": list, "boost": flick_boost, "extra": extra_turns, "enemy_flicks": _enemy_flicks}
+	var decoy_spots: Array[Vector2] = []
+	for decoy in _decoys:
+		if _is_alive(decoy):
+			decoy_spots.append(decoy.global_position)
+	_snapshot = {"decoys": decoy_spots, "fat_phase": _fat_man.phase if _fat_man != null else 0, "fat_hits": _fat_man.stomach.hits if _fat_man != null else 0, "player_flicks": player_flicks, "turns_done": player_turns_done, "figures": list, "boost": flick_boost, "extra": extra_turns, "enemy_flicks": _enemy_flicks}
 
 
 ## Rewind: replaces every figure with a fresh copy from before the last flick (so knocked-off
@@ -2422,6 +2498,9 @@ func rewind() -> bool:
 		child.queue_free()
 	_players.clear()
 	_enemies.clear()
+	_decoys.clear()
+	for spot in _snapshot.get("decoys", []):
+		_spawn_decoy(spot, RunManager.relic_decoy_mass())
 	for entry in _snapshot.figures:
 		var figure := _spawn_figure(entry.team, entry.data, entry.position, entry.equipment, entry.finish, entry.upgrade,
 				entry.scale, entry.elite)
@@ -2429,6 +2508,7 @@ func rewind() -> bool:
 		figure.shrunk = entry.shrunk
 		figure.shrunk_power = entry.get("shrunk_power", 1.0)
 		figure.deck_position = entry.deck_position
+		figure.battle_bonus = entry.get("battle_bonus", 0.0)
 		figure.turn_flicks = entry.turn_flicks
 		if entry.team == Figure.Team.PLAYER:
 			figure.on_deck = entry.on_deck

@@ -143,3 +143,45 @@ func get_reward_choice_bonus() -> int:
 ## A combat was won. `info` has "figures_lost". Return a short message for the reward screen, or "".
 func on_combat_won(_run, _info: Dictionary) -> String:
 	return ""
+
+
+## --- Newer hooks ---
+
+## Multiplies the mass of every player figure (Big Backed).
+func get_player_mass_multiplier() -> float:
+	return 1.0
+
+
+## Extra power slots (Big Bag).
+func get_extra_power_slots() -> int:
+	return 0
+
+
+## Extra equipment items each figure can hold (Two Handed).
+func get_extra_equipment_slots() -> int:
+	return 0
+
+
+## Scapegoat: above 0 spawns a decoy of this mass at the start of each combat.
+func get_decoy_mass() -> float:
+	return 0.0
+
+
+## Battle Hardened: knockback dealt every roster figure gains after a won combat (0.02 = +2%).
+func get_hardened_gain() -> float:
+	return 0.0
+
+
+## High Status: chance that a figure reward screen has one choice guaranteed Rare.
+func get_guaranteed_rare_chance() -> float:
+	return 0.0
+
+
+## Pool Party: multiplies the knockback a Doused ENEMY figure takes (on top of the Douse itself).
+func get_doused_enemy_knockback_multiplier() -> float:
+	return 1.0
+
+
+## Smoke Screen: extra aim error (degrees) for every enemy shot right now (main = the Main node).
+func get_enemy_aim_error_degrees(_main) -> float:
+	return 0.0

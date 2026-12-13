@@ -52,3 +52,24 @@ func rarity_name() -> String:
 
 func rarity_color() -> Color:
 	return RARITY_COLORS[clampi(rarity, 0, 2)]
+
+
+## Two items worn at once (Two Handed) as one: stats multiply or add, both effects run, the label joins the two.
+static func merged(a: EquipmentData, b: EquipmentData) -> EquipmentData:
+	var both := EquipmentData.new()
+	both.display_name = "%s + %s" % [a.display_name, b.display_name]
+	both.label = a.label.left(1) + b.label.left(1)
+	both.description = a.description + "\n" + b.description
+	both.color = a.color
+	both.rarity = maxi(a.rarity, b.rarity)
+	both.economy = a.economy or b.economy
+	both.player_only = a.player_only or b.player_only
+	both.mass_multiplier = a.mass_multiplier * b.mass_multiplier
+	both.bounce_bonus = a.bounce_bonus + b.bounce_bonus
+	both.damping_multiplier = a.damping_multiplier * b.damping_multiplier
+	both.income_bonus = a.income_bonus + b.income_bonus
+	if a.effect != null and b.effect != null:
+		both.effect = CombinedAbility.new(a.effect, b.effect)
+	else:
+		both.effect = a.effect if a.effect != null else b.effect
+	return both

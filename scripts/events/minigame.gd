@@ -261,7 +261,7 @@ func spawn_deck_figure(slot: int, team: Figure.Team, pos: Vector2, plain := fals
 	else:
 		var state: Vector2i = RunManager.deck_upgrade[slot]
 		var bruised := RunManager.is_bruised(slot)
-		figure.setup(data, team, figure_damping, stop_speed, settle_frames, RunManager.deck_equipment[slot], RunManager.deck_finish[slot],
+		figure.setup(data, team, figure_damping, stop_speed, settle_frames, RunManager.slot_equipment(slot), RunManager.deck_finish[slot],
 				RunManager.owned_upgrades(data, state), {"power": config().bruised_power} if bruised else {}, false)
 		figure.upgrade_state = state
 		figure.bruised = bruised

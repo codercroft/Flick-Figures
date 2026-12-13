@@ -44,6 +44,8 @@ static func save(run, pending_node := -1) -> void:
 		"deck": _paths(run.deck),
 		"picked": _paths(run.picked_figures),
 		"deck_equipment": _paths(run.deck_equipment),
+		"deck_equipment2": _paths(run.deck_equipment2),
+		"deck_hardened": run.deck_hardened.duplicate(),
 		"deck_finish": _paths(run.deck_finish),
 		"deck_locked": run.deck_locked.duplicate(),
 		"deck_bruised": run.deck_bruised.duplicate(),
@@ -98,6 +100,8 @@ static func load_into(run) -> int:
 
 	run.deck.clear()
 	run.deck_equipment.clear()
+	run.deck_equipment2.clear()
+	run.deck_hardened.clear()
 	run.deck_finish.clear()
 	run.deck_upgrade.clear()
 	var deck_paths: Array = data.get("deck", [])
@@ -106,6 +110,9 @@ static func load_into(run) -> int:
 		var figure = _load(REMOVED_FIGURES[deck_paths[i]] if removed else deck_paths[i])
 		run.deck.append(figure if figure is FigureData else run.config.starting_figure)
 		run.deck_equipment.append(_item(data, "deck_equipment", i, EquipmentData))
+		run.deck_equipment2.append(_item(data, "deck_equipment2", i, EquipmentData))
+		var hardened: Array = data.get("deck_hardened", [])
+		run.deck_hardened.append(float(hardened[i]) if i < hardened.size() else 0.0)
 		run.deck_finish.append(_item(data, "deck_finish", i, FinishData))
 		# (a removed figure's replacement starts with no upgrades: the old tiers belonged to its old tree)
 		run.deck_upgrade.append(RunManager.NO_UPGRADE if removed else _upgrade_state(data, i, run.deck[i]))
@@ -133,7 +140,8 @@ static func load_into(run) -> int:
 	for path in data.get("powers", []):
 		var power = _load(path)
 		run.powers.append(power if power is PowerData else null)
-	while run.powers.size() < run.config.power_slots:
+	run.sync_power_slots()
+	while run.powers.size() < run.power_slot_count():
 		run.powers.append(null)
 	run.act_bosses.clear()
 	for path in data.get("act_bosses", []):
