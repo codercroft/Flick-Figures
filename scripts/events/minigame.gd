@@ -65,6 +65,7 @@ var _next_scene := MAP_SCENE
 
 func _ready() -> void:
 	RunManager.combat = null
+	MusicManager.set_music_state(RunManager.act + 1, MusicManager.EVENT)
 	if use_table_art:
 		TiledBackdrop.add_table_area(self, board_rect)  # the halftone art is the playing surface
 	camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT

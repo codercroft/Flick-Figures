@@ -57,6 +57,7 @@ func _ready() -> void:
 	_root.add_theme_constant_override("separation", 22)
 	_overlay.add_child(_root)
 	_show_main()
+	MusicManager.set_music_state(0, MusicManager.MENU)
 
 
 # --- The six bars ------------------------------------------------------------------------
@@ -257,8 +258,8 @@ func _show_settings() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(spacer)
 	_label("Settings", 64, Color.WHITE, true)
-	_slider("Game sounds", AudioManager.sfx_volume, AudioManager.set_sfx_volume, func(): AudioManager.play_clack(1200.0))
-	_slider("Menu sounds", AudioManager.ui_volume, AudioManager.set_ui_volume, AudioManager.play_confirm)
+	_slider("Music", AudioManager.music_volume, AudioManager.set_music_volume, func(): pass)
+	_slider("Sound effects", AudioManager.sfx_volume, AudioManager.set_effects_volume, func(): AudioManager.play_clack(1200.0))
 	var mute := CheckButton.new()
 	mute.text = "Mute all sound"
 	mute.button_pressed = AudioManager.muted

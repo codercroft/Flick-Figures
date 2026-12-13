@@ -16,6 +16,7 @@ const UI_DIR := "res://audio/ui/"
 const SETTINGS_PATH := "user://audio.cfg"
 const SFX_BUS := "SFX"
 const UI_BUS := "UI"
+const MUSIC_BUS := "Music"
 const VOICES := 10  # how many sounds can play at once on each bus
 
 const SFX_FILES := ["clack_plastic", "clack_wall", "boom", "implosion", "fall_pop", "flick"]
@@ -35,7 +36,12 @@ const CONFIRM_WORDS := ["done", "confirm", "continue", "ok", "take", "start", "y
 	set(value):
 		ui_volume = clampf(value, 0.0, 1.0)
 		_apply_volumes()
-## Silences everything.
+## Volume of the music (0 to 1; `MusicManager` plays it on the "Music" bus).
+@export_range(0.0, 1.0) var music_volume := 0.7:
+	set(value):
+		music_volume = clampf(value, 0.0, 1.0)
+		_apply_volumes()
+## Silences everything: game sounds, menu sounds and music.
 var muted := false:
 	set(value):
 		muted = value
@@ -62,6 +68,8 @@ var muted := false:
 @export var boom_quiet_db := -12.0
 @export var boom_loud_db := 0.0
 @export var boom_gap_ms := 70
+## Explosions at least this big (0.2 to 1 of full size) dip the music a little.
+@export_range(0.2, 1.0) var boom_duck_size := 0.6
 
 @export_group("Other game sounds")
 @export var flick_db := -9.0
@@ -85,6 +93,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_add_bus(SFX_BUS)
 	_add_bus(UI_BUS)
+	_add_bus(MUSIC_BUS)
 	for i in VOICES:
 		_sfx_players.append(_make_player(SFX_BUS))
 		_ui_players.append(_make_player(UI_BUS))
@@ -116,6 +125,8 @@ func play_boom(radius: float) -> void:
 	if not _throttle("boom", boom_gap_ms, size):
 		return
 	_play(_sfx_players, "boom", lerpf(boom_quiet_db, boom_loud_db, size), lerpf(1.25, 0.85, size) * _wobble(), true)
+	if size >= boom_duck_size:
+		_duck_music()
 
 
 func play_implosion() -> void:
@@ -162,6 +173,7 @@ func play_reveal() -> void:
 ## A combat was won.
 func play_fanfare() -> void:
 	_play_ui("fanfare")
+	_duck_music()
 
 
 # --- Settings ----------------------------------------------------------------------------
@@ -180,6 +192,20 @@ func set_sfx_volume(value: float) -> void:
 	settings_changed.emit()
 
 
+func set_music_volume(value: float) -> void:
+	music_volume = value
+	_save_settings()
+	settings_changed.emit()
+
+
+## The "Sound effects" slider: game sounds and menu sounds together.
+func set_effects_volume(value: float) -> void:
+	sfx_volume = value
+	ui_volume = value
+	_save_settings()
+	settings_changed.emit()
+
+
 func set_ui_volume(value: float) -> void:
 	ui_volume = value
 	_save_settings()
@@ -192,6 +218,7 @@ func _load_settings() -> void:
 		return
 	sfx_volume = file.get_value("audio", "sfx_volume", sfx_volume)
 	ui_volume = file.get_value("audio", "ui_volume", ui_volume)
+	music_volume = file.get_value("audio", "music_volume", music_volume)
 	muted = file.get_value("audio", "muted", muted)
 
 
@@ -199,12 +226,13 @@ func _save_settings() -> void:
 	var file := ConfigFile.new()
 	file.set_value("audio", "sfx_volume", sfx_volume)
 	file.set_value("audio", "ui_volume", ui_volume)
+	file.set_value("audio", "music_volume", music_volume)
 	file.set_value("audio", "muted", muted)
 	file.save(SETTINGS_PATH)
 
 
 func _apply_volumes() -> void:
-	for pair in [[SFX_BUS, sfx_volume], [UI_BUS, ui_volume]]:
+	for pair in [[SFX_BUS, sfx_volume], [UI_BUS, ui_volume], [MUSIC_BUS, music_volume]]:
 		var index := AudioServer.get_bus_index(pair[0])
 		if index < 0:
 			continue  # (a setter ran before the buses exist)
@@ -226,12 +254,21 @@ func _add_bus(bus_name: String) -> void:
 func _make_player(bus_name: String) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.bus = bus_name
+	# Web: Godot's default "sample" playback ignores buses made in code (the sounds came out silent in the browser),
+	# so every player is mixed by the engine itself.
+	player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(player)
 	return player
 
 
 func _load(path: String) -> AudioStream:
 	return load(path) if ResourceLoader.exists(path) else null
+
+
+func _duck_music() -> void:
+	var music := get_node_or_null("/root/MusicManager")
+	if music != null and not demo_muted:
+		music.duck(music.config.sfx_duck_db, music.config.sfx_duck_hold)
 
 
 func _wobble() -> float:

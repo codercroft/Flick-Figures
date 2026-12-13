@@ -152,6 +152,8 @@ const BOTTOM_UI_HEIGHT := 250.0
 
 func _ready() -> void:
 	RunManager.combat = self
+	if not SandboxSetup.active:
+		MusicManager.set_music_state(RunManager.act + 1, _music_context())
 	add_child(_top_bar)
 	var insets := SafeArea.insets()
 	ui.apply_bottom_inset(insets.bottom)
@@ -1957,6 +1959,15 @@ func _apply_grip() -> void:
 			figure.set_grip(factor)
 
 
+## The music state of this fight (see MusicManager).
+func _music_context() -> String:
+	if RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS:
+		return MusicManager.BOSS
+	if RunManager.node != null and RunManager.node.type == MapNode.Type.ELITE:
+		return MusicManager.ELITE
+	return MusicManager.COMBAT
+
+
 func _end_game(won: bool) -> void:
 	_state = State.GAME_OVER
 	turret_side = -1
@@ -1990,6 +2001,7 @@ func _end_game(won: bool) -> void:
 			await get_tree().create_timer(reward_delay).timeout
 			get_tree().change_scene_to_file(REWARD_SCENE)
 			return
+	MusicManager.set_music_state(RunManager.act + 1, MusicManager.VICTORY if won else MusicManager.DEFEAT)
 	RunManager.end_run(won)  # the run is over: it goes into the history and its save is deleted
 	ui.show_result(RunManager.run_over_text(won))
 	await get_tree().create_timer(restart_tap_delay).timeout

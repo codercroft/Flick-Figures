@@ -15,6 +15,7 @@ var view := MapView.new()
 
 func _ready() -> void:
 	RunManager.autosave()  # arriving at the map saves the run
+	MusicManager.set_music_state(RunManager.act + 1, MusicManager.MAP)
 	add_child(top_bar)
 	var insets := SafeArea.insets()
 	var column := VBoxContainer.new()

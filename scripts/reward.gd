@@ -23,6 +23,7 @@ var earned_label: Label
 
 
 func _ready() -> void:
+	MusicManager.set_music_state(RunManager.act + 1, MusicManager.REWARD)
 	add_child(frame)
 	column = frame.content
 	title = frame.title

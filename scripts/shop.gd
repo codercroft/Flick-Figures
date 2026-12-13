@@ -15,6 +15,7 @@ var _pending: ShopOffer  # the offer waiting for the player to pick a figure
 
 
 func _ready() -> void:
+	MusicManager.set_music_state(RunManager.act + 1, MusicManager.SHOP)
 	add_child(frame)
 	column = frame.content
 	title = frame.title

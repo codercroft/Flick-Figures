@@ -166,6 +166,45 @@ html, body {
 const BUILD = '__BUILD__';
 const DEPLOYED = BUILD.indexOf('__') !== 0;
 
+// --- Audio unlock -----------------------------------------------------------------------
+// Browsers keep audio silent until the first finished tap. Every AudioContext the engine creates is remembered here;
+// the game shows a "Tap to start" screen, and a tap (or key press) resumes them all. iPhone: web audio also follows the
+// ringer switch, so a phone on silent plays no sound at all (nothing a page can do about that).
+(function () {
+	const contexts = [];
+	['AudioContext', 'webkitAudioContext'].forEach(function (name) {
+		const Original = window[name];
+		if (!Original) { return; }
+		const Patched = function () {
+			const ctx = new (Function.prototype.bind.apply(Original, [null].concat(Array.prototype.slice.call(arguments))))();
+			contexts.push(ctx);
+			return ctx;
+		};
+		Patched.prototype = Original.prototype;
+		window[name] = Patched;
+	});
+	window.flickAudioContexts = contexts;
+	window.flickAudioRunning = function () {
+		return contexts.length > 0 && contexts.every(function (c) { return c.state === 'running'; });
+	};
+	window.flickUnlockAudio = function () {
+		contexts.forEach(function (ctx) {
+			if (ctx.state !== 'running') { ctx.resume().catch(function () {}); }
+			try { // a silent blip: iOS only counts audio started inside the tap as unlocked
+				const src = ctx.createBufferSource();
+				src.buffer = ctx.createBuffer(1, 1, 22050);
+				src.connect(ctx.destination);
+				src.start(0);
+			} catch (e) { /* fine */ }
+		});
+	};
+	['touchend', 'pointerup', 'click', 'keydown'].forEach(function (type) {
+		window.addEventListener(type, function () {
+			window.flickUnlockAudio();
+		}, {capture: true, passive: true});
+	});
+}());
+
 // --- Safe areas -----------------------------------------------------------------------
 // The game asks for the notch / home bar insets in its own 1080-wide units (see scripts/safe_area.gd).
 (function () {

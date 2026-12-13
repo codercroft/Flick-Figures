@@ -11,6 +11,7 @@ var _done := false
 
 
 func _ready() -> void:
+	MusicManager.set_music_state(RunManager.act + 1, MusicManager.EVENT)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(frame)

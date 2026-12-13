@@ -4,6 +4,15 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-13: music system (two tracks, states, crossfades, web tap-to-start)
+
+- NEW `MusicManager` autoload + `MusicConfig` / `MusicTrack` / `MusicRule` / `MusicStinger` resources (`resources/music_config.tres`). Screens report (act, context); rules pick the track; stem sets (AudioStreamSynchronized layers with faded volumes), stingers (optionally on the next beat or bar from the track's BPM) and ducking under big explosions / the fanfare are built and tested but unused by the data for now (no stinger files yet).
+- Music: `flick_figures_amb_1` (125 BPM) on the menu and act 1, `track_2` (142 BPM) from act 2 on, crossfade 2 s. Converted to Ogg Vorbis q5 (amb_1 cut at the end of bar 113 = 216.96 s, track_2 untouched), loop on. MP3s moved to `audio/music/source/` (`.gdignore`, excluded from both exports); `tools/convert_music.sh`.
+- Settings: Music and Sound effects sliders (effects = game + menu sounds); new Music bus; mute covers it.
+- WEB FIX: sound effects were silent in the browser (Godot's default web sample playback ignores buses created in code); every player now uses stream playback. Web also gets a "Tap to start" cover and an AudioContext resume in `web/shell.html`. Verified in headless Chromium: suspended and silent before the tap, running and audible after, music slider 0 silences the music, button and slider sounds are audible.
+- Hooks: main menu, map, combat (elite / boss / combat), reward, shop, events and minigames, run victory / defeat. New test `tools/music_test.gd` (48 checks). Also in this commit: the sprite sheet / .import files you pushed.
+- Open: no stinger or stem files yet; iPhone silent switch mutes web audio.
+
 ## 2026-12-13: rarity swaps, Bloodluster nerf, tap/hold hints, Wikka Wat Seek, Count Downula rework
 
 - Rarity: Juicer Uncommon -> Common, Absorber Common -> Uncommon (`rarity` in the figure files; STATE.md / CLAUDE.md lists updated).
