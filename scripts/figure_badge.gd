@@ -47,7 +47,17 @@ func _draw() -> void:
 		draw_string(font, center + Vector2(-radius, font_size * 0.35), "???", HORIZONTAL_ALIGNMENT_CENTER,
 				radius * 2.0, font_size, Color(0.3, 0.32, 0.4))
 		return
-	draw_circle(center, radius, data.color)
+	var picture: FigureSprite = data.sprite if data.sprite != null and data.sprite.is_valid() else null
+	var wanted_filter := CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	if picture != null:
+		wanted_filter = CanvasItem.TEXTURE_FILTER_LINEAR if picture.smooth else CanvasItem.TEXTURE_FILTER_NEAREST
+	if texture_filter != wanted_filter:
+		texture_filter = wanted_filter  # (takes effect on the next redraw)
+	if picture != null:  # its resting picture instead of the placeholder circle
+		var rect := picture.dest_rect(radius)
+		draw_texture_rect_region(picture.texture, Rect2(center + rect.position, rect.size), picture.frame_rect(picture.rest_frame()))
+	else:
+		draw_circle(center, radius, data.color)
 	draw_arc(center, radius - 4.0, 0.0, TAU, 48, Figure.PLAYER_RING, 8.0, true)
 	for i in upgraded:
 		draw_circle(center + Vector2(radius, -radius) * 0.7 + Vector2(-radius * 0.3 * i, radius * 0.08 * i), radius * 0.14, Color(1.0, 0.82, 0.25))
@@ -64,6 +74,8 @@ func _draw() -> void:
 		var bc := center + Vector2(-radius, -radius) * 0.6
 		draw_rect(Rect2(bc + Vector2(-radius * 0.3, -radius * 0.09), Vector2(radius * 0.6, radius * 0.18)), Color(0.95, 0.8, 0.65))
 		draw_rect(Rect2(bc + Vector2(-radius * 0.3, -radius * 0.09), Vector2(radius * 0.6, radius * 0.18)), Color(0.45, 0.25, 0.15), false, 2.0)
+	if picture != null and picture.hide_label:
+		return
 	draw_circle(center + Vector2(-radius, -radius) * 0.3, radius * 0.22, data.color.lightened(0.4))
 	var label := data.label if data.label != "" else data.display_name.left(1)
 	var ink := data.color.darkened(0.5)

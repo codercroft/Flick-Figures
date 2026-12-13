@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-13: figure sprites (Crazy Man roll)
+
+- New optional `FigureData.sprite` (`FigureSprite`, `SpriteAnimation`, `scripts/figure_sprite*.gd`, `scripts/sprites/`): sprite sheet, frame size, frames, fps, loop mode. Figures without one keep the placeholder.
+- `FigureSpriteLayer` is a child drawn BEHIND the figure (`show_behind_parent`), so rings, pips, badges, finish and Douse stay on top. Scaled so the art circle matches the collision radius (`circle_diameter` 268, offset (-4, 0)); nearest filtering.
+- Crazy Man: face at rest, roll plays while moving (fps 14, rate = speed/900 clamped 0.35-3.0), turns to the travel direction (art rolls down, `travel_angle_degrees` 90), rolls on to the face when settling, a bounce reverses the roll for 0.16 s. LOOP wraps from the face to the 7.
+- Badge (deck strip, Compendium, Inventory) shows the rest frame. `Figure.body_transform()` shared by circle and sprite.
+- SPRITES.md describes the format for artists (written from what was built; no spec arrived). Test: `tools/sprite_test.gd`.
+
 ## 2026-12-13: music system (two tracks, states, crossfades, web tap-to-start)
 
 - NEW `MusicManager` autoload + `MusicConfig` / `MusicTrack` / `MusicRule` / `MusicStinger` resources (`resources/music_config.tres`). Screens report (act, context); rules pick the track; stem sets (AudioStreamSynchronized layers with faded volumes), stingers (optionally on the next beat or bar from the track's BPM) and ducking under big explosions / the fanfare are built and tested but unused by the data for now (no stinger files yet).

@@ -11,6 +11,8 @@ extends Resource
 ## Small picture drawn under the label that hints at what the figure does.
 @export var icon := FigureIcons.Icon.NONE
 @export var color := Color.WHITE
+## Optional picture (sprite sheet + animation settings). Empty = the placeholder circle, letter and icon. See SPRITES.md.
+@export var sprite: FigureSprite
 @export var radius := 60.0
 @export var mass := 1.0
 @export_range(0.0, 1.0) var bounce := 0.7

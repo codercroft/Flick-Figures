@@ -133,6 +133,7 @@ var bummed_stats := {}
 var bummed_extra := 0  # takeovers left after leaving a Bummer's aura (Gloom tier 3)
 var doused_juice := false  # the weaker Juicer version (lighter tint); an Alchemist zone replaces it
 var _circle: CircleShape2D
+var _sprite_layer: FigureSpriteLayer  # the picture behind the drawing, when data.sprite is set (see SPRITES.md)
 
 var _last_velocity := Vector2.ZERO
 var _prev_velocity := Vector2.ZERO  # the step before _last_velocity (to see speed before an impact)
@@ -229,6 +230,7 @@ func setup(figure_data: FigureData, figure_team: Team, base_damping: float, spee
 			_upgrade_effects.append(_copy_effect(u.extra_effect))
 	_finish_effect = _copy_effect(finish.effect if finish != null else null)
 	_rebuild_ability()
+	_refresh_sprite()
 
 
 func _copy_effect(effect: FigureAbility) -> FigureAbility:
@@ -415,6 +417,27 @@ func _update_collision() -> void:
 		collision_mask = LAYER_FLICKED | LAYER_ENEMY | LAYER_ARENA
 
 
+## The transform of the body drawing: squash / stretch along the hit direction and the knock-off pop, undoing the
+## node's own rotation. The placeholder circle and the sprite both use it, so they always line up.
+func body_transform() -> Transform2D:
+	var stretch := maxf(1.0 + _squash_amount, 0.2)
+	return Transform2D(_squash_angle - rotation, Vector2(stretch, 1.0 / stretch) * (1.0 + _pop), 0.0, Vector2.ZERO)
+
+
+## Adds, updates or removes the sprite picture to match `data.sprite`.
+func _refresh_sprite() -> void:
+	var picture: FigureSprite = data.sprite if data != null else null
+	if picture == null or not picture.is_valid():
+		if _sprite_layer != null:
+			_sprite_layer.queue_free()
+			_sprite_layer = null
+		return
+	if _sprite_layer == null:
+		_sprite_layer = FigureSpriteLayer.new()
+		add_child(_sprite_layer)
+	_sprite_layer.setup(self, picture)
+
+
 func _draw() -> void:
 	ability.draw_body(self)
 	# A faint circle shows the aura (Crazy Man) around the figure.
@@ -433,21 +456,23 @@ func _draw() -> void:
 	var stretch := maxf(1.0 + _squash_amount, 0.2)
 	draw_set_transform(Vector2.ZERO, _squash_angle - rotation, Vector2(stretch, 1.0 / stretch) * (1.0 + _pop))
 	var own_body := ability.draws_own_body(self)  # (Trangle draws its triangle in draw_body)
+	var has_picture := _sprite_layer != null  # a sprite (drawn behind this, by FigureSpriteLayer) replaces the placeholder body
 	if not own_body:
-		draw_circle(Vector2.ZERO, radius, fill)
+		if not has_picture:
+			draw_circle(Vector2.ZERO, radius, fill)
 		# The ring shows which side the figure is on (any figure can be on either side).
 		draw_arc(Vector2.ZERO, radius - 4.0, 0.0, TAU, 48, ENEMY_RING if team == Team.ENEMY else PLAYER_RING, 8.0, true)
 	draw_set_transform(Vector2.ZERO, -rotation, Vector2.ONE * (1.0 + _pop))
 	if selected:
 		draw_arc(Vector2.ZERO, radius + 10.0, 0.0, TAU, 48, Color(1.0, 0.9, 0.3), 8.0, true)
-	if not own_body:
+	if not own_body and not has_picture:
 		draw_circle(Vector2(-radius, -radius) * 0.3, radius * 0.22, fill.lightened(0.4))
 	_draw_finish()
 	_draw_doused()
 	_draw_sticky()
 	_draw_wrap_gift()
 	# A short label so you can tell figures apart (the first letter of the name by default).
-	if not ability.draws_own_label(self):
+	if not ability.draws_own_label(self) and not (has_picture and data.sprite.hide_label):
 		var label := data.label if data.label != "" else data.display_name.left(1)
 		var font_size := int(radius * (1.0 if label.length() <= 1 else 0.75))
 		var ink := fill.darkened(0.5)
@@ -1089,6 +1114,7 @@ func transform_into(new_data: FigureData) -> void:
 		physics_material_override.bounce = clampf(data.bounce + (equipment.bounce_bonus if equipment != null else 0.0), 0.0, 1.0)
 	upgrades.clear()
 	upgrade_state = Vector2i(-1, 0)
+	_refresh_sprite()
 	queue_redraw()
 
 
