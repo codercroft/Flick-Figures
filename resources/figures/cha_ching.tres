@@ -1,14 +1,16 @@
-[gd_resource type="Resource" script_class="FigureData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="FigureData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
 
 [ext_resource type="Script" path="res://scripts/abilities/cha_ching_ability.gd" id="2"]
 
+[ext_resource type="Resource" path="res://resources/figure_sprites/cha_ching.tres" id="9_sprite"]
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("2")
 
 [resource]
 script = ExtResource("1")
+sprite = ExtResource("9_sprite")
 display_name = "Cha-ching"
 description = "+$2 if it survives to a win, and +$1 for each enemy knocked off while it is on the table."
 label = "CC"

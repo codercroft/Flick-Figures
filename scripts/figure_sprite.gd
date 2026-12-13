@@ -21,6 +21,15 @@ extends Resource
 ## Hide the placeholder letter / icon on the figure (the picture shows who it is).
 @export var hide_label := true
 
+@export_group("State art")
+## Optional resting pictures by state (one single frame each, same size as `frame_size`). An ability picks the state
+## with `FigureAbility.get_sprite_state()`; while the figure rests, that picture replaces the sheet's rest frame (the
+## roll is unchanged). Add a state = add a texture here (and a number to `state_scales`) and return its index from the ability.
+@export var state_textures: Array[Texture2D] = []
+## Draw size of each state picture (1 = as drawn). Use it to normalise art that was drawn bigger or smaller than the
+## sheet's body (Piggy Bank, Spitter and Eater are resized by the game itself, so their art must not grow twice).
+@export var state_scales := PackedFloat32Array()
+
 @export_group("Rolling")
 ## Speed (px/s) at which the roll plays at its own fps. Faster = quicker roll, slower = slower roll.
 @export var reference_speed := 900.0
@@ -68,6 +77,16 @@ func scale_for_radius(radius: float) -> float:
 ## Where to draw a frame so the circle's centre sits on the origin, at the given figure radius.
 func dest_rect(radius: float) -> Rect2:
 	var s := scale_for_radius(radius)
+	return Rect2(-(Vector2(frame_size) * 0.5 + circle_offset) * s, Vector2(frame_size) * s)
+
+
+func has_state(state: int) -> bool:
+	return state >= 0 and state < state_textures.size() and state_textures[state] != null
+
+
+## Where to draw a state picture (like `dest_rect`, times the state's scale around the circle's centre).
+func state_dest_rect(radius: float, state: int) -> Rect2:
+	var s := scale_for_radius(radius) * (state_scales[state] if state < state_scales.size() else 1.0)
 	return Rect2(-(Vector2(frame_size) * 0.5 + circle_offset) * s, Vector2(frame_size) * s)
 
 

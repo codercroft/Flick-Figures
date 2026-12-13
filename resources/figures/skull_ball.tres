@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="FigureData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FigureData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
 
+[ext_resource type="Resource" path="res://resources/figure_sprites/skull_ball.tres" id="9_sprite"]
 [resource]
 script = ExtResource("1")
+sprite = ExtResource("9_sprite")
 display_name = "Skull Ball"
 description = "A ball that broke off Skull-o-tron. Light and average."
 label = "SK"

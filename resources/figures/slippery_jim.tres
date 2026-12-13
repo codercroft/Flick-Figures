@@ -1,13 +1,15 @@
-[gd_resource type="Resource" script_class="FigureData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="FigureData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/abilities/slippery_ability.gd" id="2"]
 
+[ext_resource type="Resource" path="res://resources/figure_sprites/slippery_jim.tres" id="9_sprite"]
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("2")
 
 [resource]
 script = ExtResource("1")
+sprite = ExtResource("9_sprite")
 display_name = "Slippery Jim"
 description = "A strong Grunt in a slippery coat. While he has stacks, hits and explosions do nothing to him (each of your hits uses one up). Also immune to magnets and glue while slippery."
 label = "SJ"

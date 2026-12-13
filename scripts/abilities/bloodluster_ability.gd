@@ -88,6 +88,11 @@ func _reset(figure: Figure) -> void:
 
 
 ## One red pip per stack above the figure, and the label of the damping it adds.
+## Sprite state: 0 = no kill streak, 1 = one kill in a row, 2 = two or more (the streak is `_stacks`).
+func get_sprite_state(_figure: Figure) -> int:
+	return mini(_stacks, 2)
+
+
 func draw_overlay(figure: Figure) -> void:
 	var spacing := 22.0
 	var start_x := -spacing * (_stacks - 1) / 2.0

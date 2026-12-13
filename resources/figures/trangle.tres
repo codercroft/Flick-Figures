@@ -1,13 +1,15 @@
-[gd_resource type="Resource" script_class="FigureData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="FigureData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/abilities/trangle_ability.gd" id="2"]
 
+[ext_resource type="Resource" path="res://resources/figure_sprites/trangle.tres" id="9_sprite"]
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("2")
 
 [resource]
 script = ExtResource("1")
+sprite = ExtResource("9_sprite")
 display_name = "Trangle"
 description = "A heavy triangle with curved-in sides. It spins when it flicks and sweeps figures out of its hollows."
 label = "TR"

@@ -80,6 +80,13 @@ func _break(figure: Figure) -> void:
 
 
 ## 0 (new) to 1 (about to burst).
+## Sprite state: 0 = full shell, 1 = shell more than half broken, 2 = gone (it is a Grunt then, which has its own sprite).
+func get_sprite_state(_figure: Figure) -> int:
+	if broken:
+		return 2
+	return 1 if shell_fraction() > 0.5 else 0
+
+
 func shell_fraction() -> float:
 	return clampf(damage / shell_strength, 0.0, 1.0)
 

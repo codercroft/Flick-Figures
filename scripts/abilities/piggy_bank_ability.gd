@@ -70,6 +70,12 @@ func _money() -> float:
 	return float(RunManager.money) + spent_share * float(RunManager.money_spent)
 
 
+## Sprite state by money: 0 = under $10, 1 = $10-19, 2 = $20 or more.
+func get_sprite_state(_figure: Figure) -> int:
+	var money := _money()
+	return 2 if money >= 20.0 else (1 if money >= 10.0 else 0)
+
+
 func get_flick_power_multiplier(_figure: Figure) -> float:
 	var growth := scale_per_dollar * _money() if flick_uncapped else scale_for(_money()) - 1.0
 	return 1.0 + growth * flick_scale_share

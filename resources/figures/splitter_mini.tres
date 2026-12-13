@@ -1,13 +1,15 @@
-[gd_resource type="Resource" script_class="FigureData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FigureData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/abilities/splitter_mini_ability.gd" id="2"]
 
+[ext_resource type="Resource" path="res://resources/figure_sprites/splitter_mini.tres" id="9_sprite"]
 [sub_resource type="Resource" id="mini_ability"]
 script = ExtResource("2")
 
 [resource]
 script = ExtResource("1")
+sprite = ExtResource("9_sprite")
 display_name = "Mini"
 description = "A sturdy piece of a Splitter: weaker flick and hits."
 label = "s"

@@ -91,6 +91,7 @@ Mobile game built in Godot 4 with GDScript.
 ### Figure roster, registry and icons
 
 - EQUIPMENT RECEIVED: `EquipOffer` (`scripts/equip_offer.gd`) is the one screen for any equipment you get (reward, Vending, Trader low trade, shop): equip by drag or tap, Send to inventory, or Skip. Skipping a figure pick pays `RunManager.skip_figure_bonus()`. Upgrade steps have no Skip while a figure can take one (tier screen has Back).
+- BETA SPRITES (2026-12-13): every figure has a sprite (`art/figures/sprites/`, `tools/make_sprite_resources.py`); state art = `FigureSprite.state_textures` + `FigureAbility.get_sprite_state` (rest picture only), `draw_sprite_overlay` for live details (Count Downula's tile). Anything without a sprite keeps the placeholder.
 - SPRITES (2026-12-13): optional `FigureData.sprite` (`FigureSprite` + `SpriteAnimation`, `figure_sprite_layer.gd` child drawn behind the figure so overlays stay on top, rest frame in `FigureBadge`). Only Crazy Man so far. Format for artists: SPRITES.md; test `tools/sprite_test.gd`.
 
 - Every figure works on either side; a white ring means player, a red ring means enemy. Each figure shows a short `label` and a small `icon` (`FigureData.icon`, drawn by `scripts/figure_icons.gd`; add an enum entry + a `match` case to make a new one).

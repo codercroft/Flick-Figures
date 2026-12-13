@@ -1,15 +1,17 @@
-[gd_resource type="Resource" script_class="FigureData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="FigureData" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/abilities/duwall_ability.gd" id="2"]
 [ext_resource type="Resource" path="res://resources/figures/grunt.tres" id="3"]
 
+[ext_resource type="Resource" path="res://resources/figure_sprites/duwall.tres" id="9_sprite"]
 [sub_resource type="Resource" id="Resource_1"]
 script = ExtResource("2")
 broken_form = ExtResource("3")
 
 [resource]
 script = ExtResource("1")
+sprite = ExtResource("9_sprite")
 display_name = "Duwall"
 description = "Heavy and tough, until about 3 big hits break its shell: then it is a Grunt."
 rarity = 1

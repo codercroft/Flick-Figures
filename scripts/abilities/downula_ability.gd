@@ -110,11 +110,43 @@ func on_left_table(figure: Figure, table: Rect2) -> bool:
 	return true
 
 
-## The big number (and, once released, nothing: he is a plain figure).
+## The orange tile on his head (sprite art): its place in the 400 px frame, and the colors of the tile and the number.
+@export var tile_rect := Rect2(174, 107, 52, 46)
+@export var tile_color := Color(1.0, 0.478, 0.0)
+@export var tile_zero_color := Color(0.88, 0.1, 0.1)
+@export var tile_number_color := Color(0.07, 0.07, 0.07)
+@export var tile_zero_number_color := Color(1, 1, 1)
+
+
+## Sprite art: draws the live countdown on the tile of his head (Doto font; the tile turns red at 0). It turns with the picture.
+func draw_sprite_overlay(figure: Figure, canvas: CanvasItem, frame_rect: Rect2) -> void:
+	if released or figure.knocked_off or figure.data.sprite == null:
+		return
+	var k := frame_rect.size.x / float(figure.data.sprite.frame_size.x)
+	var tile := Rect2(frame_rect.position + tile_rect.position * k, tile_rect.size * k)
+	var left := countdown()
+	canvas.draw_rect(tile, tile_zero_color if left <= 0 else tile_color)
+	var font: Font = load("res://art/fonts/Doto-Black.ttf")
+	var size := int(tile.size.y * 1.05)
+	var text := str(left)
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, size).x
+	var ascent := font.get_ascent(size)
+	var descent := font.get_descent(size)
+	var at := Vector2(tile.position.x + (tile.size.x - width) / 2.0, tile.position.y + (tile.size.y + ascent - descent) / 2.0)
+	canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size,
+			tile_zero_number_color if left <= 0 else tile_number_color)
+
+
+## The big number (and, once released, nothing: he is a plain figure). With sprite art the number is on his head tile.
 func draw_overlay(figure: Figure) -> void:
 	if released or figure.knocked_off:
 		return
 	var left := countdown()
+	if figure.data.sprite != null:
+		if left <= warning_at:  # sprite art: only the pulsing warning ring
+			var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * (6.0 + 4.0 * float(warning_at - left)))
+			figure.draw_arc(Vector2.ZERO, figure.radius + 8.0 + 8.0 * beat, 0.0, TAU, 48, Color(warning_color, 0.5 + 0.5 * beat), 8.0, true)
+		return
 	var warning := left <= warning_at
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * (6.0 + 4.0 * float(warning_at - left))) if warning else 0.0
 	var color := number_color.lerp(warning_color, 0.5 + 0.5 * pulse) if warning else number_color

@@ -93,6 +93,12 @@ func _resize(figure: Figure) -> void:
 
 
 ## The water level: a blue arc around the body.
+## Sprite state by water left: 0 = over 66%, 1 = 33-66%, 2 = under 33%.
+func get_sprite_state(_figure: Figure) -> int:
+	var share := water / maxf(max_water, 0.001)
+	return 0 if share > 0.66 else (1 if share >= 0.33 else 2)
+
+
 func draw_overlay(figure: Figure) -> void:
 	var fraction := water / maxf(max_water, 0.01)
 	figure.draw_arc(Vector2.ZERO, figure.radius + 7.0, -PI / 2.0, -PI / 2.0 + TAU * fraction, 32,

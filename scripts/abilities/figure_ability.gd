@@ -314,6 +314,18 @@ func wants_ally_food(_figure: Figure) -> bool:
 
 
 ## Trangle: true if the ability draws the whole body itself (draw_body), so the usual circle is not drawn.
+## Which resting picture of the figure's sprite to show (an index into `FigureSprite.state_textures`; -1 = the sheet's
+## rest frame). Polled every frame by the sprite layer.
+func get_sprite_state(_figure: Figure) -> int:
+	return -1
+
+
+## Draws on top of the sprite picture, inside its (turning) transform. `frame_rect` is where the whole sprite frame is
+## drawn: a pixel `p` of the frame sits at `frame_rect.position + p * frame_rect.size / frame size`.
+func draw_sprite_overlay(_figure: Figure, _canvas: CanvasItem, _frame_rect: Rect2) -> void:
+	pass
+
+
 func draws_own_body(_figure: Figure) -> bool:
 	return false
 

@@ -41,6 +41,11 @@ func on_hit(figure: Figure, other: Figure) -> void:
 	figure.show_popup("Munch!", Color(1.0, 0.6, 0.4))
 
 
+## Sprite state: ate 0 / 1 / 2 or more.
+func get_sprite_state(_figure: Figure) -> int:
+	return mini(_meals, 2)
+
+
 func eats_smaller(_figure: Figure) -> bool:
 	return true
 

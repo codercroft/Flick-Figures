@@ -14,6 +14,10 @@ var direction := 1.0
 ## Current turn of the picture (radians).
 var angle := 0.0
 
+## Which state picture to show at rest (from the ability's `get_sprite_state`, -1 = the sheet's rest frame).
+var state := -1
+
+var _resting := false  # settled on the rest frame (the state picture may replace it)
 var _animation: SpriteAnimation
 var _reverse_left := 0.0
 var _previous_velocity := Vector2.ZERO
@@ -27,7 +31,7 @@ func setup(figure_node: Figure, figure_sprite: FigureSprite) -> void:
 	figure = figure_node
 	sprite = figure_sprite
 	show_behind_parent = true
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if sprite.smooth else CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if sprite.smooth else CanvasItem.TEXTURE_FILTER_NEAREST
 	_animation = sprite.get_animation(sprite.roll_animation)
 	reset()
 
@@ -43,6 +47,7 @@ func reset() -> void:
 func _process(delta: float) -> void:
 	if figure == null or sprite == null:
 		return
+	state = figure.ability.get_sprite_state(figure) if figure.ability != null else -1
 	advance(delta, figure.linear_velocity, figure.stop_speed)
 	queue_redraw()
 
@@ -64,6 +69,7 @@ func advance(delta: float, velocity: Vector2, stop_speed: float) -> void:
 		else:
 			_reverse_left = 0.0
 			_finish_roll(delta)
+	_resting = not moving and _animation != null and is_equal_approx(phase, float(_animation.resolved_rest_index()))
 	_turn(delta, velocity, moving)
 
 
@@ -130,5 +136,13 @@ func _draw() -> void:
 		tint = Color.WHITE.lerp(Figure.GREYED_OUT, 0.55)  # unflickable player figures are greyed out, like the placeholder
 	# Same squash / pop as the placeholder body, then the sprite's own turn inside it.
 	draw_set_transform_matrix(figure.body_transform() * Transform2D(angle, Vector2.ZERO))
-	draw_texture_rect_region(sprite.texture, sprite.dest_rect(figure.radius), sprite.frame_rect(current_frame()), tint)
+	var rect := sprite.dest_rect(figure.radius)
+	if _resting and sprite.has_state(state):
+		rect = sprite.state_dest_rect(figure.radius, state)
+		var picture := sprite.state_textures[state]
+		draw_texture_rect_region(picture, rect, Rect2(Vector2.ZERO, picture.get_size()), tint)
+	else:
+		draw_texture_rect_region(sprite.texture, rect, sprite.frame_rect(current_frame()), tint)
+	if figure.ability != null:
+		figure.ability.draw_sprite_overlay(figure, self, rect)
 	draw_set_transform_matrix(Transform2D.IDENTITY)

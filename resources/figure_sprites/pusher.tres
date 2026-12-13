@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FigureSprite" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/figure_sprite.gd" id="1_spr"]
+[ext_resource type="Texture2D" path="res://art/figures/sprites/pusher_roll_sheet.png" id="2_tex"]
+[ext_resource type="Resource" path="res://resources/figure_sprites/roll_16.tres" id="3_roll"]
+
+[resource]
+script = ExtResource("1_spr")
+texture = ExtResource("2_tex")
+frame_size = Vector2i(400, 400)
+circle_diameter = 231.0
+circle_offset = Vector2(0, 0)
+animations = {
+"roll": ExtResource("3_roll")
+}
+smooth = true
+travel_angle_degrees = 90.0

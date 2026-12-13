@@ -58,7 +58,7 @@ func _draw() -> void:
 	var picture: FigureSprite = data.sprite if data.sprite != null and data.sprite.is_valid() else null
 	var wanted_filter := CanvasItem.TEXTURE_FILTER_PARENT_NODE
 	if picture != null:
-		wanted_filter = CanvasItem.TEXTURE_FILTER_LINEAR if picture.smooth else CanvasItem.TEXTURE_FILTER_NEAREST
+		wanted_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if picture.smooth else CanvasItem.TEXTURE_FILTER_NEAREST
 	if texture_filter != wanted_filter:
 		texture_filter = wanted_filter  # (takes effect on the next redraw)
 	if picture != null:  # its resting picture instead of the placeholder circle

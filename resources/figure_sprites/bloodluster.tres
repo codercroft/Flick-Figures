@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FigureSprite" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/figure_sprite.gd" id="1_spr"]
+[ext_resource type="Texture2D" path="res://art/figures/sprites/bloodluster_roll_sheet.png" id="2_tex"]
+[ext_resource type="Resource" path="res://resources/figure_sprites/roll_16.tres" id="3_roll"]
+[ext_resource type="Texture2D" path="res://art/figures/sprites/variants/bloodluster_state0.png" id="s0"]
+[ext_resource type="Texture2D" path="res://art/figures/sprites/variants/bloodluster_state1.png" id="s1"]
+[ext_resource type="Texture2D" path="res://art/figures/sprites/variants/bloodluster_state2.png" id="s2"]
+
+[resource]
+script = ExtResource("1_spr")
+texture = ExtResource("2_tex")
+frame_size = Vector2i(400, 400)
+circle_diameter = 231.0
+circle_offset = Vector2(0, 0)
+animations = {
+"roll": ExtResource("3_roll")
+}
+smooth = true
+travel_angle_degrees = 90.0
+state_textures = [ExtResource("s0"), ExtResource("s1"), ExtResource("s2")]
+state_scales = PackedFloat32Array(1.0000, 1.0000, 1.0000)

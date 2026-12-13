@@ -282,6 +282,16 @@ func get_hit_mass_multiplier(figure: Figure) -> float:
 	return first.get_hit_mass_multiplier(figure) * second.get_hit_mass_multiplier(figure)
 
 
+func get_sprite_state(figure: Figure) -> int:
+	var state := first.get_sprite_state(figure)
+	return state if state >= 0 else second.get_sprite_state(figure)
+
+
+func draw_sprite_overlay(figure: Figure, canvas: CanvasItem, frame_rect: Rect2) -> void:
+	first.draw_sprite_overlay(figure, canvas, frame_rect)
+	second.draw_sprite_overlay(figure, canvas, frame_rect)
+
+
 func draws_own_body(figure: Figure) -> bool:
 	return first.draws_own_body(figure) or second.draws_own_body(figure)
 

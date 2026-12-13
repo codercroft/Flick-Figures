@@ -26,6 +26,11 @@ func setup_body(figure: Figure) -> void:
 	_base_mass = figure.mass
 
 
+## Sprite state: 0-3 = 4 / 3 / 2 / 1 collisions left (a 3-hit Aggro-bom starts on the "3" picture).
+func get_sprite_state(_figure: Figure) -> int:
+	return clampi(4 - maxi(collisions_needed - _count, 1), 0, 3)
+
+
 func get_dealt_knockback_bonus(_figure: Figure, _other: Figure) -> float:
 	return rage_knockback_per_hit * _count
 

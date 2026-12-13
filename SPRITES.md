@@ -37,3 +37,7 @@ A figure can have a picture (sprite) instead of the placeholder circle. Figures 
 4. Run `godot --headless -s tools/sprite_test.gd` (needs `--fixed-fps 60`) to check the basics.
 
 To swap art, replace the PNG with one of the same layout (or change `frame_size` / `circle_*` to match).
+
+## State pictures (resting art that changes)
+
+`FigureSprite.state_textures` holds single 400 px frames (same circle values); an ability returns an index from `get_sprite_state(figure)` and that picture replaces the sheet's rest frame while the figure rests (the roll does not change). `state_scales` normalises art that was drawn bigger or smaller than the sheet's body (the game resizes Piggy Bank, Spitter and Eater itself). `draw_sprite_overlay` lets an ability draw live details on the picture (Count Downula's countdown tile). `tools/make_sprite_resources.py` generates the resources from `art/figures/sprites/` (its `STATES` table lists the variants).
