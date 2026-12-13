@@ -66,6 +66,27 @@ static func is_boss_seen(boss: BossData) -> bool:
 	return boss.display_figure == null and not boss.enemies.is_empty() and _data.seen.has(boss.enemies[0].resource_path)
 
 
+## Relics, equipment, powers and finishes the player has met (owned, offered in a reward or a shop): the Compendium's other tabs.
+static func mark_item_seen(item: Resource) -> void:
+	if item == null or item.resource_path == "":
+		return
+	_load()
+	var key := "item:" + item.resource_path
+	if not _data.seen.has(key):
+		_data.seen.append(key)
+		_save()
+
+
+static func mark_items_seen(items: Array) -> void:
+	for item in items:
+		mark_item_seen(item)
+
+
+static func is_item_seen(item: Resource) -> bool:
+	_load()
+	return item != null and _data.seen.has("item:" + item.resource_path)
+
+
 static func is_seen(figure: FigureData) -> bool:
 	_load()
 	return figure != null and _data.seen.has(figure.resource_path)
@@ -144,10 +165,14 @@ static func overall_stats() -> Dictionary:
 ## of 5 or more keep their stored number and show these names; they are counted apart from today's levels).
 const LEGACY_NAMES := ["Base game", "Geared Enemies", "Harsher Events", "Rising Threat", "Leaner Economy", "Hardened Elites",
 		"Fewer Offers", "Elite Relics", "Boss Upgrades", "Bigger Squads", "Double Boss"]
+## The same for entries saved under version 2 (before "Light Pockets" was inserted as level 8).
+const LEGACY_NAMES_V2 := ["Base game", "Geared Enemies", "Harsher Events", "Rising Threat", "Leaner Economy", "Upgraded Enemies",
+		"Hardened Elites", "Fewer Offers", "Elite Relics", "Boss Upgrades", "Bigger Squads", "Double Boss", "Rough Terrain"]
 
 
 static func is_legacy_level(entry: Dictionary) -> bool:
-	return int(entry.get("asc_version", 1)) < AscensionProgress.VERSION and int(entry.get("ascension", 0)) >= AscensionProgress.FIRST_SHIFTED_LEVEL
+	var version := int(entry.get("asc_version", 1))
+	return version < AscensionProgress.VERSION and int(entry.get("ascension", 0)) >= int(AscensionProgress.SHIFT_FROM[version])
 
 
 ## "Ascension 6: Fewer Offers" for an entry (the name as it was at the time for older entries, marked "old").
@@ -156,7 +181,8 @@ static func ascension_label(entry: Dictionary, config: AscensionConfig) -> Strin
 	if level <= 0:
 		return ""
 	if is_legacy_level(entry):
-		var old_name: String = LEGACY_NAMES[level] if level < LEGACY_NAMES.size() else "?"
+		var names: Array = LEGACY_NAMES if int(entry.get("asc_version", 1)) < 2 else LEGACY_NAMES_V2
+		var old_name: String = names[level] if level < names.size() else "?"
 		return "Ascension %d (old: %s)" % [level, old_name]
 	return "Ascension %d" % level
 
@@ -169,7 +195,7 @@ static func ascension_stats() -> Array:
 	for entry in _data.runs:
 		var level := int(entry.get("ascension", 0))
 		var legacy := is_legacy_level(entry)
-		var key := "%s%d" % ["old " if legacy else "", level]
+		var key := "%s%d" % ["old%d " % int(entry.get("asc_version", 1)) if legacy else "", level]
 		if not groups.has(key):
 			groups[key] = {"level": level, "legacy": legacy, "runs": 0, "wins": 0,
 					"label": "Ascension %d%s" % [level, " (old level)" if legacy else ""]}

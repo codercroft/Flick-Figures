@@ -10,6 +10,7 @@ extends ShopItemType
 func create_offers(_registry: FigureRegistry) -> Array[ShopOffer]:
 	var offers: Array[ShopOffer] = []
 	for relic in RunManager.random_new_relics(count):
+		RunHistory.mark_item_seen(relic)
 		var offer := ShopOffer.new()
 		offer.title = "Relic: %s (%s)" % [relic.display_name, relic.rarity_name()]
 		offer.description = relic.description

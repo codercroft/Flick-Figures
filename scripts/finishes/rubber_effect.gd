@@ -1,12 +1,10 @@
 class_name RubberEffect
 extends FigureAbility
-## Rubber finish: much bouncier off walls and pins (a moving figure leaves a wall faster).
+## Rubber finish: +25% flick power.
 
-## Speed multiplier applied right after it bounces off a wall or pin.
-@export var rebound_boost := 1.5
-@export var max_speed := 3200.0
+## Extra flick power (0.25 = +25%).
+@export var power_bonus := 0.25
 
 
-func on_hit_wall(figure: Figure, _body: Node) -> void:
-	if not figure.is_slow():
-		figure.linear_velocity = (figure.linear_velocity * rebound_boost).limit_length(max_speed)
+func get_flick_power_multiplier(_figure: Figure) -> float:
+	return 1.0 + power_bonus

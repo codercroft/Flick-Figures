@@ -32,6 +32,9 @@
 [ext_resource type="Resource" path="res://resources/powers/brick.tres" id="48"]
 [ext_resource type="Resource" path="res://resources/powers/extra_turn.tres" id="49"]
 [ext_resource type="Resource" path="res://resources/powers/transfigure.tres" id="pw_transfigure"]
+[ext_resource type="Resource" path="res://resources/powers/horizontal_wall.tres" id="pw_hwall"]
+[ext_resource type="Resource" path="res://resources/powers/vertical_wall.tres" id="pw_vwall"]
+[ext_resource type="Resource" path="res://resources/powers/paint_brush.tres" id="pw_paint"]
 [ext_resource type="Resource" path="res://resources/powers/magnet_throw.tres" id="50"]
 [ext_resource type="Resource" path="res://resources/powers/glue_puddle.tres" id="51"]
 [ext_resource type="Resource" path="res://resources/powers/shrink_ray.tres" id="52"]
@@ -197,7 +200,7 @@ shop = ExtResource("30")
 power_slots = 3
 start_with_powers = false
 starting_power_count = 2
-power_pool = Array[ExtResource("40")]([ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("46"), ExtResource("47"), ExtResource("48"), ExtResource("49"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("pw_transfigure")])
+power_pool = Array[ExtResource("40")]([ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("46"), ExtResource("47"), ExtResource("48"), ExtResource("49"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("pw_transfigure"), ExtResource("pw_hwall"), ExtResource("pw_vwall"), ExtResource("pw_paint")])
 start_with_equipment = false
 starting_equipment_count = 2
 equipment_pool = Array[ExtResource("60")]([ExtResource("61"), ExtResource("62"), ExtResource("63"), ExtResource("64"), ExtResource("65"), ExtResource("66"), ExtResource("67"), ExtResource("68"), ExtResource("69"), ExtResource("70"), ExtResource("71"), ExtResource("72"), ExtResource("skull")])

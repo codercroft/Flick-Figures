@@ -4,6 +4,15 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-13: new powers, drop counters, Light Pockets, Compendium tabs, Ultimate Shieldon fix
+- Powers: Horizontal Wall, Vertical Wall (until your next turn; refused if a figure is in the way), Paint Brush (draw dousing paint, meter, lasts the combat). In the pool, shops and sandbox.
+- Rubber finish now +25% flick power (existing Rubber finishes get it).
+- Power and equipment drops use hidden per-run counters (25%, +-10%, 5-75%; elites +15% on the roll; saved; logged `[drops]`). The old fixed `combat_*`/`elite_power/equipment_chance` exports are gone.
+- Ascension: new level 8 Light Pockets (-1 power slot); old 8+ shift up one; saved progress and runs migrate (version 3).
+- Compendium: Relics / Equipment / Powers / Finishes tabs with silhouettes until met; figure pages show size and knockback modifiers.
+- Ultimate Shieldon: a figure resting against his shield (or a hit from the open side while another hit came from the shield side) kept his mass x1000, so he could not be shoved or even flick. The heavy mass is now decided every physics frame, only for opposing figures closing in on an intact segment with nobody on the open side, and reset when a segment breaks. Test `tools/shield_open_test.gd`.
+- Tests: `new_powers_test`, `compendium_test`, `shield_open_test`; `ascension_test` updated (levels 9+ shifted; boss tests now use level 10).
+
 ## 2026-12-13: new relics (Scapegoat, Two Handed, Big Bag, Big Backed, Battle Hardened, High Status, Pool Party, Smoke Screen)
 - 8 new relics in the pool (shops sell all but Boss High Status; sandbox and Inventory pick them up from the pool). Starter Walls is now Uncommon.
 - Safe Landing: only the first figure flicked each combat, only for the enemy's first turn. Clean Sheet: an extra guaranteed-Rare figure choice instead of a power.

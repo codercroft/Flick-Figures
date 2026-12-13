@@ -24,6 +24,8 @@ var deck_equipment2: Array[EquipmentData] = []
 var deck_hardened: Array[float] = []
 ## Clean Sheet: the next figure reward offers one extra choice, guaranteed Rare.
 var clean_sheet_rare := false
+var power_drop_chance := 0.25  # hidden per-run drop counters (RewardConfig.drop_*), saved with the run
+var equipment_drop_chance := 0.25
 ## Per slot: Bruised (-flick power) for the next combat only (The Duelist's loss).
 var deck_bruised: Array[bool] = []
 var deck_upgrade: Array[Vector2i] = []  # per slot: (path, tier): path -1 = none yet, 0 / 1 = path A / B, tier 0-3
@@ -167,6 +169,8 @@ func start_new_run(ascension_level := 0) -> void:
 	deck_equipment2.clear()
 	deck_hardened.clear()
 	clean_sheet_rare = false
+	power_drop_chance = config.rewards.drop_start_chance
+	equipment_drop_chance = config.rewards.drop_start_chance
 	deck_bruised.clear()
 	equipment_inventory.clear()
 	picked_figures.clear()
@@ -219,6 +223,7 @@ func add_relic(relic: RelicData) -> bool:
 	relics.append(relic)
 	if relic.effect != null:
 		relic.effect.on_acquired(self)
+	RunHistory.mark_item_seen(relic)
 	return true
 
 
@@ -458,6 +463,7 @@ func add_power(power: PowerData) -> bool:
 	for i in powers.size():
 		if powers[i] == null:
 			powers[i] = power
+			RunHistory.mark_item_seen(power)
 			return true
 	return false
 
@@ -620,8 +626,8 @@ func build_rewards() -> void:
 			for i in rewards.elite_upgrades:
 				reward_steps.append({"kind": "upgrade"})
 			_add_bonus_items()
-			_roll_drop("power", rewards.elite_power_chance)
-			_roll_drop("equipment", rewards.elite_equipment_chance)
+			_roll_counter_drop("power", rewards.elite_drop_bonus)
+			_roll_counter_drop("equipment", rewards.elite_drop_bonus)
 			_roll_drop("finish", rewards.elite_finish_chance)
 		MapNode.Type.BOSS:
 			reward_steps.append({"kind": "relics"})
@@ -635,8 +641,8 @@ func build_rewards() -> void:
 		_:
 			reward_steps.append({"kind": "figures"})
 			_add_bonus_items()
-			_roll_drop("power", rewards.combat_power_chance)
-			_roll_drop("equipment", rewards.combat_equipment_chance)
+			_roll_counter_drop("power", 0.0)
+			_roll_counter_drop("equipment", 0.0)
 
 
 ## A fight made harder by a lost minigame also pays extra money and one guaranteed extra item (RewardConfig).
@@ -659,6 +665,24 @@ func _add_harder_fight_bonus() -> void:
 func _add_bonus_items() -> void:
 	for i in config.rewards.bonus_items(act):
 		reward_steps.append({"kind": config.rewards.bonus_item_kinds.pick_random()})
+
+
+## Power / equipment drops with a hidden per-run chance (see RewardConfig.drop_*): `bonus` is added to the roll only.
+func _roll_counter_drop(kind: String, bonus: float) -> void:
+	var rewards := config.rewards
+	var counter: float = power_drop_chance if kind == "power" else equipment_drop_chance
+	var roll := counter + bonus
+	if asc(config.ascension.level_offers):  # Fewer Offers: chance drops are halved
+		roll *= config.ascension.chance_drop_multiplier
+	var dropped := randf() < roll
+	if dropped:
+		reward_steps.append({"kind": kind, "lucky": true})
+	var next := clampf(counter + (-rewards.drop_step if dropped else rewards.drop_step), rewards.drop_min, rewards.drop_max)
+	if kind == "power":
+		power_drop_chance = next
+	else:
+		equipment_drop_chance = next
+	print("[drops] %s: roll %.0f%% -> %s, chance now %.0f%%" % [kind, roll * 100.0, "DROP" if dropped else "no drop", next * 100.0])
 
 
 ## Adds a "lucky" drop step with the given chance.
@@ -860,6 +884,7 @@ func replace_figure(slot: int, new_figure: FigureData) -> void:
 
 ## Puts a toy finish on the figure in `slot` (null removes it). It replaces any earlier finish.
 func set_finish(slot: int, finish: FinishData) -> void:
+	RunHistory.mark_item_seen(finish)
 	deck_finish[slot] = finish
 
 
@@ -1121,6 +1146,8 @@ func remove_relic(relic: RelicData) -> void:
 
 func power_slot_count() -> int:
 	var count := config.power_slots
+	if asc(config.ascension.level_pockets):  # Light Pockets
+		count -= 1
 	for relic in relics:
 		if relic.effect != null:
 			count += relic.effect.get_extra_power_slots()
@@ -1250,6 +1277,7 @@ func clear_bruises() -> void:
 
 ## Adds an item to the inventory (rewards and shops can call this).
 func add_equipment(item: EquipmentData) -> void:
+	RunHistory.mark_item_seen(item)
 	equipment_inventory.append(item)
 
 

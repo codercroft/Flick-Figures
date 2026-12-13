@@ -40,6 +40,8 @@ var _temp_pins: Array[TempPin] = []  # Pinhead's pins
 var _shield_walls: Array[ShieldWall] = []  # Shieldon Ooper's walls
 var _edge_walls: Array[Dictionary] = []  # Safety Net walls: {wall, top (bool: top edge, else bottom)}
 var _starter_walls: Array[ShieldWall] = []  # the Starter Walls relic's walls (one enemy turn)
+var _paint: PaintLayer  # Paint Brush paint (lasts the combat)
+var _paint_douse := Vector2(1.3, 2.0)  # (knockback multiplier, rounds) of the paint
 var _alchemy_zones: Array[AlchemyZone] = []  # Alchemist's debuff zones (the power-placed _zones below are different)
 var _turrets: Array[Turret] = []  # Engineer's turrets
 var _trail: Array[Dictionary] = []  # Juicer's boost pieces: {owner, ability, center, direction, rounds, node}
@@ -184,6 +186,8 @@ func _physics_process(delta: float) -> void:
 		_apply_zone(zone, figures)
 	if not _alchemy_zones.is_empty():
 		_douse_figures_in_zones(figures)
+	if _paint != null:
+		_douse_figures_in_paint(figures)
 	for piece in _trail:
 		_apply_trail_piece(piece, figures)
 
@@ -586,6 +590,31 @@ func remove_zone(owner_figure: Figure) -> void:
 			remove_child(zone)
 			zone.queue_free()
 			_alchemy_zones.remove_at(i)
+
+
+## Paint Brush: one dot of paint (the brush `width` wide). Enemies touching the paint are Doused.
+func add_paint_dot(pos: Vector2, width: float, knockback: float, rounds: int) -> void:
+	if _paint == null:
+		_paint = PaintLayer.new()
+		add_child(_paint)
+	_paint.radius = width / 2.0
+	_paint_douse = Vector2(knockback, rounds)
+	_paint.add_dot(pos)
+
+
+func paint_dot_count() -> int:
+	return 0 if _paint == null else _paint.dots.size()
+
+
+func _douse_figures_in_paint(figures: Array) -> void:
+	for node in figures:
+		var figure := node as Figure
+		if figure.knocked_off or figure.team != Figure.Team.ENEMY:
+			continue
+		for dot in _paint.dots:
+			if figure.global_position.distance_to(dot) <= _paint.radius + figure.radius:
+				figure.douse(int(_paint_douse.y), _paint_douse.x)
+				break
 
 
 ## Figures that touch an Alchemist's zone (inside it or just brushing it) get Doused (called every physics frame).

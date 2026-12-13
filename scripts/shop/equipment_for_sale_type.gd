@@ -12,6 +12,7 @@ func create_offers(_registry: FigureRegistry) -> Array[ShopOffer]:
 	pool.shuffle()
 	for i in mini(count, pool.size()):
 		var item: EquipmentData = pool[i]
+		RunHistory.mark_item_seen(item)
 		var offer := ShopOffer.new()
 		offer.title = "Equipment: %s (%s)" % [item.display_name, item.rarity_name()]
 		offer.description = item.description

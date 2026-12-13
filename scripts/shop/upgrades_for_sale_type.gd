@@ -26,6 +26,7 @@ func create_offers(_registry: FigureRegistry) -> Array[ShopOffer]:
 	finishes.shuffle()
 	for i in mini(finish_count, finishes.size()):
 		var finish: FinishData = finishes[i]
+		RunHistory.mark_item_seen(finish)
 		var offer := ShopOffer.new()
 		offer.title = "Finish: %s" % finish.display_name
 		offer.description = finish.description

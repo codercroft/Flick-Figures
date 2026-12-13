@@ -319,3 +319,11 @@ Mobile game built in Godot 4 with GDScript.
 ## Spray / toss windows
 
 - Besides bonus flicks, `Main._offer_bonus_flick(figure, mode)` also offers a `"spray"` window (a Spitter that flicked this turn may still spray, holding as before; sharing its water) and a `"toss"` window (a Cluster that tossed may toss again, tapping the board; never the last clustling). The hook `FigureAbility.wants_post_action(figure)` ("spray" / "toss" / "", called once per offer from `_finish_player_turn`) decides; `Main._bonus_mode` makes `_release_aim` ignore flicks in these windows and the Skip button ("Done spraying" / "Done tossing") ends the turn. Enemies do not use them yet. Test: `tools/balance_test.gd`.
+
+## Powers, drops, Ascension 8, Compendium tabs (2026-12-13)
+
+- New powers: Horizontal / Vertical Wall (`Arena.add_brick` with 1 round across / down the board), Paint Brush (`PowerEffect.Target.DRAW`; `Main._begin_paint/_paint_to/_end_paint`, `Arena.add_paint_dot`, `PaintLayer`; paint dousing enemies for the combat). Rubber finish = +25% flick power.
+- Power / equipment drops: hidden per-run counters `RunManager.power_drop_chance` / `equipment_drop_chance` (start 25%, +-10% steps, clamp 5-75%, elites +15% on the roll), `RewardConfig.drop_*`, saved in `RunSave`. Never shown to the player.
+- Ascension: level 8 is now Light Pockets (-1 power slot via `RunManager.power_slot_count()`), levels 9+ shifted; `AscensionProgress.VERSION` 3, `migrate_level(level, from_version)`.
+- Compendium: tabs for relics, equipment, powers, finishes (`ItemIcon`, `RunHistory.mark_item_seen`); figure page lists size and knockback modifiers (`FigurePage.knockback_lines`).
+- Ultimate Shieldon heavy mass: decided each physics frame in `_update_mass` (only opposing figures closing in on an intact segment and none on the open side); test `tools/shield_open_test.gd`.

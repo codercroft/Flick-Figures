@@ -28,6 +28,8 @@ extends FigureAbility
 ## While a figure is about to hit (or touching) an intact segment, his mass is multiplied by this so the physics engine itself
 ## gives him no velocity from the hit (the knockback multiplier alone would still let him slide one frame). Back to normal after.
 @export var shield_mass_multiplier := 1000.0
+## A figure must be closing in at least this fast (px/s) to count as a hit about to land (a resting one never does).
+@export var shield_min_closing_speed := 60.0
 ## How far ahead (seconds of the hitter's own speed) a figure counts as "about to hit".
 @export var shield_lookahead := 0.06
 ## Collision polygon steps for the WHOLE arc (split between the segments).
@@ -41,6 +43,7 @@ var _health: Array[float] = []  # damage taken per segment
 var _broken: Array[bool] = []
 var _shapes: Array[CollisionPolygon2D] = []  # one per segment (null once broken)
 var _normal_mass := 0.0  # > 0 while the mass is multiplied
+var _boosted_mass := 0.0  # the multiplied value we set (so we only undo our own change)
 
 
 func _ensure_state() -> void:
@@ -189,25 +192,43 @@ func on_physics_process(figure: Figure, delta: float) -> void:
 	if not _up or figure.knocked_off:
 		_restore_mass(figure)
 		return
-	var threat := false
+	_update_mass(figure, delta)
+
+
+## The heavy mass is decided FRESH every physics frame (never by enter / exit events): it is on only while an opposing figure is
+## moving at him from an INTACT segment's side and none is coming at his open side or a broken segment. A resting figure that just
+## lies against the shield (the shield faces the nearest one!) must not keep him heavy, or he could not be shoved or even flick.
+func _update_mass(figure: Figure, delta: float) -> void:
+	var from_shield := false
+	var from_open := false
 	for node in figure.get_tree().get_nodes_in_group("figures"):
 		var other := node as Figure
-		if other == null or other == figure or other.knocked_off or other.held or not covers(figure, other.global_position):
+		if other == null or other == figure or other.knocked_off or other.held or other.team == figure.team:
+			continue
+		var to_me := figure.global_position - other.global_position
+		var closing := other.linear_velocity.dot(to_me.normalized())
+		if closing < shield_min_closing_speed:
 			continue
 		var reach := figure.radius + shield_gap + shield_thickness + other.radius + other.linear_velocity.length() * maxf(shield_lookahead, delta * 2.0) + 12.0
-		if other.global_position.distance_to(figure.global_position) <= reach:
-			threat = true
-			break
-	if threat and _normal_mass <= 0.0:
-		_normal_mass = figure.mass
-		figure.mass = _normal_mass * shield_mass_multiplier
-	elif not threat:
+		if to_me.length() > reach:
+			continue
+		if covers(figure, other.global_position):
+			from_shield = true
+		else:
+			from_open = true
+	if from_shield and not from_open:
+		if _normal_mass <= 0.0:
+			_normal_mass = figure.mass
+			_boosted_mass = _normal_mass * shield_mass_multiplier
+			figure.mass = _boosted_mass
+	else:
 		_restore_mass(figure)
 
 
+## Puts the mass back (only if nobody else has set a new mass meanwhile, e.g. shrinking).
 func _restore_mass(figure: Figure) -> void:
 	if _normal_mass > 0.0:
-		if is_instance_valid(figure):
+		if is_instance_valid(figure) and is_equal_approx(figure.mass, _boosted_mass):
 			figure.mass = _normal_mass
 		_normal_mass = 0.0
 
@@ -275,6 +296,7 @@ func _damage_segment(figure: Figure, segment: int, amount: float) -> void:
 
 func _break_segment(figure: Figure, segment: int) -> void:
 	_broken[segment] = true
+	_restore_mass(figure)  # (the next frame decides again: a hit on the now open side must move him)
 	var shape := _shapes[segment]
 	if shape != null and is_instance_valid(shape):
 		figure.remove_child(shape)

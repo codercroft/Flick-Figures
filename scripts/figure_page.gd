@@ -37,12 +37,15 @@ func show_figure(data: FigureData) -> void:
 	add_child(_label(data.description if data.description != "" else "No special ability.", 32, Color(0.78, 0.81, 0.9)))
 
 	add_child(_label("Stats", 38, Color(0.9, 0.92, 0.98)))
-	for line in [
+	var lines: Array[String] = [
+		"Size (radius): %s" % _number(data.radius),
 		"Mass: %s" % _number(data.mass),
 		"Flick power: x%s" % _number(data.flick_power_multiplier),
 		"Knockback taken: x%s" % _number(data.knockback_taken_multiplier),
 		"Bounce: %s" % _number(data.bounce),
-	]:
+	]
+	lines.append_array(knockback_lines(data))
+	for line in lines:
 		add_child(_label(line, 32, Color(0.78, 0.81, 0.9)))
 
 	add_child(_label("Upgrades", 38, Color(0.9, 0.92, 0.98)))
@@ -59,6 +62,26 @@ func show_figure(data: FigureData) -> void:
 	add_child(_label("In the final deck: %d runs" % stats.in_deck, 32, Color(0.78, 0.81, 0.9)))
 	var rate := "no finished run with it yet" if stats.win_rate < 0.0 else "%d%% (%d of %d)" % [roundi(stats.win_rate * 100.0), stats.wins, stats.in_deck]
 	add_child(_label("Win rate with it: %s" % rate, 32, Color(0.78, 0.81, 0.9)))
+
+
+## Every knockback modifier the figure's ability has, read from its exported numbers whose name mentions knockback
+## (e.g. "Enemy knockback multiplier: x2" for Powerhouse), so new abilities show up without editing this page.
+static func knockback_lines(data: FigureData) -> Array[String]:
+	var lines: Array[String] = []
+	if data.ability == null:
+		return lines
+	for property in data.ability.get_property_list():
+		var name: String = property.name
+		if not name.contains("knockback") or not (property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or not (property.usage & PROPERTY_USAGE_EDITOR):
+			continue
+		var value = data.ability.get(name)
+		if not (value is float or value is int) or is_equal_approx(float(value), 1.0 if name.ends_with("multiplier") else 0.0):
+			continue
+		var shown := "x%s" % str(snappedf(float(value), 0.01)) if name.ends_with("multiplier") or name.ends_with("ratio") \
+				else ("+%d%%" % roundi(float(value) * 100.0) if name.ends_with("bonus") else str(snappedf(float(value), 0.01)))
+		var words := name.replace("_", " ")
+		lines.append("%s: %s" % [words.left(1).to_upper() + words.substr(1), shown])
+	return lines
 
 
 func _label(text: String, size: int, color: Color) -> Label:

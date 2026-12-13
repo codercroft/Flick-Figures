@@ -54,17 +54,18 @@ func _all() -> void:
 	var Setup = load("res://scripts/sandbox_setup.gd")
 
 	print("Data-driven levels")
-	_check(cfg.max_level == cfg.level_names.size() - 1 and cfg.max_level == 12, "max_level follows the list (%d)" % cfg.max_level)
+	_check(cfg.max_level == cfg.level_names.size() - 1 and cfg.max_level == 13, "max_level follows the list (%d)" % cfg.max_level)
 	_check(cfg.level_descriptions.size() == cfg.level_names.size(), "a description for every level")
-	_check(cfg.level_name(5) == "Upgraded Enemies" and cfg.level_name(11) == "Double Boss", "names: 5 Upgraded Enemies, 11 Double Boss")
+	_check(cfg.level_name(5) == "Upgraded Enemies" and cfg.level_name(8) == "Light Pockets" and cfg.level_name(12) == "Double Boss", "names: 5 Upgraded Enemies, 8 Light Pockets, 12 Double Boss")
 	_check(cfg.level_name(25) == "Ascension 25", "an undefined level still has a fallback name")
 
 	print("Migration")
 	var AP = load("res://scripts/ascension_progress.gd")
-	_check(AP.migrate_level(4) == 4 and AP.migrate_level(5) == 6 and AP.migrate_level(10) == 11, "levels 5+ shift up by one")
+	_check(AP.migrate_level(4) == 4 and AP.migrate_level(5, 1) == 6 and AP.migrate_level(10, 1) == 12, "version 1 levels: 5+ shift, then 8+ shift")
+	_check(AP.migrate_level(7, 2) == 7 and AP.migrate_level(8, 2) == 9 and AP.migrate_level(12, 2) == 13 and AP.migrate_level(8, 3) == 8, "version 2 levels: 8+ shift up by one")
 	var RH = load("res://scripts/run_history.gd")
 	var old_entry := {"ascension": 6, "won": true}
-	var new_entry := {"ascension": 6, "asc_version": 2, "won": true}
+	var new_entry := {"ascension": 6, "asc_version": 3, "won": true}
 	_check(RH.ascension_label(old_entry, cfg) == "Ascension 6 (old: Fewer Offers)", "old history entry keeps its number and old name")
 	_check(RH.ascension_label(new_entry, cfg) == "Ascension 6", "new entry plain")
 
@@ -185,6 +186,31 @@ func _all() -> void:
 				failures += 1
 	_check(failures == 0, "all %d figure/path cases completed an enemy turn (%d stuck)" % [cases, failures])
 
+	print("Light Pockets and drop counters")
+	var run2 = root.get_node("RunManager")
+	run2.start_new_run(7)
+	var normal_slots: int = run2.power_slot_count()
+	run2.start_new_run(8)
+	_check(run2.power_slot_count() == normal_slots - 1 and run2.powers.size() == normal_slots - 1, "Light Pockets: one fewer power slot (%d)" % run2.power_slot_count())
+	run2.start_new_run(0)
+	var rc = run2.config.rewards
+	_check(is_equal_approx(run2.power_drop_chance, 0.25) and is_equal_approx(run2.equipment_drop_chance, 0.25), "drop counters start at 25%")
+	var node := MapNode.new()
+	node.type = MapNode.Type.COMBAT
+	run2.node = node
+	run2.power_drop_chance = 0.74
+	for i in 40:
+		run2.build_rewards()
+	_check(run2.power_drop_chance >= rc.drop_min and run2.power_drop_chance <= rc.drop_max and run2.equipment_drop_chance >= rc.drop_min and run2.equipment_drop_chance <= rc.drop_max, "counters stay clamped (%.2f / %.2f)" % [run2.power_drop_chance, run2.equipment_drop_chance])
+	run2.power_drop_chance = 0.05
+	run2.equipment_drop_chance = 0.75
+	var p0: float = run2.power_drop_chance
+	run2.build_rewards()
+	var dropped_p := false
+	for step in run2.reward_steps:
+		dropped_p = dropped_p or step.kind == "power"
+	_check(is_equal_approx(run2.power_drop_chance, p0 + (-0.05 if dropped_p else 0.1)) or (dropped_p and is_equal_approx(run2.power_drop_chance, 0.05)), "a power drop lowers / no drop raises its counter by 10%")
+
 	Setup.end()
 	print()
 	if _fails.is_empty():
@@ -195,3 +221,4 @@ func _all() -> void:
 		for f in _fails:
 			printerr("  - " + f)
 		quit(1)
+

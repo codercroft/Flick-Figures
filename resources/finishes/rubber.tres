@@ -9,8 +9,8 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Rubber"
-description = "Much bouncier off walls and pins."
+description = "+25% flick power."
 look = 4
 color = Color(0.2, 0.2, 0.25, 1)
 effect = SubResource("Resource_1")
-role_weights = {"bouncy": 2.0}
+role_weights = {"power": 2.0}

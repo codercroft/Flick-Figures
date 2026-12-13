@@ -32,16 +32,20 @@ extends Resource
 
 @export_group("Regular combat")
 ## Bonus drops, rolled after each regular combat win.
-@export_range(0.0, 1.0) var combat_power_chance := 0.15
-@export_range(0.0, 1.0) var combat_equipment_chance := 0.1
+## POWER / EQUIPMENT DROPS (like Slay the Spire's potion chance): each has its own hidden chance per run. A combat without
+## that drop raises it by `drop_step`, a drop lowers it by `drop_step`; it stays between `drop_min` and `drop_max`.
+@export_range(0.0, 1.0) var drop_start_chance := 0.25
+@export_range(0.0, 1.0) var drop_step := 0.1
+@export_range(0.0, 1.0) var drop_min := 0.05
+@export_range(0.0, 1.0) var drop_max := 0.75
 
 @export_group("Elite")
 ## Extra money on top of the per-figure income.
 @export var elite_bonus_money := 2
 ## Guaranteed random relics.
 @export var elite_guaranteed_relics := 1
-@export_range(0.0, 1.0) var elite_power_chance := 0.4
-@export_range(0.0, 1.0) var elite_equipment_chance := 0.3
+## Elites use the same counters with this added to the roll (the counters themselves are not changed by it).
+@export_range(0.0, 1.0) var elite_drop_bonus := 0.15
 ## Chance of a general finish (the player picks which figure gets it).
 @export_range(0.0, 1.0) var elite_finish_chance := 0.2
 

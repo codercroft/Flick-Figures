@@ -37,6 +37,8 @@ static func save(run, pending_node := -1) -> void:
 		"money": run.money,
 		"money_spent": run.money_spent,
 		"first_combat_played": run.first_combat_played,
+		"power_drop_chance": run.power_drop_chance,
+		"equipment_drop_chance": run.equipment_drop_chance,
 		"regular_combats_played": run.regular_combats_played,
 		"minigame_penalty": run.minigame_penalty,
 		"harder_fight": run.harder_fight,
@@ -86,13 +88,15 @@ static func load_into(run) -> int:
 	run.run_seed = int(data.get("seed", 0))
 	run.ascension = int(data.get("ascension", 0))
 	if int(data.get("ascension_version", 1)) < AscensionProgress.VERSION:  # (saved before the new level 5 was inserted)
-		run.ascension = AscensionProgress.migrate_level(run.ascension)
+		run.ascension = AscensionProgress.migrate_level(run.ascension, int(data.get("ascension_version", 1)))
 	run.in_second_boss = false
 	run.act = int(data.get("act", 0))
 	run.current_node = int(data.get("current_node", -1))
 	run.money = int(data.get("money", 0))
 	run.money_spent = int(data.get("money_spent", 0))
 	run.first_combat_played = bool(data.get("first_combat_played", true))
+	run.power_drop_chance = float(data.get("power_drop_chance", run.config.rewards.drop_start_chance))
+	run.equipment_drop_chance = float(data.get("equipment_drop_chance", run.config.rewards.drop_start_chance))
 	run.regular_combats_played = int(data.get("regular_combats_played", 99))  # old saves: no easy start
 	run.minigame_penalty = bool(data.get("minigame_penalty", false))
 	run.harder_fight = bool(data.get("harder_fight", false))

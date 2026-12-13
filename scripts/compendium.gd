@@ -7,6 +7,8 @@ const COLUMNS := 3
 const CELL_SIZE := Vector2(320.0, 330.0)
 
 var _page := FigurePage.new()
+var _tab := "figures"  # figures | relics | equipment | powers | finishes
+const TABS := {"figures": "Figures", "relics": "Relics", "equipment": "Equipment", "powers": "Powers", "finishes": "Finishes"}
 
 
 func build() -> void:
@@ -17,6 +19,11 @@ func _show_grid() -> void:
 	title.text = "Compendium"
 	clear_content()
 	clear_actions()
+	_add_tabs()
+	if _tab != "figures":
+		_show_items()
+		add_action("Back", go_to_menu)
+		return
 	var figures := _all_figures()
 	var unlocked := 0
 	for figure in figures:
@@ -70,6 +77,104 @@ func _show_grid() -> void:
 		for elite in elites:
 			elite_grid.add_child(_elite_cell(elite))
 	add_action("Back", go_to_menu)
+
+
+## The row of tab buttons at the top (Figures, Relics, Equipment, Powers, Finishes).
+func _add_tabs() -> void:
+	var row := GridContainer.new()
+	row.columns = 3
+	row.add_theme_constant_override("h_separation", 10)
+	row.add_theme_constant_override("v_separation", 10)
+	content.add_child(row)
+	for key in TABS:
+		var button := Button.new()
+		button.text = TABS[key]
+		button.toggle_mode = true
+		button.button_pressed = key == _tab
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size = Vector2(0.0, 84.0)
+		button.add_theme_font_size_override("font_size", 32)
+		button.pressed.connect(_set_tab.bind(key))
+		row.add_child(button)
+
+
+func _set_tab(key: String) -> void:
+	_tab = key
+	_show_grid()
+
+
+## One of the item tabs: every entry with its icon, name, rarity and description (a dark silhouette until seen in a run).
+func _show_items() -> void:
+	var config: RunConfig = RunManager.config
+	var items: Array = []
+	match _tab:
+		"relics":
+			items = config.relic_pool.duplicate()
+		"equipment":
+			items = config.equipment_pool.duplicate()
+		"powers":
+			items = config.power_pool.duplicate()
+		"finishes":
+			items = config.finish_pool.duplicate()
+	var found := 0
+	for item in items:
+		if RunHistory.is_item_seen(item):
+			found += 1
+	add_text("%d of %d discovered" % [found, items.size()], 32, Color(0.6, 0.63, 0.72))
+	var has_rarity := _tab == "relics" or _tab == "equipment"
+	if has_rarity:  # grouped by rarity, then by name
+		items.sort_custom(func(a, b): return a.rarity < b.rarity or (a.rarity == b.rarity and a.display_name < b.display_name))
+	else:
+		items.sort_custom(func(a, b): return a.display_name < b.display_name)
+	var last_rarity := -1
+	for item in items:
+		if has_rarity and item.rarity != last_rarity:
+			last_rarity = item.rarity
+			var rarity_name: String = item.rarity_name()
+			add_heading(rarity_name, 40).add_theme_color_override("font_color", item.rarity_color())
+		content.add_child(_item_row(item, RunHistory.is_item_seen(item)))
+
+
+func _item_row(item: Resource, seen: bool) -> Control:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.17, 0.19, 0.25) if seen else Color(0.1, 0.11, 0.15)
+	box.set_corner_radius_all(18)
+	box.set_content_margin_all(14)
+	panel.add_theme_stylebox_override("panel", box)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	panel.add_child(row)
+	var icon := ItemIcon.new()
+	icon.locked = not seen
+	match _tab:
+		"relics":
+			icon.color = item.color
+			icon.label = item.label
+			icon.border = item.rarity_color()
+		"equipment":
+			icon.color = item.color
+			icon.label = item.label
+			icon.border = item.rarity_color()
+		"powers":
+			icon.color = item.color
+			icon.label = item.display_name.left(2).to_upper()
+			icon.square = true
+		_:
+			icon.color = item.color
+			icon.label = item.display_name.left(1).to_upper()
+	row.add_child(icon)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(text)
+	var title_text: String = item.display_name if seen else "???"
+	if seen and (_tab == "relics" or _tab == "equipment"):
+		title_text += " (%s)" % item.rarity_name()
+	text.add_child(_boss_label(title_text, 36, Color.WHITE if seen else Color(0.4, 0.42, 0.5)))
+	text.add_child(_boss_label(item.description if seen else "Not found yet. Meet it in a run to unlock it.", 28, Color(0.78, 0.81, 0.9) if seen else Color(0.4, 0.42, 0.5)))
+	return panel
 
 
 func _elite_cell(elite: EncounterData) -> Button:

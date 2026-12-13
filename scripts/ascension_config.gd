@@ -15,7 +15,7 @@ var max_level: int:
 ## One entry per level, index 0 = the base game. Short names and one-line descriptions (shown in the selector).
 @export var level_names: Array[String] = [
 	"Base game", "Geared Enemies", "Harsher Events", "Rising Threat", "Leaner Economy", "Upgraded Enemies",
-	"Hardened Elites", "Fewer Offers", "Elite Relics", "Boss Upgrades", "Bigger Squads", "Double Boss", "Rough Terrain"]
+	"Hardened Elites", "Fewer Offers", "Light Pockets", "Elite Relics", "Boss Upgrades", "Bigger Squads", "Double Boss", "Rough Terrain"]
 @export var level_descriptions: Array[String] = [
 	"The normal game.",
 	"Regular enemies roll finishes and equipment (more in later acts). Elites and bosses roll like the next act.",
@@ -25,6 +25,7 @@ var max_level: int:
 	"Enemies can carry upgrade tiers (tier 1 on a path; elites roll like the next act and can reach tier 2).",
 	"Elites get a stat boost and a fitting item on every enemy; Bomb Duo carries tier 3 upgrades and Nunchucks hit harder.",
 	"Figure rewards offer 3 choices in act 1, 2 in act 2 and 1 in act 3 (Trophy Case still adds one), and chance drops are halved.",
+	"You have 1 fewer power slot.",
 	"Elites carry an enemy relic in every act, and act 3 maps have about twice as many elites (on about half of them one whole row is elites).",
 	"Bosses are tougher: The Wall creeps faster, 7 snipers, Trangle spins faster and flicks 3 times, Slimes split into 3, Skull-o-tron has 4 arms, Mad Creator summons a Bombo instead of a Grunt, Slippery Jim starts with 7 stacks, Fat Man needs 10 hits, the Expandler's glass needs 4 hits a panel, Lil' Slugger flicks twice a turn.",
 	"+1 enemy in every regular combat (on top of Rising Threat).",
@@ -40,11 +41,12 @@ var max_level: int:
 @export var level_upgraded := 5
 @export var level_elites := 6
 @export var level_offers := 7
-@export var level_relics := 8
-@export var level_bosses := 9
-@export var level_squads := 10
-@export var level_double := 11
-@export var level_terrain := 12
+@export var level_pockets := 8
+@export var level_relics := 9
+@export var level_bosses := 10
+@export var level_squads := 11
+@export var level_double := 12
+@export var level_terrain := 13
 
 @export_group("Geared Enemies")
 ## Finish / equipment chances per act (elites and bosses use the next act's rates).

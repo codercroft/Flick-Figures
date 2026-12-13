@@ -124,7 +124,7 @@ func _all() -> void:
 		await process_frame
 	_check(bottom_sides.size() == 2, "the Land Miner used both bottom corners over %d seeds" % SEEDS)
 	# Rarities.
-	for pair in [["energizer", 0], ["absorber", 0], ["cluster", 0], ["pusher", 0], ["ghost", 1], ["spitter", 1]]:
+	for pair in [["energizer", 0], ["absorber", 1], ["cluster", 0], ["pusher", 0], ["ghost", 1], ["spitter", 1]]:
 		_check(load("res://resources/figures/%s.tres" % pair[0]).rarity == pair[1], "%s rarity" % pair[0])
 	print("shieldon_opening_test: ", "FAILED (%d)" % _fails.size() if not _fails.is_empty() else "all ok")
 	quit(1 if not _fails.is_empty() else 0)

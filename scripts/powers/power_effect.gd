@@ -9,6 +9,7 @@ enum Target {
 	OWN_FIGURE,  ## tap one of your figures
 	TWO_FIGURES,  ## tap two figures
 	POINT,  ## tap a point on the board
+	DRAW,  ## draw on the board with a finger (Paint Brush)
 }
 
 ## What the player has to tap (set by each subclass in _init).

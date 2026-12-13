@@ -5,8 +5,10 @@ extends RefCounted
 
 const PATH := "user://ascension.json"
 ## Version 2: a new level 5 ("Upgraded Enemies") was inserted, so an older save's level 5 or higher is shifted up by one.
-const VERSION := 2
-const FIRST_SHIFTED_LEVEL := 5
+## Version 3: a new level 8 ("Light Pockets") was inserted: a version 2 save's level 8 or higher is shifted up by one.
+const VERSION := 3
+const FIRST_SHIFTED_LEVEL := 5  # (the version 1 -> 2 insertion)
+const SHIFT_FROM := {1: 5, 2: 8}  # saved version -> the first level its next insertion shifted
 
 static var _unlocked := 0
 static var _loaded := false
@@ -25,13 +27,16 @@ static func _load() -> void:
 	if parsed is Dictionary:
 		_unlocked = maxi(int(parsed.get("unlocked", 0)), 0)
 		if int(parsed.get("version", 1)) < VERSION:  # migrate: players keep everything they had unlocked
-			_unlocked = migrate_level(_unlocked)
+			_unlocked = migrate_level(_unlocked, int(parsed.get("version", 1)))
 			_save()
 
 
-## A level number from before the level insertion (no version stored) -> the same level today.
-static func migrate_level(level: int) -> int:
-	return level + 1 if level >= FIRST_SHIFTED_LEVEL else level
+## A level number saved under `from_version` (1 when none was stored) -> the same level today (every later insertion applied in order).
+static func migrate_level(level: int, from_version := 1) -> int:
+	for version in range(from_version, VERSION):
+		if level >= int(SHIFT_FROM[version]):
+			level += 1
+	return level
 
 
 static func _save() -> void:

@@ -134,6 +134,11 @@ var flick_boost := 1.0
 ## Extra flicks owed to the player (Extra Turn): taken right after the next flick settles.
 var extra_turns := 0
 var _power_slot := -1  # the power waiting for a target (-1 = none)
+var _painting := false  # a Paint Brush stroke is being drawn
+var _paint_left := 0.0  # paint area (px^2) still in the pot
+var _paint_last := Vector2.INF
+var _paint_used_any := false
+var _paint_meter: ProgressBar
 var _power_targets: Array = []
 var _snapshot := {}  # every figure as it was before the player's last flick (for Rewind)
 
@@ -405,7 +410,10 @@ func _on_press(index: int, pos: Vector2) -> void:
 	match _state:
 		State.PLAYER_TURN:
 			if _power_slot >= 0:
-				_try_power_target(pos)
+				if RunManager.powers[_power_slot].effect.target_mode == PowerEffect.Target.DRAW:
+					_begin_paint(index, pos)
+				else:
+					_try_power_target(pos)
 			elif _needs_reload:
 				_try_reload(pos)
 			else:
@@ -536,6 +544,9 @@ func _deselect() -> void:
 
 
 func _update_aim(pos: Vector2) -> void:
+	if _painting:
+		_paint_to(pos)
+		return
 	if _state != State.AIMING:
 		return
 	_last_touch = pos
@@ -564,6 +575,9 @@ func _update_aim(pos: Vector2) -> void:
 
 
 func _release_aim(pos: Vector2) -> void:
+	if _painting:
+		_end_paint()
+		return
 	if _state != State.AIMING:
 		return
 	_hold_pending = false
@@ -904,6 +918,9 @@ func _tap_empty_board(pos: Vector2) -> void:
 
 
 func _cancel_aim() -> void:
+	if _painting:
+		_end_paint()
+		return
 	_hold_pending = false
 	if _spraying and is_instance_valid(_aim_figure):
 		_aim_figure.ability.set_spray(_aim_figure, false)
@@ -2567,6 +2584,8 @@ func _on_power_slot_pressed(slot: int) -> void:
 		return
 	_power_slot = slot
 	ui.set_powers(RunManager.powers, slot)
+	if power.effect.target_mode == PowerEffect.Target.DRAW:
+		_show_paint_meter(power.effect)
 	notice(power.effect.prompt if power.effect.prompt != "" else "Tap a target")
 
 
@@ -2578,6 +2597,9 @@ func _on_powers_discarded() -> void:
 
 ## Gives up choosing a target (the power is not used up).
 func _cancel_power() -> void:
+	_painting = false
+	if _paint_meter != null:
+		_paint_meter.hide()
 	for target in _power_targets:
 		if target is Figure and is_instance_valid(target):
 			target.selected = false
@@ -2585,6 +2607,72 @@ func _cancel_power() -> void:
 	if _power_slot >= 0:
 		_power_slot = -1
 		ui.set_powers(RunManager.powers)
+
+
+## Paint Brush: the meter shows the paint left (it is full at the start of every use).
+func _show_paint_meter(effect: PaintBrushEffect) -> void:
+	_paint_left = effect.paint_area
+	_paint_used_any = false
+	if _paint_meter == null:
+		_paint_meter = ProgressBar.new()
+		_paint_meter.show_percentage = false
+		_paint_meter.anchor_top = 1.0
+		_paint_meter.anchor_bottom = 1.0
+		_paint_meter.anchor_left = 0.0
+		_paint_meter.anchor_right = 1.0
+		_paint_meter.offset_left = 140.0
+		_paint_meter.offset_right = -140.0
+		_paint_meter.offset_top = -262.0 - SafeArea.insets().bottom
+		_paint_meter.offset_bottom = -232.0 - SafeArea.insets().bottom
+		ui.add_child(_paint_meter)
+	_paint_meter.max_value = effect.paint_area
+	_paint_meter.value = _paint_left
+	_paint_meter.show()
+
+
+func _begin_paint(index: int, pos: Vector2) -> void:
+	if _painting or not board.board_rect.has_point(pos):
+		return
+	_painting = true
+	_touch_index = index
+	_paint_last = Vector2.INF
+	_paint_to(pos)
+
+
+## Adds paint along the finger's path; every dot costs brush width x distance of the paint area.
+func _paint_to(pos: Vector2) -> void:
+	if _power_slot < 0 or _paint_left <= 0.0:
+		return
+	var effect: PaintBrushEffect = RunManager.powers[_power_slot].effect
+	pos = Vector2(clampf(pos.x, board.board_rect.position.x, board.board_rect.end.x), clampf(pos.y, board.board_rect.position.y, board.board_rect.end.y))
+	var step := effect.brush_width * 0.3
+	var from := _paint_last if _paint_last != Vector2.INF else pos
+	var distance := from.distance_to(pos)
+	var dots := maxi(1, int(ceil(distance / step))) if _paint_last != Vector2.INF else 1
+	for i in dots:
+		var point := from.lerp(pos, float(i + 1) / dots) if _paint_last != Vector2.INF else pos
+		var cost := effect.brush_width * (distance / dots if _paint_last != Vector2.INF else effect.brush_width * 0.5)
+		if _paint_left < cost:
+			_paint_left = 0.0
+			break
+		_paint_left -= cost
+		arena.add_paint_dot(point, effect.brush_width, effect.douse_knockback, effect.douse_rounds)
+		_paint_used_any = true
+	_paint_last = pos
+	_paint_meter.value = _paint_left
+
+
+## Lift: the power is used up if anything was painted (the paint stays for the combat).
+func _end_paint() -> void:
+	_painting = false
+	_touch_index = -1
+	if _paint_used_any and _power_slot >= 0:
+		_paint_used_any = false
+		_activate_power(_power_slot, [])
+	else:
+		_paint_left = RunManager.powers[_power_slot].effect.paint_area if _power_slot >= 0 else 0.0
+		if _paint_meter != null and _power_slot >= 0:
+			_paint_meter.value = _paint_left
 
 
 ## A tap while a power waits for its target.

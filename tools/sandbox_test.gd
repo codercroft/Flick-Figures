@@ -105,14 +105,14 @@ func _all() -> void:
 
 	print("Every boss at Ascension 0 and 9 (Boss Upgrades)")
 	for boss in run.config.registry.bosses:
-		for asc in [0, 9]:
+		for asc in [0, 10]:
 			Setup.lineup_kind = "boss"
 			Setup.boss = boss
 			Setup.ascension = asc
 			Setup.act = 2
 			await _load()
 			if boss.fat_man:  # no bodies: a stomach and two hands instead
-				_check(_main._fat_man != null and _main._fat_man.stomach.hits_needed == (10 if asc >= 9 else 7), "%s (A%d): stomach needs %d hits" % [boss.display_name, asc, _main._fat_man.stomach.hits_needed])
+				_check(_main._fat_man != null and _main._fat_man.stomach.hits_needed == (10 if asc >= 10 else 7), "%s (A%d): stomach needs %d hits" % [boss.display_name, asc, _main._fat_man.stomach.hits_needed])
 			else:
 				_check(not _main._enemies.is_empty(), "%s (A%d): %d enemies" % [boss.display_name, asc, _main._enemies.size()])
 
