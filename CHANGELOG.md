@@ -4,6 +4,10 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-13: Fat Man stomach counts every separate hit
+
+- Removed the one-counted-hit-per-flick limit on the stomach (and per-flick for explosions). Every separate hit counts; a continuous contact (resting or scraping) counts once until the figure is `FatStomach.separate_gap` (6 px) away. Test: `tools/new_bosses_test.gd`.
+
 ## 2026-12-13: Run History "Test team in sandbox"
 
 - Expanding a run in Run History shows a "Test team in sandbox" button: it opens the sandbox with that run's final team on the deck (finish, upgrade, equipment) plus its relics, the run's Ascension level and act. New history records also store `finish_path`, `equipment_path`, `upgrade_state` and `relic_paths`; older records fall back to name lookup (no upgrade tiers for them). Test: `tools/history_sandbox_test.gd`.

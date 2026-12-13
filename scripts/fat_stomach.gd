@@ -1,8 +1,9 @@
 class_name FatStomach
 extends StaticBody2D
 ## Fat Man's stomach: a huge fixed circle at the top of the table (a static body, it can never be knocked off). A hit counts
-## when a PLAYER figure touches it on the player's turn (however lightly) or a player-side explosion reaches it; at most ONE counted
-## hit per player flick (so a figure resting against him cannot count again and again). Reaching `hits_needed` BURSTS it: Fat
+## when a PLAYER figure touches it on the player's turn (however lightly) or a player-side explosion reaches it. Every SEPARATE hit
+## counts, with no cap per turn (a figure bouncing back into him counts again); one continuous contact (resting or scraping) counts
+## once until the figure is `separate_gap` away from him. Reaching `hits_needed` BURSTS it: Fat
 ## Man does not die, phase 2 starts (see FatMan). A burst stomach stays as a solid, torn-open piece of scenery.
 
 signal hit_counted(remaining: int)
@@ -10,13 +11,15 @@ signal hit_counted(remaining: int)
 signal burst
 
 @export var bounce := 0.6
+## A figure counts as separated once its edge is this far (px) from the stomach.
+@export var separate_gap := 6.0
 @export var skin_color := Color(0.96, 0.76, 0.62)
 @export var outline_color := Color(0.62, 0.38, 0.3)
 
 var radius := 280.0
 var hits_needed := 4
 var hits := 0
-var _last_flick := -1
+var _touching := {}  # instance id -> Figure in continuous contact (counts once until it separates)
 var bursting := false  # true from the burst on
 var _burst_t := 0.0:
 	set(value):
@@ -63,7 +66,18 @@ func _player_turn() -> bool:
 func hit_by(figure: Figure, _velocity: Vector2) -> void:
 	if figure.team != Figure.Team.PLAYER or not _player_turn():
 		return
+	if _touching.has(figure.get_instance_id()):
+		return
+	_touching[figure.get_instance_id()] = figure
 	_register()
+
+
+func _physics_process(_delta: float) -> void:
+	for id in _touching.keys():
+		var figure = _touching[id]
+		if not is_instance_valid(figure) or figure.knocked_off \
+				or figure.global_position.distance_to(global_position) - radius - figure.radius > separate_gap:
+			_touching.erase(id)
 
 
 ## An explosion at `center`; only the player's side counts.
@@ -79,11 +93,6 @@ func take_explosion(center: Vector2, blast_radius: float, force: float, source_t
 func _register() -> void:
 	if defeated():
 		return
-	var combat = RunManager.combat
-	var flick: int = combat.player_flicks if combat != null else 0
-	if flick == _last_flick:
-		return  # already counted for this flick
-	_last_flick = flick
 	hits += 1
 	hit_counted.emit(remaining())
 	var tween := create_tween()
@@ -112,7 +121,7 @@ func restore(new_hits: int) -> void:
 	hits = clampi(new_hits, 0, hits_needed)
 	bursting = defeated()
 	_burst_t = 0.0
-	_last_flick = -1
+	_touching.clear()
 	queue_redraw()
 
 

@@ -208,13 +208,20 @@ func _fat_man(grunt, fat_boss) -> void:
 	var stomach = fat.stomach
 	var p0 = _main._players[0]
 	var stomach_pos: Vector2 = stomach.global_position
-	# any touch counts, however light, but only once per flick
+	# any touch counts, however light; separate hits all count, one continuous contact counts once
 	_flick(p0, Vector2(0, 700))
 	await _until(func(): return stomach.hits >= 1, 20.0)
 	_check(stomach.hits == 1, "a hit counts")
 	var shot_flick = _main.player_flicks
+	var base: int = stomach.hits
+	stomach._touching.clear()
+	stomach.hit_by(p0, Vector2(0, -20))  # a separate hit in the same flick counts
+	_check(stomach.hits == base + 1, "a separate hit counts even in the same flick")
 	stomach.hit_by(p0, Vector2(0, -20))
-	_check(stomach.hits == 1, "only one counted hit per flick")
+	_check(stomach.hits == base + 1, "one continuous contact counts once")
+	stomach._touching.clear()  # (it separated and came back)
+	stomach.hit_by(p0, Vector2(0, -20))
+	_check(stomach.hits == base + 2, "and counts again after separating")
 	# Fat Man's turn: ONE hand grabs a figure and throws it in the same turn (nothing stays held)
 	await _until(func(): return fat._thrown != null, 40.0)
 	_check(fat._thrown != null or _main._players.size() < 3, "a hand grabbed a figure and threw it in the same turn")
