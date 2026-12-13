@@ -1,0 +1,58 @@
+grunt: 1
+crazy_man: 7
+speedo: 3
+bombo: 4
+aggro_bom: 5
+sneaky_bomber: 6
+land_miner: 7
+blastoid: 9
+ghost: 10
+piggy_bank: 11
+cha_ching: 12
+magnet: 13
+sniper: 14
+glue_guy: 15
+shieldon_ooper: 1
+spitter: 2
+lil_slugger: 3
+bloodluster: 4
+absorber: 5
+alchemist: 6
+cluster: 7 (no roll, rest frame only)
+clustling: 9
+duwall: 10
+eater: 11
+energizer: 12
+engineer: 13
+juicer: 14
+nunchuck: 15
+pinhead: 1
+powerhouse: 2
+pusher: 3
+rally: 4
+splitter: 5
+splitter_mini: 6
+wikka_wat: 7
+scapegoat_decoy: 9
+bumper: 10
+bummer: 11
+swarmling: 12
+skull_ball: 13
+slime_small: 14
+slime_medium: 15
+slime_large: 1
+wall_piece: 2 (no roll, rest frame only)
+brainrot_bro_1: 3
+brainrot_bro_2: 4
+brainrot_bro_3: 5
+invisible_guy: 6
+count_downula: 7 (no roll, rest frame only)
+evil_wizard: 9
+ultimate_shieldon: 10
+mad_creator: 11 (no roll, rest frame only)
+expandler: 12
+bomb_duo: 13 (no roll, rest frame only)
+fat_man: 14 (no roll, rest frame only)
+skull_o_tron: 15 (no roll, rest frame only)
+trangle: 1 (no roll, rest frame only)
+slippery_jim: 2
