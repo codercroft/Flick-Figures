@@ -5,6 +5,9 @@ extends FigureAbility
 ## pin disappears once Pinhead's flick has settled. Tapping the pin again takes it back. Placing a
 ## pin is optional. An enemy Pinhead may place a pin that sets up a bank shot (see EnemyAI).
 
+## Hint shown near the bottom of the screen while it can be used.
+@export var hint_text := "Tap to place pin"
+
 ## Size of the pin (arena pins are 28).
 @export var pin_radius := 28.0
 ## Pin Count path: pins placed per turn and kept at once; Lasting Pins stay the whole combat (at most `permanent_cap` in all).
@@ -27,3 +30,7 @@ func get_pin_radius(_figure: Figure) -> float:
 func get_pin_options(_figure: Figure) -> Dictionary:
 	return {"per_turn": pins_per_turn, "max": max_pins, "permanent": permanent_pins, "cap": permanent_cap,
 			"kick": pin_kick, "douse": douse_hitters, "explode_force": explode_force, "explode_radius": explode_radius}
+
+
+func get_hint(figure: Figure) -> String:
+	return hint_text if figure.flickable and not figure.placed_this_turn else ""

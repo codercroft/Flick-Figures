@@ -5,6 +5,9 @@ extends FigureAbility
 ## of its range, so a shot is caught as it passes by, not dragged straight in. The magnet never
 ## pulls resting figures and is never moved by its own pull.
 
+## Hint shown near the bottom of the screen while it can be used.
+@export var hint_text := "Tap to pulse"
+
 ## How far (px from the magnet's center) the pull reaches.
 @export var pull_radius := 500.0
 ## Inside this distance (px) there is no pull at all.
@@ -197,3 +200,7 @@ func ai_wants_tap(figure: Figure, opponents: Array) -> bool:
 			if table.size != Vector2.ZERO and not table.grow(-200.0).has_point(other.global_position):
 				near_edge = true
 	return in_range >= 2 or (near_edge and not implode_on_command)
+
+
+func get_moving_hint(figure: Figure) -> String:
+	return hint_text if pulse_ready(figure) else ""

@@ -6,6 +6,9 @@ extends FigureAbility
 ## push: enough to nudge or redirect, not to knock a resting figure off from the middle. It holds a limited
 ## amount of water per combat and shrinks (and gets lighter) as it empties, down to `min_size` of its size.
 
+## Hint shown near the bottom of the screen while it can be used.
+@export var hint_text := "Hold to spray"
+
 ## Seconds of spray in a full tank.
 @export var max_water := 4.0
 ## Size and mass at an empty tank, as a share of full.
@@ -120,3 +123,7 @@ func wants_post_action(figure: Figure) -> String:
 		_post_offered = true
 		return "spray"
 	return ""
+
+
+func get_hint(_figure: Figure) -> String:
+	return hint_text if water > 0.0 else ""

@@ -52,7 +52,7 @@ func _all() -> void:
 	var cfg = run.config
 	print("Numbers")
 	_check(_main_cap(), "boss flick cap is 5")
-	_check(_fig("juicer").rarity == 1 and _fig("ghost").rarity == 0, "Juicer Uncommon, Ghost Common")
+	_check(_fig("juicer").rarity == 0 and _fig("ghost").rarity == 1 and _fig("absorber").rarity == 1, "Juicer Common, Absorber and Ghost Uncommon")
 	var ab = _fig("aggro_bom")
 	var tree = run.tree_for(ab)
 	_check(is_equal_approx(tree.path_b[0].ability_overrides.rage_knockback_per_hit, 0.2) and is_equal_approx(tree.path_b[1].ability_overrides.rage_power_per_hit, 0.2), "Hit Fury / Hit Bulk +20% per hit")

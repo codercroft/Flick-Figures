@@ -68,9 +68,9 @@ func _all() -> void:
 
 	print("Bloodluster damping stacks")
 	var bl = load("res://scripts/abilities/bloodluster_ability.gd").new()
-	_check(is_equal_approx(bl.damping_per_stack, 0.5), "+50% per kill at base")
-	_check(is_equal_approx(load("res://resources/upgrades/bloodluster/a1.tres").ability_overrides["damping_per_stack"], 0.2), "Frenzy tier 1: +20%")
-	_check(is_equal_approx(load("res://resources/upgrades/bloodluster/a3.tres").ability_overrides["damping_per_stack"], 0.0), "tier 3: none")
+	_check(is_equal_approx(bl.damping_multiplier_per_kill, 2.5), "x2.5 damping per kill at base (compounding)")
+	_check(is_equal_approx(load("res://resources/upgrades/bloodluster/a1.tres").ability_overrides["damping_multiplier_per_kill"], 1.3), "Frenzy tier 1: x1.3")
+	_check(is_equal_approx(load("res://resources/upgrades/bloodluster/a3.tres").ability_overrides["damping_multiplier_per_kill"], 1.0), "tier 3: none")
 
 	print("Bumper Duo arena")
 	var duo = load("res://resources/encounters/bumper_duo.tres")

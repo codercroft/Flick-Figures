@@ -108,6 +108,17 @@ func use_tap_ability(_figure: Figure, _point: Vector2) -> bool:
 	return false
 
 
+## A few words shown above the power bar while this figure is selected on the player's turn and its tap / hold ability is
+## available ("Tap to place pin"); "" = no hint. The wording is a `hint_text` export on each ability.
+func get_hint(_figure: Figure) -> String:
+	return ""
+
+
+## The same, shown while the figure is MOVING and a tap anywhere would use its ability (Wikka Wat's reverse, Magnet's pulse).
+func get_moving_hint(_figure: Figure) -> String:
+	return ""
+
+
 ## Pinhead's upgrades: {"per_turn", "max", "permanent", "kick" (x launch), "douse", "explode_radius", "explode_force"}.
 func get_pin_options(_figure: Figure) -> Dictionary:
 	return {}

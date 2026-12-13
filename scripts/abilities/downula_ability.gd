@@ -1,21 +1,29 @@
 class_name DownulaAbility
 extends FigureAbility
-## Count Downula: a static, unkillable figure with a big countdown on him. The number is `start_count` minus the player's finished TURNS (`Main.player_turns_done`: it ticks when control passes to the enemy, so bonus flicks, Extra Turn and Out the Gate flicks inside one turn do not count).
-## When it reaches 0 (checked when the enemy turn starts, so the flick that got it there can still save you by knocking off the last
-## minion) he explodes and knocks every player figure off the table. Once every other enemy figure (his minions) is gone the
-## countdown stops for good and he becomes a normal movable figure that takes heavy knockback and flicks like a Grunt.
+## Count Downula: a static, invincible figure with a big countdown on him. The number is `start_count` minus the player's
+## finished TURNS (`Main.player_turns_done`: it ticks when control passes to the enemy, so bonus flicks, Extra Turn and Out
+## the Gate flicks inside one turn do not count). Until it reaches 0 he never flicks.
+## At 0 (checked when the enemy turn starts, so the flick that got it there can still save you by knocking off minions) he
+## takes `burst_flicks` flicks in a row, back to back with the board settling between each (`Main._downula_turn`), and then
+## `flicks_after` flick per enemy turn, on top of his minions' normal flick. He stays unmovable and cannot be knocked off
+## (he is frozen between his own flicks; one that would leave the table is put back) until every minion is gone. Then he is
+## released: a normal movable figure that takes heavy knockback and flicks like a Grunt.
 
 ## The countdown at the start of the fight.
 @export var start_count := 5
 ## Knockback multiplier once he is released (he is a Grunt-weight figure then, so he flies).
 @export var released_knockback := 2.5
+## Flicks in a row the first time the countdown is at 0, and flicks per enemy turn after that.
+@export var burst_flicks := 5
+@export var flicks_after := 1
 ## From this number down the countdown pulses and turns red.
 @export var warning_at := 3
 @export var number_color := Color(1.0, 1.0, 1.0)
 @export var warning_color := Color(1.0, 0.25, 0.2)
 
 var released := false
-var exploded := false
+var burst_done := false
+var _flicking := false  # unfrozen for one of his own flicks
 
 
 func setup_body(figure: Figure) -> void:
@@ -38,16 +46,16 @@ func countdown() -> int:
 
 
 func get_knockback_multiplier(_figure: Figure, _source: Figure) -> float:
-	return released_knockback if released else 1.0
+	return released_knockback if released else 0.0  # (until released: nothing moves him)
 
 
 func on_physics_process(figure: Figure, _delta: float) -> void:
-	if figure.knocked_off or released or exploded:
+	if figure.knocked_off or released:
 		return
 	var combat = RunManager.combat
 	if combat == null:
 		return
-	if not figure.freeze:
+	if not figure.freeze and not _flicking:
 		_hold(figure)
 	if combat.get_enemy_count() <= 1:
 		_release(figure)
@@ -55,8 +63,6 @@ func on_physics_process(figure: Figure, _delta: float) -> void:
 	var left := countdown()
 	if left <= warning_at:
 		figure.queue_redraw()  # (the pulse animates)
-	if left <= 0 and combat.turret_side == Figure.Team.ENEMY:
-		_explode(figure, combat)
 
 
 func _release(figure: Figure) -> void:
@@ -67,17 +73,41 @@ func _release(figure: Figure) -> void:
 	figure.queue_redraw()
 
 
-func _explode(figure: Figure, combat) -> void:
-	exploded = true
-	figure.show_popup("BOOM!", Color(1.0, 0.4, 0.2))
-	var effect := BlastEffect.new()
-	effect.position = figure.position
-	effect.z_index = 6
-	figure.get_parent().add_child(effect)
-	effect.start(1500.0)
-	for player in combat._players.duplicate():
-		combat.force_knock_off(player)
-	combat._check_game_over.call_deferred()
+## How many flicks he takes this enemy turn (called once per enemy turn by Main): 0 while the countdown runs or once he
+## is released (then the normal flick loop includes him), `burst_flicks` the first turn at 0, then `flicks_after`.
+func flicks_this_turn() -> int:
+	if released or countdown() > 0:
+		return 0
+	if not burst_done:
+		burst_done = true
+		return burst_flicks
+	return flicks_after
+
+
+## Unfreezes him for one of his own flicks.
+func begin_flick(figure: Figure) -> void:
+	_flicking = true
+	figure.freeze = false
+	figure.data.can_flick = true
+
+
+## Called when the board has settled after his flick: he is a wall again (unless he was released meanwhile).
+func end_flick(figure: Figure) -> void:
+	_flicking = false
+	if released or figure.knocked_off:
+		return
+	figure.data.can_flick = false
+	_hold(figure)
+
+
+## While he is invincible a flick that would take him off the table puts him back at the edge instead.
+func on_left_table(figure: Figure, table: Rect2) -> bool:
+	if released:
+		return false
+	var inner := table.grow(-figure.radius)
+	figure.teleport_to(Vector2(clampf(figure.global_position.x, inner.position.x, inner.end.x),
+			clampf(figure.global_position.y, inner.position.y, inner.end.y)))
+	return true
 
 
 ## The big number (and, once released, nothing: he is a plain figure).
@@ -95,5 +125,11 @@ func draw_overlay(figure: Figure) -> void:
 	var at := Vector2(-width / 2.0, size * 0.33)
 	figure.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 14, Color(0, 0, 0, 0.9))
 	figure.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	var caption := "flicks at 0" if left > 0 else "FLICKING!"
+	var small := int(figure.radius * 0.28)
+	var cw := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, small).x
+	var cat := Vector2(-cw / 2.0, figure.radius * 0.82)
+	figure.draw_string_outline(font, cat, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, small, 8, Color(0, 0, 0, 0.9))
+	figure.draw_string(font, cat, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, small, color)
 	if warning:
 		figure.draw_arc(Vector2.ZERO, figure.radius + 8.0 + 8.0 * pulse, 0.0, TAU, 48, Color(warning_color, 0.5 + 0.5 * pulse), 8.0, true)

@@ -10,6 +10,10 @@ signal power_pressed(slot: int)
 signal bonus_skipped
 
 var skip_button: Button
+## The big hint for tap / hold abilities (a rounded backing over the table art), above the skip button and power bar.
+var hint_panel: PanelContainer
+var hint_label: Label
+@export var hint_font_size := 66  # 1.5x the turn label (44)
 
 @onready var power_bar: HBoxContainer = $PowerBar
 @onready var turn_label: Label = $TurnLabel
@@ -32,6 +36,43 @@ func _ready() -> void:
 	skip_button.hide()
 	skip_button.pressed.connect(bonus_skipped.emit)
 	add_child(skip_button)
+	hint_panel = PanelContainer.new()
+	hint_panel.anchor_left = 0.5
+	hint_panel.anchor_right = 0.5
+	hint_panel.anchor_top = 1.0
+	hint_panel.anchor_bottom = 1.0
+	hint_panel.offset_top = -330.0
+	hint_panel.offset_bottom = -330.0
+	hint_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hint_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var backing := StyleBoxFlat.new()
+	backing.bg_color = Color(0.04, 0.06, 0.12, 0.8)
+	backing.set_corner_radius_all(30)
+	backing.set_border_width_all(3)
+	backing.border_color = Color(1, 1, 1, 0.3)
+	backing.content_margin_left = 40.0
+	backing.content_margin_right = 40.0
+	backing.content_margin_top = 14.0
+	backing.content_margin_bottom = 14.0
+	hint_panel.add_theme_stylebox_override("panel", backing)
+	hint_label = Label.new()  # (the default font, not the title font)
+	hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_label.add_theme_font_size_override("font_size", hint_font_size)
+	hint_label.add_theme_color_override("font_color", Color(1, 1, 1))
+	hint_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	hint_label.add_theme_constant_override("outline_size", 8)
+	hint_panel.add_child(hint_label)
+	hint_panel.hide()
+	add_child(hint_panel)
+
+
+## Shows the tap / hold hint ("" hides it). Only changes when the text does.
+func set_hint(text: String) -> void:
+	if hint_label.text == text and hint_panel.visible == (text != ""):
+		return
+	hint_label.text = text
+	hint_panel.visible = text != ""
 
 
 ## Shows or hides the Skip button (visible while a bonus flick is on offer).
@@ -189,7 +230,7 @@ func is_over_power_bar(screen_pos: Vector2) -> bool:
 
 ## Lifts the bottom controls above the gesture bar / rounded corners (SafeArea).
 func apply_bottom_inset(inset: float) -> void:
-	for control in [turn_label, progress_label, power_bar]:
+	for control in [turn_label, progress_label, power_bar, hint_panel]:
 		control.offset_top -= inset
 		control.offset_bottom -= inset
 

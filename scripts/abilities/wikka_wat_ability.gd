@@ -2,11 +2,14 @@ class_name WikkaWatAbility
 extends FigureAbility
 ## Wikka Wat: while it is MOVING on its own side's turn (its own flick, or a bump from a teammate) the player can TAP the
 ## screen to reverse its momentum at `reverse_speed_multiplier` (1.5x) the speed, opposite direction (Seek path: toward the
-## nearest opponent instead, same 1.5x).
+## nearest opponent instead).
 ## It is not a flick. Charges (`reverses_per_turn`) are refilled every turn change and do not carry over.
 ## Scratch path: each reversal makes it stronger for the rest of the combat, 2 reverses per turn, and a reverse during the
-## opponent's turn. Seek path: every tier adds +0.5 to the reverse speed multiplier; redirect toward the nearest opponent,
-## refresh on hit, and Wicked Scratch's speed and knockback bonus.
+## opponent's turn. Seek path: redirect toward the nearest opponent (tier 1), reverse speed x2.0 (tier 2), and a hit on an
+## opponent refreshes the reverse (tier 3).
+
+## Hint shown near the bottom of the screen while it can be used.
+@export var hint_text := "Tap to reverse"
 
 ## Every reverse multiplies its speed by this (also the Seek redirect). Scratch tier 2's `speed_bonus` stacks on top.
 @export var reverse_speed_multiplier := 1.5
@@ -24,7 +27,7 @@ extends FigureAbility
 @export var max_scratch_stacks := 5
 ## Scratch tier 3: reverses it may also use during each OPPONENT turn (while it is moving from being hit), on top of its normal ones.
 @export var opponent_reverses_per_turn := 0
-## Seek tier 1: the reverse points at the nearest opponent (x1.5 speed, like every reverse) instead of straight back.
+## Seek tier 1: the reverse points at the nearest opponent (same speed as every reverse) instead of straight back.
 @export var redirect_to_nearest := false
 ## Seek tier 2: hitting an opponent refills the charges for this turn.
 @export var refresh_on_hit := false
@@ -161,3 +164,7 @@ func draw_overlay(figure: Figure) -> void:
 			figure.draw_circle(center, 8.0, color)
 		else:
 			figure.draw_arc(center, 7.0, 0.0, TAU, 16, Color(color, 0.5), 3.0, true)
+
+
+func get_moving_hint(figure: Figure) -> String:
+	return hint_text if can_reverse(figure) else ""

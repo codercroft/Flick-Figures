@@ -133,6 +133,7 @@ var _snapshot := {}  # every figure as it was before the player's last flick (fo
 
 var _creator_box: CreatorBox  # the Mad Creator's box (only in that boss fight)
 var _nunchuck_rope: NunchuckRope  # the rope between the two Nunchucks (Main._link_nunchucks)
+var _downula: Figure  # Count Downula (his own flicks at countdown 0, see _downula_turn)
 var _wizard: Figure  # The Evil Wizard (his own turn: demote, summon, every summon flicks)
 var _fat_man: FatMan  # Fat Man's stomach and hands (only in that boss fight)
 
@@ -205,6 +206,7 @@ func _ready() -> void:
 	_enemy_flicks = maxi(RunManager.enemy_flicks_per_turn, 1)
 	board.show_deck_line = _has_creeper()
 	_find_wizard()
+	_find_downula()
 	_link_nunchucks()
 	_raise_opening_shields()
 	if RunManager.enemy_goes_first and not (SandboxSetup.active and SandboxSetup.ai_off):
@@ -293,9 +295,34 @@ func _physics_process(_delta: float) -> void:
 		turret_may_fire = _settling and _state != State.GAME_OVER and _real_motion()
 
 
+## The short instruction for the big hint above the power bar: a selected figure's tap / hold ability (its `get_hint`), a bonus
+## flick, or a moving figure's tap ability (Wikka Wat's reverse, Magnet's pulse). "" = none (used, or not available).
+func _compute_hint() -> String:
+	if _state == State.GAME_OVER or RunInfo.is_open:
+		return ""
+	if _state == State.PLAYER_TURN or _state == State.AIMING:
+		if _spraying:
+			return ""
+		if _bonus_figure != null or _gate_window:
+			if _is_alive(_bonus_figure) and _bonus_mode != "flick":
+				return _bonus_figure.ability.get_hint(_bonus_figure)
+			return "Flick again, or Skip"
+		if _is_alive(_selected):
+			return _selected.ability.get_hint(_selected)
+		return ""
+	if _state == State.SETTLING or _state == State.ENEMY_TURN:
+		for figure in _players:
+			if _is_alive(figure):
+				var hint: String = figure.ability.get_moving_hint(figure)
+				if hint != "":
+					return hint
+	return ""
+
+
 ## Watchdog: the turn loop should always finish, but if it ever gets stuck, recover.
 func _process(delta: float) -> void:
 	ui.set_powers_enabled(_state == State.PLAYER_TURN)
+	ui.set_hint(_compute_hint())
 	ui.set_bonus_visible((_bonus_figure != null or _gate_window) and (_state == State.PLAYER_TURN or _state == State.AIMING))
 	if _hold_pending and _state == State.AIMING:
 		_hold_time += delta
@@ -1072,6 +1099,8 @@ func _run_enemy_turn() -> void:
 			return
 		_start_player_turn()
 		return
+	if _is_alive(_downula) and await _downula_turn(serial):  # Count Downula's own flicks come first (the minions flick after)
+		return
 	# The enemy side takes _enemy_flicks flicks. Each one is the best shot of ANY enemy figure.
 	# The total is read every round: in the per-unit boss fights it changes as pieces appear or fall off.
 	var flicks_taken := 0
@@ -1453,6 +1482,49 @@ func _link_nunchucks() -> void:
 	_nunchuck_rope = NunchuckRope.new()
 	arena.add_child(_nunchuck_rope)
 	_nunchuck_rope.build(pair[0], pair[1], pair[0].core_ability())
+
+
+## Finds Count Downula (by his CORE ability: gear wraps `ability`).
+func _find_downula() -> void:
+	if _is_alive(_downula):
+		return
+	for enemy in _enemies:
+		if _is_alive(enemy) and enemy.core_ability() is DownulaAbility:
+			_downula = enemy
+			return
+
+
+## Count Downula's own flicks at the start of an enemy turn: `burst_flicks` in a row the first turn his countdown is at 0,
+## then `flicks_after` per turn (none while it counts down, or once he is released: then he is a normal candidate).
+## Returns true if the turn (or the fight) is over and the caller should stop.
+func _downula_turn(serial: int) -> bool:
+	var ability := _downula.core_ability() as DownulaAbility
+	var total := ability.flicks_this_turn()
+	for i in total:
+		if not _is_alive(_downula) or ability.released:
+			break
+		ui.show_enemy_turn("Count Downula: flick %d/%d" % [i + 1, total])
+		ability.begin_flick(_downula)
+		await get_tree().physics_frame  # the AI shape-casts in the physics space
+		if serial != _turn_serial:
+			return true
+		var choice := ai.choose_flick([_downula], _players, board.get_table_rect(), max_flick_force)
+		await get_tree().create_timer(enemy_think_time).timeout
+		if serial != _turn_serial:
+			return true
+		if choice.is_empty() or not _is_alive(_downula) or not choice.has("impulse"):
+			ability.end_flick(_downula)
+			continue
+		_downula.launch(choice.impulse)
+		enemy_flicks_made += 1
+		await _wait_until_settled()
+		if serial != _turn_serial:
+			return true
+		if is_instance_valid(_downula):
+			ability.end_flick(_downula)
+		if _check_game_over():
+			return true
+	return false
 
 
 ## Finds (or re-finds) the Evil Wizard among the enemies: by his CORE ability, because gear wraps `ability`, and again after
@@ -2376,6 +2448,8 @@ func rewind() -> bool:
 			_fat_man.slugger = _enemies[0] if not _enemies.is_empty() else null
 	_snapshot = {}
 	_find_wizard()  # (the Wizard is a new figure now)
+	_downula = null
+	_find_downula()
 	_link_nunchucks()  # (and so are the Nunchucks)
 	_update_status()
 	return true

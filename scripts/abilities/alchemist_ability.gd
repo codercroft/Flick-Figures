@@ -7,6 +7,9 @@ extends FigureAbility
 ## Any opposing figure that touches or passes through the zone is "Doused": it keeps the extra knockback for
 ## `douse_rounds` rounds even after it leaves the zone. Touching a zone again refreshes the time (no stacking).
 
+## Hint shown near the bottom of the screen while it can be used.
+@export var hint_text := "Tap to place puddle"
+
 ## Size of the zone (px radius).
 @export var zone_radius := 150.0
 ## Opposing figures inside it take this many times the knockback (1.5 = +50%).
@@ -25,3 +28,7 @@ extends FigureAbility
 func get_zone_stats(_figure: Figure) -> Dictionary:
 	return {"radius": zone_radius, "knockback": knockback_multiplier, "douse_rounds": douse_rounds,
 			"flick": douse_flick, "keeps_action": place_and_flick, "max_zones": max_zones}
+
+
+func get_hint(figure: Figure) -> String:
+	return hint_text if figure.flickable and not figure.placed_this_turn else ""

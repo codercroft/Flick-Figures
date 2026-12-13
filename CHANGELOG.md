@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-13: rarity swaps, Bloodluster nerf, tap/hold hints, Wikka Wat Seek, Count Downula rework
+
+- Rarity: Juicer Uncommon -> Common, Absorber Common -> Uncommon (`rarity` in the figure files; STATE.md / CLAUDE.md lists updated).
+- Bloodluster: each kill now MULTIPLIES its damping by `damping_multiplier_per_kill` 2.5 (compounding: x2.5, x6.25, x15.6; replaces `damping_per_stack` +50% additive). Frenzy tier 1 Light Stacks = x1.3, tier 3 Stackless = x1.0. Resets as before (round tick / becomes flickable).
+- Tap and hold hints: `FigureAbility.get_hint` / `get_moving_hint` (+ `CombinedAbility` forwarding), wording in a `hint_text` @export on Alchemist, Cluster, Pinhead, Engineer, Blastoid, Spitter, Ghost (Teleport), Wikka Wat and Magnet (Repel Pulse). `Main._compute_hint()` drives `ui.set_hint`: 66 px (1.5x the old 44 px line) default-font text on a rounded dark backing above the skip button and power bar; bonus flicks show "Flick again, or Skip" (spray / toss windows use the figure's own hint). Hidden once used or unavailable. Test `tools/hints_test.gd`.
+- Wikka Wat Seek: tier 1 Seeking Reverse redirects at the base x1.5; tier 2 Hit and Run = reverse x2.0 (refresh removed); tier 3 Wicked Seek = hit refreshes the reverse (x3.0 and the +25% bonuses removed). Same tiers, so saves need no migration.
+- Count Downula: no more explosion. At 0 he takes 5 flicks in a row (`burst_flicks`, `Main._downula_turn`, board settles between), then 1 per enemy turn (`flicks_after`) plus the minions' flick. He stays frozen / invincible (knockback x0) between flicks and until all minions are gone (then released as before); a flick that would leave the table puts him back. Description and overlay ("flicks at 0" / "FLICKING!") updated. Deviation: the AI picks his shots with the normal `choose_flick` (a self knock-off is penalised, and the table-edge save is the safety net).
+
 ## 2026-12-11: Absorber reworked: it shrinks instead of absorbing
 
 - Absorber no longer eats figures. The first opposing figure it touches during its own flick shrinks to half radius and mass for the combat (once per figure, 1 per turn, bosses / boss pieces / unique elites immune), with a ring and "Shrunk!" popup. All old absorb code is removed (held figures, digesting, spit, `Main.absorb_figure`/`finish_absorbed`/`release_absorbed` and the demo copies, `get_absorb_speed`/`get_escape_speed`/`get_held_figure`, `spat_explode`).

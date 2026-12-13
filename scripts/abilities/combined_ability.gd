@@ -408,3 +408,13 @@ func ai_wants_tap(figure: Figure, opponents: Array) -> bool:
 func ai_tap_point(figure: Figure, opponents: Array) -> Vector2:
 	var point := first.ai_tap_point(figure, opponents)
 	return point if point != Vector2.INF else second.ai_tap_point(figure, opponents)
+
+
+func get_hint(figure: Figure) -> String:
+	var hint := first.get_hint(figure)
+	return hint if hint != "" else second.get_hint(figure)
+
+
+func get_moving_hint(figure: Figure) -> String:
+	var hint := first.get_moving_hint(figure)
+	return hint if hint != "" else second.get_moving_hint(figure)

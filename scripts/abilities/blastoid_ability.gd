@@ -8,6 +8,9 @@ extends FigureAbility
 ## or anything else that "sets off" explosives) detonates it, it fires a rocket at the nearest opposing figure on the
 ## table and stays put. Upgrade Twin Rockets: every shot fires 2 rockets.
 
+## Hint shown near the bottom of the screen while it can be used.
+@export var hint_text := "Tap to fire rocket"
+
 ## How fast the projectile flies (px/s).
 @export var projectile_speed := 1200.0
 @export var projectile_radius := 14.0
@@ -117,3 +120,7 @@ static func nearest_opponents(figure: Figure, count: int) -> Array[Figure]:
 	found.sort_custom(func(a: Figure, b: Figure) -> bool:
 		return a.global_position.distance_squared_to(figure.global_position) < b.global_position.distance_squared_to(figure.global_position))
 	return found.slice(0, count)
+
+
+func get_hint(figure: Figure) -> String:
+	return hint_text if figure.flickable else ""

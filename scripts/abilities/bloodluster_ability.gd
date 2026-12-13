@@ -4,11 +4,11 @@ extends FigureAbility
 ## it can be flicked again right away from where it stopped, before the other side moves; the player may tap to
 ## skip it. It chains for as long as each flick gets a kill (no cap). No bonus if Bloodluster itself was knocked
 ## off. Bonus flicks do not count against the flick cycle (it is only marked flicked once).
-## Each kill that earns a bonus flick adds a stack of linear damping, so the chain travels less and less far.
+## Each kill that earns a bonus flick MULTIPLIES its linear damping (compounding), so the chain travels less and less far.
 ## The stacks reset at the start of every round and whenever it becomes flickable again.
 
-## Extra damping per stack (0.35 = +35% of its normal damping per stack).
-@export var damping_per_stack := 0.5
+## Each kill multiplies its damping by this (compounding: after 2 kills x6.25). 1.0 = no stacks.
+@export var damping_multiplier_per_kill := 2.5
 @export var pip_color := Color(1.0, 0.3, 0.3)
 ## Frenzy path: its first kill each combat recharges an ally.
 @export var first_blood_recharge := false
@@ -67,7 +67,7 @@ func on_bloodlust_bonus(figure: Figure) -> void:
 	if _stacks == 0:
 		_normal_damp = figure.linear_damp
 	_stacks += 1
-	figure.linear_damp = _normal_damp * (1.0 + damping_per_stack * _stacks)
+	figure.linear_damp = _normal_damp * pow(damping_multiplier_per_kill, _stacks)
 	figure.queue_redraw()
 
 

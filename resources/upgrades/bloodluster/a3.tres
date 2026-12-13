@@ -6,4 +6,4 @@
 script = ExtResource("1")
 display_name = "Stackless"
 description = "No damping stacks."
-ability_overrides = {"damping_per_stack": 0.0}
+ability_overrides = {"damping_multiplier_per_kill": 1.0}

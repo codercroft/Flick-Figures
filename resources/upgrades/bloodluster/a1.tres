@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Light Stacks"
-description = "Damping stacks +20% per kill (from +35%)."
-ability_overrides = {"damping_per_stack": 0.2}
+description = "Each kill multiplies its damping by x1.3 (from x2.5)."
+ability_overrides = {"damping_multiplier_per_kill": 1.3}

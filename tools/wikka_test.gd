@@ -115,22 +115,21 @@ func _all() -> void:
 	_check(_main._players[0].ability.reverses_per_turn == 2, "Scratch tier 2: Double Wikka (2 reverses per turn)")
 	await _start([_entry(ww, 0, Vector2(540, 1500), Vector2(0, 3))])
 	_check(_main._players[0].ability.reverses_per_turn == 2 and _main._players[0].ability.opponent_reverses_per_turn == 1, "Scratch tier 3: 2 reverses plus 1 on the opponent's turn")
-	for case in [[Vector2(1, 1), 2.0], [Vector2(1, 2), 2.5], [Vector2(1, 3), 3.0]]:
+	for case in [[Vector2(1, 1), 1.5], [Vector2(1, 2), 2.0], [Vector2(1, 3), 2.0]]:
 		await _start([_entry(ww, 0, Vector2(540, 1500), case[0])])
 		_check(is_equal_approx(_main._players[0].ability.reverse_speed_multiplier, case[1]), "Seek %s: reverse speed x%.1f" % [case[0], case[1]])
 	await _start([_entry(ww, 0, Vector2(540, 1500), Vector2(1, 3)), _entry(grunt, 1, Vector2(900, 700))])
 	w = _main._players[0]
 	ab = w.ability
-	_check(ab.speed_bonus == 0.25 and ab.knockback_bonus == 0.25, "Seek tier 3 (Wicked Seek): +25% speed and knockback")
+	_check(ab.speed_bonus == 0.0 and ab.knockback_bonus == 0.0 and ab.refresh_on_hit and ab.redirect_to_nearest, "Seek tier 3 (Wicked Seek): refresh on hit, no speed or knockback bonus")
 	_flick(w, Vector2(50, 0))
 	await create_timer(0.25).timeout
 	before = w.linear_velocity
 	w.ability.use_reverse(w)
 	await physics_frame
-	_check(absf(w.linear_velocity.length() / before.length() - 3.75) < 0.3, "each use gives x3.0 +25%% on top = x3.75 (x%.2f)" % (w.linear_velocity.length() / before.length()))
-	_check(absf(ab.get_dealt_knockback_bonus(w, null) - 0.25) < 0.001, "and +25% knockback dealt")
+	_check(absf(w.linear_velocity.length() / before.length() - 2.0) < 0.3, "each use gives x2.0 (x%.2f)" % (w.linear_velocity.length() / before.length()))
+	_check(ab.get_dealt_knockback_bonus(w, null) == 0.0, "and no knockback bonus")
 	await _until(func(): return not is_instance_valid(w) or w.is_resting(), 15.0)
-	_check(ab.get_dealt_knockback_bonus(w, null) == 0.0, "the bonus ends when it comes to rest")
 
 	await _start([_entry(ww, 0, Vector2(540, 1500), Vector2(1, 1)), _entry(grunt, 1, Vector2(900, 700)), _entry(grunt, 1, Vector2(200, 600))])
 	w = _main._players[0]
@@ -145,7 +144,7 @@ func _all() -> void:
 	near = (nearest.global_position - w.global_position).normalized()
 	w.ability.use_reverse(w)
 	await physics_frame
-	_check(w.linear_velocity.normalized().dot(near) > 0.97 and absf(w.linear_velocity.length() / before.length() - 2.0) < 0.15, "Seek tier 1: redirects toward the nearest opponent at x2.0 speed")
+	_check(w.linear_velocity.normalized().dot(near) > 0.97 and absf(w.linear_velocity.length() / before.length() - 1.5) < 0.15, "Seek tier 1: redirects toward the nearest opponent at x1.5 speed")
 	await _until(func(): return _main._state == 0, 25.0)
 
 	print("Seek refresh and kill stacks")

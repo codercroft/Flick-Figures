@@ -5,6 +5,9 @@ extends FigureAbility
 ## leaving the table knocks it off as usual. (Damping always slows it, so a wrapping Ghost still comes to
 ## rest and the turn still ends; `max_settle_time` is the safety net.)
 
+## Hint shown near the bottom of the screen while it can be used.
+@export var hint_text := "Tap to teleport"
+
 ## Upgrade switch (Full Haunt): it can also wrap during the opponent's turn, but only `opponent_wraps_per_combat`
 ## times in the whole combat; after that it falls off the table normally (so it can still be killed).
 @export var wraps_on_opponent_turn := false
@@ -139,3 +142,8 @@ func ai_tap_point(figure: Figure, opponents: Array) -> Vector2:
 	if nearest == null or best < 520.0:
 		return Vector2.INF
 	return nearest.global_position + (figure.global_position - nearest.global_position).normalized() * 340.0
+
+
+func get_hint(figure: Figure) -> String:
+	var tap := get_tap_ability(figure)
+	return hint_text if not tap.is_empty() and tap.ready else ""

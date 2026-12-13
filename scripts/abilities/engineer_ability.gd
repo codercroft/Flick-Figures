@@ -10,6 +10,9 @@ extends FigureAbility
 ## `pellet_range` px. An enemy Engineer places its turret at the start of the enemy turn, where it
 ## covers the player's likely flick lanes (see EnemyAI.choose_turret_spot).
 
+## Hint shown near the bottom of the screen while it can be used.
+@export var hint_text := "Tap to place turret"
+
 @export_group("Turret")
 ## Size, weight and slide-damping of the turret (light, so it gets pushed around).
 @export var turret_radius := 30.0
@@ -41,3 +44,7 @@ func get_turret_stats(_figure: Figure) -> Dictionary:
 		"pellet_radius": pellet_radius, "lead": lead_target, "max_turrets": max_turrets,
 		"rocket_interval": rocket_interval, "douse": pellet_douse, "slow": pellet_slow,
 	}
+
+
+func get_hint(figure: Figure) -> String:
+	return hint_text if figure.flickable and not figure.placed_this_turn else ""

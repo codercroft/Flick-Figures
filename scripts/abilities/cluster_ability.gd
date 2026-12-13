@@ -7,6 +7,9 @@ extends FigureAbility
 ## uses the Cluster's action (toss OR flick). It can't toss its last clustling. A loose clustling that touches its
 ## own cluster rejoins it in the free spot (ClustlingAbility). Only the main cluster pays combat income.
 
+## Hint shown near the bottom of the screen while it can be used.
+@export var hint_text := "Tap to launch clustling"
+
 ## What gets tossed out.
 @export var piece: FigureData
 ## How many clustlings the FigureData's mass describes.
@@ -195,3 +198,7 @@ func wants_post_action(figure: Figure) -> String:
 		_toss_offered = true
 		return "toss"
 	return ""
+
+
+func get_hint(figure: Figure) -> String:
+	return hint_text if figure.flickable and count > 1 and piece != null else ""

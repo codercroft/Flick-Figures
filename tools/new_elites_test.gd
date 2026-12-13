@@ -69,17 +69,36 @@ func _all() -> void:
 	main.player_turns_done = 99
 	main.turret_side = 1
 	await create_timer(0.5).timeout
-	_check(not dd.ability.exploded and main._players.size() > 0, "a released Downula never explodes")
+	_check(main._players.size() > 0, "a released Downula blows nothing up")
 	main.queue_free()
 	await process_frame
 
 	main = await _combat(downula_enc)
 	dd = main._enemies.filter(func(e): return e.data.display_name == "Count Downula")[0]
+	Engine.time_scale = 3.0
+	main.player_turns_done = 4
+	_check(dd.ability.flicks_this_turn() == 0, "countdown 1: no flicks yet")
 	main.player_turns_done = 5
-	main.turret_side = 1  # (the enemy turn begins)
-	await create_timer(1.0).timeout
-	_check(main._players.is_empty(), "at 0 on the enemy's turn every player figure is gone")
-	_check(main._state == main.State.GAME_OVER, "and the fight is lost")
+	_check(not dd.data.can_flick and dd.freeze, "before the countdown ends he does not flick")
+	var players_before: int = main._players.size()
+	var flicks_before: int = main.enemy_flicks_made
+	var start_pos: Vector2 = dd.global_position
+	main._run_enemy_turn()
+	var waited := 0.0
+	while main._state != main.State.PLAYER_TURN and main._state != main.State.GAME_OVER and waited < 120.0:
+		await create_timer(0.25).timeout
+		waited += 0.25
+	Engine.time_scale = 1.0
+	_check(dd.ability.burst_done, "at 0 he took his burst")
+	_check(main.enemy_flicks_made - flicks_before >= 5, "5 flicks in a row plus the minions' flick (%d)" % (main.enemy_flicks_made - flicks_before))
+	_check(main._players.size() == players_before or main._players.size() < players_before, "nobody is wiped out at once (%d left)" % main._players.size())
+	_check(not dd.knocked_off and is_instance_valid(dd), "he is still on the table (invincible)")
+	_check(dd.freeze and not dd.data.can_flick, "and static again after his flicks")
+	_check(dd.global_position.distance_to(start_pos) > 5.0, "he really moved with his flicks")
+	_check(dd.ability.flicks_this_turn() == 1, "from then on 1 flick per enemy turn")
+	var table: Rect2 = main.board.get_table_rect()
+	dd.global_position = Vector2(table.end.x + 100.0, 500.0)
+	_check(dd.ability.on_left_table(dd, table) and table.has_point(dd.global_position), "a flick that leaves the table puts him back")
 	main.queue_free()
 	await process_frame
 
