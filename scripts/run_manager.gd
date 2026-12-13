@@ -767,7 +767,7 @@ func has_free_power_slot() -> bool:
 func offer_rewards(boss := false) -> Array[FigureData]:
 	var count := config.rewards.boss_figure_choices if boss else config.rewards.figure_choices(act)
 	if asc(config.ascension.level_offers):  # Fewer Offers
-		count = mini(count, config.ascension.max_figure_choices)
+		count = mini(count, config.ascension.max_figure_choices(act))
 	for relic in relics:
 		if relic.effect != null:
 			count += relic.effect.get_reward_choice_bonus()
@@ -783,6 +783,15 @@ func offer_rewards(boss := false) -> Array[FigureData]:
 	if node != null and node.type == MapNode.Type.ELITE:
 		return draft_figures(count, config.rewards.elite_rarity_weights)
 	return draft_figures(count)
+
+
+## Money for skipping a figure pick: `RewardConfig.skip_figure_money` plus `skip_grunt_money` per Grunt still in the roster.
+func skip_figure_bonus() -> int:
+	var grunts := 0
+	for figure in deck:
+		if figure != null and config.registry.grunts.has(figure):
+			grunts += 1
+	return config.rewards.skip_figure_money + config.rewards.skip_grunt_money * grunts
 
 
 func draft_figures(count: int, weights := Vector3.ZERO) -> Array[FigureData]:

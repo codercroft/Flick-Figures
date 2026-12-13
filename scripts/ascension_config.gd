@@ -24,7 +24,7 @@ var max_level: int:
 	"Shop prices +50%.",
 	"Enemies can carry upgrade tiers (tier 1 on a path; elites roll like the next act and can reach tier 2).",
 	"Elites get a stat boost and a fitting item on every enemy; Bomb Duo carries tier 3 upgrades and Nunchucks hit harder.",
-	"Figure rewards offer 2 choices instead of 3, and chance drops are halved.",
+	"Figure rewards offer 3 choices in act 1, 2 in act 2 and 1 in act 3 (Trophy Case still adds one), and chance drops are halved.",
 	"Elites carry an enemy relic in every act, and act 3 maps have about twice as many elites (on about half of them one whole row is elites).",
 	"Bosses are tougher: The Wall creeps faster, 7 snipers, Trangle spins faster and flicks 3 times, Slimes split into 3, Skull-o-tron has 4 arms, Mad Creator summons a Bombo instead of a Grunt, Slippery Jim starts with 7 stacks, Fat Man needs 10 hits, the Expandler's glass needs 4 hits a panel, Lil' Slugger flicks twice a turn.",
 	"+1 enemy in every regular combat (on top of Rising Threat).",
@@ -69,7 +69,8 @@ var max_level: int:
 @export var shop_price_multiplier := 1.5
 
 @export_group("Fewer Offers")
-@export var max_figure_choices := 2
+## Most figure choices on a reward, one entry per act (act 1 / 2 / 3). Trophy Case still adds more.
+@export var max_figure_choices_by_act: Array[int] = [3, 2, 1]
 ## Multiplies the chance of every chance drop (power / equipment / finish from fights).
 @export var chance_drop_multiplier := 0.5
 
@@ -138,3 +139,10 @@ func act_chance(values: Array, act: int) -> float:
 @export_group("Rough Terrain")
 ## Arena difficulty odds (Easy, Medium, Hard) for act 3 at the Rough Terrain level. Acts 1 and 2 use the next act's normal odds.
 @export var terrain_act3_odds := Vector3(20, 40, 40)
+
+
+## The figure-choice cap for an act (0-based), from Fewer Offers.
+func max_figure_choices(act: int) -> int:
+	if max_figure_choices_by_act.is_empty():
+		return 3
+	return max_figure_choices_by_act[clampi(act, 0, max_figure_choices_by_act.size() - 1)]

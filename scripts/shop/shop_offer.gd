@@ -14,6 +14,8 @@ var is_figure := false
 ## The shop's one Upgrade: pick any figure that can take one, then choose from its tree (pays on Take).
 var is_upgrade := false
 var needs_slot := false
+## An equipment item for sale: after paying, the shop shows the equip screen (equip now, send to inventory or skip) instead of on_buy.
+var equipment: EquipmentData
 ## Shown above the figure list when the player has to pick (if needs_slot).
 var slot_prompt := "Which figure?"
 var sold := false

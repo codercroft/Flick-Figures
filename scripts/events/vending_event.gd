@@ -59,9 +59,9 @@ func _buy() -> void:
 			_pick_figure_for(RunManager.random_finish())
 		_:
 			var item := RunManager.random_equipment()
-			RunManager.add_equipment(item)
-			_message = "Out comes equipment: %s (in your inventory)." % item.display_name
-			_show_machine()
+			EquipOffer.show_offer(frame, item, "Out comes %s!" % item.display_name, func(text: String) -> void:
+				_message = text
+				_show_machine())
 
 
 ## A finish came out: pick who gets it (a figure it would do nothing for is greyed out).

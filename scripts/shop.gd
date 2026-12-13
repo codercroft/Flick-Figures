@@ -147,6 +147,11 @@ func _buy(offer: ShopOffer, slot: int) -> void:
 		_show_offers("Not enough money.")
 		return
 	AudioManager.play_purchase()
+	if offer.equipment != null:
+		offer.sold = true
+		var item := offer.equipment
+		EquipOffer.show_offer(frame, item, "Bought %s!" % item.display_name, func(text: String) -> void: _show_offers(text))
+		return
 	_show_offers(offer.buy(slot))
 
 

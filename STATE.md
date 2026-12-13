@@ -587,7 +587,7 @@ The level list is `AscensionConfig.level_names` / `level_descriptions` (`max_lev
 | 4 | Leaner Economy | Shop prices x1.5 (rounded up). |
 | 5 | Upgraded Enemies | Enemies with an upgrade tree roll tier 1 on one path (random among combat paths): regular enemies 15% / 30% / 45% by act (`enemy_tier1_chance`). Elites' and bosses' figures use the next act's rates and can reach tier 2 (`elite_tier2_chance` 0 / 25% / 50% of those that rolled, by the shifted act). Figures without a tree (most bosses, summons) get none; no tier 3. Upgrade pips on enemies are bigger with a dark backing. |
 | 6 | Hardened Elites | Bomb Duo's bodies carry tier 3 upgrades (Fuse: 2-hit fuse; Multi-Mine: Minefield); Nunchucks flick x1.15 harder and their rope is x1.25 stronger; elite enemies get the EliteConfig stat boost (x1.05 mass/power/accuracy in act 1, 1.0 later) and, in acts 2-3, one guaranteed role-fitting item each (50% equipment / 50% finish). Act 1 elites get no gear. |
-| 7 | Fewer Offers | Figure choices capped at 2 (including the boss pick); chance drops halved. |
+| 7 | Fewer Offers | Figure choices capped per act: 3 / 2 / 1 (`AscensionConfig.max_figure_choices_by_act`; regular, elite and boss picks; Trophy Case still adds one); chance drops halved. |
 | 8 | Elite Relics | Elites carry one enemy relic in every act (random from the 7-relic enemy pool); shown in the banner and a red line under the top bar. Act 3 maps also have about twice as many elites (`AscensionConfig.act3_elite_chance_multiplier` 2.0) and on about half of them (`act3_elite_row_chance` 0.5) one whole row (column 3, 4 or 5, never the chest row) is all elites, so every path fights at least one (`ActMap.elite_row`; that row is kept free of shops and events, so such maps can have at most 2 of each). Test `tools/map_elites_test.gd`. |
 | 9 | Boss Upgrades | The Wall creeps x1.5 faster; Sniper Squad 7 snipers; Trangle spin x1.5 and 3 flicks/turn; Slime splits into 3 at both sizes; Skull-o-tron 4 arms; Mad Creator's Grunt space summons a Bombo; Slippery Jim starts with 7 stacks; the Expandler's glass needs 4 hits a panel; Fat Man needs 6 hits. |
 | 10 | Bigger Squads | +1 enemy in every regular combat (on top of Level 3's 4/5/6). |
@@ -715,6 +715,12 @@ Headless simulations that play the game as it is and write `BALANCE_REPORT.md` p
 ## Title font (2026-12-10)
 
 - Doto Black is the title font, set up once in `resources/ui_theme.tres` (project theme) as type variations `TitleLabel` / `TitleButton` (and `TitleLabelLight` = Doto Bold). `TitleStyle.label/button(node, size, max_width)` applies it and shrinks to fit (below 32 px: normal font). Titles only; body text, stats, top bar and small buttons stay on the default font. License: `art/fonts/OFL.txt`; credit on Settings > Credits.
+
+## Reward changes (2026-12-13)
+
+- EQUIPMENT RECEIVED (`EquipOffer`, `scripts/equip_offer.gd`; reward steps and chance drops, treasure fallback, Vending Machine, Trader low trade, shop purchase): shows the item tile and the roster as a `DeckStrip` above the buttons. Drag the tile onto a figure or tap it, then a figure, to equip at once (one item per figure, old item to storage, permanent items refuse). "Send to inventory" stores it, "Skip" discards it (in the shop the price is already paid). The Inventory screen is unchanged. Test: `tools/reward_changes_test.gd`.
+- SKIP A FIGURE PICK: pays `RewardConfig.skip_figure_money` (2) + `skip_grunt_money` (2) per Grunt in the roster (`RunManager.skip_figure_bonus()`), shown on the button "Skip (+$N)".
+- UPGRADE STEPS: no Skip while any figure can take one; the figure list greys out figures with no tiers left ("No upgrade tiers left"); the tier screen has Back (to the figure list) instead of Skip; if nobody can take one, the only button is Skip.
 
 ## Figure sprites (2026-12-13)
 

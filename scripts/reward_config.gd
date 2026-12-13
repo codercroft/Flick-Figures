@@ -8,6 +8,9 @@ extends Resource
 ## Act 1 is a pure figure draft; later acts swap choices for bonus items (below).
 ## How many figures the BOSS reward offers (Rare ones you do not own; see RunManager.offer_rewards).
 @export var boss_figure_choices := 3
+## Skipping a figure pick pays this much, plus `skip_grunt_money` for each Grunt still in the roster.
+@export var skip_figure_money := 2
+@export var skip_grunt_money := 2
 @export var figure_choices_by_act: Array[int] = [3, 3, 3]
 ## Extra random rewards after a regular combat's or elite's figure draft, one entry per act. Each is
 ## one of `bonus_item_kinds`.

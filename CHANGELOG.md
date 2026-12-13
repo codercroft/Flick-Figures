@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-13: equip on receive, skip money, upgrade steps, Fewer Offers per act
+
+- New `EquipOffer`: any equipment you receive (reward, chance drop, Vending Machine, Trader low trade, shop purchase) shows your roster; equip by drag or tap, Send to inventory, or Skip. Normal equip rules. Inventory untouched.
+- Skipping a figure pick pays $2 + $2 per Grunt ("Skip (+$N)"); `RewardConfig.skip_figure_money` / `skip_grunt_money`.
+- Upgrade steps: no Skip unless nobody can take one; figures with no tiers left are greyed with a note; the tier screen has Back to the figure list.
+- Fewer Offers (Ascension 7): figure choices 3 / 2 / 1 by act (was 2 everywhere), also on elite and boss picks; Trophy Case still adds one. Description updated (`max_figure_choices_by_act`).
+- Shop equipment offer: `ShopOffer.equipment` (the shop opens the equip screen after paying).
+
 ## 2026-12-13: figure sprites (Crazy Man roll)
 
 - New optional `FigureData.sprite` (`FigureSprite`, `SpriteAnimation`, `scripts/figure_sprite*.gd`, `scripts/sprites/`): sprite sheet, frame size, frames, fps, loop mode. Figures without one keep the placeholder.

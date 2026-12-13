@@ -94,7 +94,14 @@ func _show_offers() -> void:
 		var card := _add_card(offer, card_height)
 		card.owned = RunManager.owns(offer)
 		card.pressed.connect(_on_offer_chosen.bind(offer))
-	_add_button("Skip", _next_step)
+	var bonus := RunManager.skip_figure_bonus()
+	_add_button("Skip (+$%d)" % bonus, _skip_figure_pick)
+
+
+## Skipping a figure pick pays money (RunManager.skip_figure_bonus).
+func _skip_figure_pick() -> void:
+	RunManager.money += RunManager.skip_figure_bonus()
+	_next_step()
 
 
 func _on_offer_chosen(offer: FigureData) -> void:
@@ -227,12 +234,12 @@ func _show_equipment(heading: String) -> void:
 	if item == null:
 		_next_step()
 		return
-	_show_item(heading, "%s (%s)\n%s" % [item.display_name, item.rarity_name(), item.description], _take_equipment.bind(item))
+	# Equip it right away (drag or tap), store it, or skip it (see EquipOffer).
+	EquipOffer.show_offer(frame, item, heading, _equip_offer_done, "* Lucky! *" if _lucky else "")
 
 
-func _take_equipment(item: EquipmentData) -> void:
-	RunManager.add_equipment(item)
-	_next_step()
+func _equip_offer_done(text: String) -> void:
+	_show_message(text)
 
 
 ## A random finish; taking it means choosing which figure gets it.
@@ -244,33 +251,49 @@ func _show_finish() -> void:
 	_show_item("You found a finish!", "%s\n%s" % [finish.display_name, finish.description], _pick_figure_for.bind(finish))
 
 
-## An Upgrade: pick one of your figures (the step can name one: `slot`), then its next tier on an open path.
-func _show_upgrade() -> void:
+## An Upgrade: pick one of your figures (the step can name one: `slot`), then its next tier on an open path. There is no Skip while
+## some figure can take one (Back on the tree returns here); with no taker the only button is Skip. `show_list` = never jump
+## straight to the tree (used by Back).
+func _show_upgrade(show_list := false) -> void:
 	_clear_cards()
-	var slot: int = _relic_step.get("slot", -1)
-	if slot >= 0 and slot < RunManager.deck.size() and RunManager.can_upgrade(slot):
-		_show_upgrade_tree(slot)
-		return
-	var slots := RunManager.upgradable_slots()
 	var only: FigureData = _relic_step.get("only_figure", null)
-	if only != null:  # a duplicate figure: just the copies of it
-		slots = RunManager.upgradable_copies(only)
-		if slots.size() == 1:
-			_show_upgrade_tree(slots[0])
+	var slot: int = _relic_step.get("slot", -1)
+	if not show_list:
+		if slot >= 0 and slot < RunManager.deck.size() and RunManager.can_upgrade(slot):
+			_show_upgrade_tree(slot)
 			return
-	if slots.is_empty():
-		_show_message("None of your figures can take an upgrade.")
+		if only != null:  # a duplicate figure: just the copies of it
+			var copies := RunManager.upgradable_copies(only)
+			if copies.size() == 1:
+				_show_upgrade_tree(copies[0])
+				return
+	var slots: Array[int] = []
+	for s in RunManager.deck.size():
+		if only == null or RunManager.deck[s] == only:
+			slots.append(s)
+	var any_open := false
+	for s in slots:
+		any_open = any_open or RunManager.can_upgrade(s)
+	if not any_open:
+		title.text = "None of your figures can take an upgrade."
+		_add_button("Skip", _next_step)
 		return
 	title.text = "Upgrade which figure?"
 	var card_height := minf(REPLACE_CARD_HEIGHT, 900.0 / maxi(slots.size(), 1))
 	for s in slots:
 		var summary := RunManager.upgrade_summary(s)
-		var card := _add_card(RunManager.deck[s], card_height, RunManager.deck[s].display_name + ("\n" + summary if summary != "" else ""))
+		var open := RunManager.can_upgrade(s)
+		var text: String = RunManager.deck[s].display_name
+		if not open:
+			text += "\nNo upgrade tiers left"
+		elif summary != "":
+			text += "\n" + summary
+		var card := _add_card(RunManager.deck[s], card_height, text)
+		card.disabled = not open
 		card.pressed.connect(_show_upgrade_tree.bind(s))
-	_add_button("Skip", _next_step)
 
 
-## Both paths as a tree: tap an available box, then Take it.
+## Both paths as a tree: tap an available box, then Take it. Back returns to the figure choice.
 func _show_upgrade_tree(slot: int) -> void:
 	_clear_cards()
 	title.text = "%s: choose an upgrade" % RunManager.deck[slot].display_name
@@ -284,7 +307,7 @@ func _show_upgrade_tree(slot: int) -> void:
 		RunManager.take_upgrade(slot, view.selected.x)
 		_show_message("%s upgraded!" % RunManager.deck[slot].display_name)
 	_add_button("Take it", take)
-	_add_button("Skip", _next_step)
+	_add_button("Back", _show_upgrade.bind(true))
 
 
 ## Pick which figure gets a finish.

@@ -1,6 +1,6 @@
 class_name EquipmentForSaleType
 extends ShopItemType
-## Sells random equipment (it goes to your inventory; attach it on the equip screen).
+## Sells random equipment (after buying you equip it at once, send it to the inventory or skip it).
 
 @export var count := 1
 @export var price := 5
@@ -16,8 +16,6 @@ func create_offers(_registry: FigureRegistry) -> Array[ShopOffer]:
 		offer.title = "Equipment: %s (%s)" % [item.display_name, item.rarity_name()]
 		offer.description = item.description
 		offer.price = price
-		offer.on_buy = func(_slot: int) -> String:
-			RunManager.add_equipment(item)
-			return "Bought %s! Equip it from the map." % item.display_name
+		offer.equipment = item  # the shop's equip screen takes it from here
 		offers.append(offer)
 	return offers

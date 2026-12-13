@@ -89,9 +89,10 @@ func _do_low(give: Resource) -> void:
 	var got: Resource = candidates.pick_random()
 	if got is PowerData:
 		RunManager.add_power(got)
+		show_result("You gave %s and got %s.\n%s" % [give.display_name, got.display_name, got.description])
 	else:
-		RunManager.add_equipment(got)
-	show_result("You gave %s and got %s.\n%s" % [give.display_name, got.display_name, got.description])
+		# Equipment: equip it right away, store it or skip it.
+		EquipOffer.show_offer(frame, got, "You gave %s and got %s!" % [give.display_name, got.display_name], show_result)
 
 
 # --- Medium trade: a figure for a Common or Uncommon one ---------------------------------
