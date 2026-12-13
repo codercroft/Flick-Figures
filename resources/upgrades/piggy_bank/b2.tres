@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Receipts"
-description = "Counts 50% of the money spent this run as held."
-ability_overrides = {"spent_share": 0.5}
+display_name = "Big Spender"
+description = "Shops cost -15%, and it counts 75% of the money spent this run."
+ability_overrides = {"spent_share": 0.75}
+run_modifiers = {"shop_discount": 0.15}

@@ -309,9 +309,9 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Piggy Bank | Hoard | 1 | Strong Savings | Scales its flick power along with its mass. |
 | Piggy Bank | Hoard | 2 | Bigger Vault | Soft cap 5x (from 4x). |
 | Piggy Bank | Hoard | 3 | Interest | Gains +1% knockback for every $ you have. |
-| Piggy Bank | Spender | 1 | Strong Wallet | Scales its flick power along with its mass. |
-| Piggy Bank | Spender | 2 | Receipts | Counts 50% of the money spent this run as held. |
-| Piggy Bank | Spender | 3 | Big Spender | Shops cost -15%, and it counts 75% of the money spent this run. |
+| Piggy Bank | Spender | 1 | Receipts | Counts 50% of the money spent this run as held. |
+| Piggy Bank | Spender | 2 | Big Spender | Shops cost -15%, and it counts 75% of the money spent this run. |
+| Piggy Bank | Spender | 3 | Strong Wallet | Its flick power grows with its money, with no cap. |
 | Pinhead | Pin Count | 1 | Fat Pins | Pin radius +50%. |
 | Pinhead | Pin Count | 2 | Two Pins | Places 2 pins per turn. |
 | Pinhead | Pin Count | 3 | Lasting Pins | Pins last the whole combat (max 4). |
@@ -666,7 +666,7 @@ The opponent in the versus games flicks with aim and power error (accuracy 0.6 /
 - Firecracker was removed (Land Miner took its place; saved runs convert it, dropping its upgrades). Enemy explosions push every figure, their own side included.
 - Cha-ching: Extra Option = +1 figure choice on the next regular reward screen if it survived; Big Bounty / Bounty Hunter set the knock-off bonus to $4 / $3 (base $1 plus the listed amount); Discount Card is a run modifier while it is in the deck.
 - Magnet: Repel Pulse is an instant outward shove (650 px/s at the magnet, fading to half at the edge of its pull range). Fixed 2026-11-24: after the Magnet is flicked, a tap ANYWHERE while it moves (> `pulse_min_speed` 80 px/s, its side's turn) fires it (once per combat, once per turn with tier 3); a ring on the Magnet shows the pulse is available (bright, pulsing "TAP" while it can fire) and an expanding ring shows the shove.
-- Piggy Bank: flick power scales by half of the scale gained; Receipts / Big Spender count the share of the money spent this run (`RunManager.money_spent`, saved).
+- Piggy Bank: Hoard's Strong Savings scales flick power by half of the (soft-capped) scale gained; Spender's Strong Wallet (tier 3) uses the raw money growth with no cap (`flick_uncapped`; mass and size keep the cap); Receipts / Big Spender count the share of the money spent this run (`RunManager.money_spent`, saved).
 - Splitter Re-Split: a mini splits into 2 smaller minis (80% size) on its first impact after a flick. Juicer Big Splash makes the splash ring 50% wider. Pinhead Two Pins: 2 per turn and 2 on the table; Lasting Pins stay through cycle resets (up to 4); Wet Pins use the normal Alchemist Douse; Bomb Pins: radius 180, force 800, once per pin.
 - Ghost: Wrap Gift gives one wrap to every ally the Ghost overlaps during its flick; Teleport is once per turn (tap an empty spot). Energizer: Instant Recharge and Bloodluster Pack Hunter queue a bonus flick that only the player side gets (`Main.grant_bonus_flick`); enemy Energizers just recharge. Stun is "can't flick for a round".
 - Enemy AI: it uses Magnet push / implode and Ghost teleport at the start of its turn (simple rules in `ai_wants_tap` / `ai_tap_point`), plans with `get_flick_power_multiplier` (Speedo, Piggy, Ghost, Aggro Rage...) and extra flicks, and sprays/tosses as before. It does NOT model: Rally Edge Guard's inward nudges, Energizer / Bloodluster bonus flicks, Pinhead pin explosions, Engineer rockets, Ghost Wrap Gift.

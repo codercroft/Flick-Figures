@@ -16,6 +16,9 @@ extends FigureAbility
 ## knockback dealt for every $ held (0.01 = +1%).
 @export var flick_scale_share := 0.0
 @export var interest_per_dollar := 0.0
+## Spender tier 3: the flick power bonus follows the raw money growth (`scale_per_dollar`) with NO cap. Mass and
+## size keep the soft cap.
+@export var flick_uncapped := false
 ## Spender path: this share of the money spent this run counts as held.
 @export var spent_share := 0.0
 
@@ -68,7 +71,8 @@ func _money() -> float:
 
 
 func get_flick_power_multiplier(_figure: Figure) -> float:
-	return 1.0 + (scale_for(_money()) - 1.0) * flick_scale_share
+	var growth := scale_per_dollar * _money() if flick_uncapped else scale_for(_money()) - 1.0
+	return 1.0 + growth * flick_scale_share
 
 
 func get_dealt_knockback_bonus(_figure: Figure, _other: Figure) -> float:

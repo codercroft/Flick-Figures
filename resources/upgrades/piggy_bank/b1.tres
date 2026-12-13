@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Strong Wallet"
-description = "Scales its flick power along with its mass."
-ability_overrides = {"flick_scale_share": 0.5}
+display_name = "Receipts"
+description = "Counts 50% of the money spent this run as held."
+ability_overrides = {"spent_share": 0.5}

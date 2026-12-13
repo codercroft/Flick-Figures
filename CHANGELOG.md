@@ -4,6 +4,11 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-13: Piggy Bank Spender path reordered
+
+- Spender tiers are now 1 Receipts, 2 Big Spender, 3 Strong Wallet. Strong Wallet (`flick_uncapped`) makes the flick power bonus follow the raw money growth with no cap; mass and size keep their soft cap. Hoard's Strong Savings is unchanged (capped).
+- Saves store [path, tier], so a Piggy Bank keeps its number of Spender tiers; no migration code needed.
+
 ## 2026-12-13: Fat Man grab+throw, Lil' Slugger, Mad Creator glass, Growing Explosion, Nunchucks rope health, Cluster paths
 - Fat Man: every enemy turn a hand grabs AND throws in the same turn (no alternating). Throw speed 2200 -> 3000 and any hit on a figure scores `hit_value` 60: the old throw reached the deck at ~500 px/s and was only aimed at knock-offs. The deck-collision code itself already worked (the isolated and the real turn both knock a deck figure off in `tools/fat_throw_test.gd`); I could not reproduce a collision bug.
 - Lil' Slugger: mass x3 (`body_mass_multiplier`; flick power 1.1 -> 3.3 so it travels as before), no knockback from figures or explosions during its own turn (walls still bounce it; deviation: "bounces" read as figure rebounds), defensive bat swing at player figures flicked at it (once per figure, no flick used). Fixed its spawn speed: it was launched at ~2000 px/s because the mass change made the entrance impulse use a stale mass (now `linear_velocity = 520`).
