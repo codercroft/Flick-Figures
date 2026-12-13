@@ -28,7 +28,7 @@ func _apply_styles() -> void:
 	if item == null:
 		return
 	for state in ["normal", "hover", "pressed", "focus"]:
-		var box := UiStyle.outlined_box(UiStyle.WHITE if state != "pressed" else UiStyle.GREY_SOFT, 8,
+		var box := UiStyle.outlined_box(UiStyle.CARD if state != "pressed" else UiStyle.GREY_SOFT, 8,
 				UiStyle.ORANGE if selected else UiStyle.INK, 10 if selected else 4)
 		box.set_content_margin_all(6.0)
 		add_theme_stylebox_override(state, box)
@@ -47,7 +47,7 @@ func _get_drag_data(_at_position: Vector2):
 	var preview := Label.new()
 	preview.text = "  %s %s  " % [item.label, item.display_name]
 	preview.add_theme_font_size_override("font_size", 34)
-	preview.add_theme_color_override("font_color", UiStyle.WHITE)
+	preview.add_theme_color_override("font_color", UiStyle.ON_INK)
 	var box := StyleBoxFlat.new()
 	box.bg_color = UiStyle.INK
 	box.set_corner_radius_all(100)

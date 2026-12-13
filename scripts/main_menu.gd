@@ -4,9 +4,9 @@ extends Control
 ## would replace a saved run. The confirm, Ascension and Settings pages open as a dark panel over the art.
 ## Everything is built in code like the other screens.
 
-const TITLE_COLOR := UiStyle.INK
+var TITLE_COLOR: Color = UiStyle.INK
 ## `_button` colors: ink = solid pill, SECONDARY = outlined pill (kept as colors so the call sites stay readable).
-const INK := UiStyle.INK
+var INK: Color = UiStyle.INK
 const SECONDARY := Color(0.45, 0.48, 0.58)
 const BAR_ART := "res://art/ui/menu_bar.png"
 ## Where the bars sit in the 1080x1920 menu art (from the mockup): left edge and vertical centres.
@@ -60,6 +60,9 @@ func _ready() -> void:
 	_root.add_theme_constant_override("separation", 22)
 	_overlay.add_child(_root)
 	_show_main()
+	if UiStyle.reopen_settings:
+		UiStyle.reopen_settings = false
+		_show_settings()
 	MusicManager.set_music_state(0, MusicManager.MENU)
 
 
@@ -270,6 +273,14 @@ func _show_settings() -> void:
 		if on != AudioManager.muted:
 			AudioManager.toggle_mute())
 	_root.add_child(mute)
+	var night := CheckButton.new()  # Day / Night look (saved); the page is rebuilt so the new palette shows at once
+	night.text = "Night mode"
+	night.button_pressed = UiStyle.night
+	night.custom_minimum_size = Vector2(button_width, 90.0)
+	night.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	night.add_theme_font_size_override("font_size", 40)
+	night.toggled.connect(func(on: bool): UiTheme.set_night(on); UiStyle.reopen_settings = true; get_tree().reload_current_scene())
+	_root.add_child(night)
 	_button("Credits", SECONDARY, _show_credits)
 	_button("Back", SECONDARY, _show_main)
 
@@ -283,6 +294,7 @@ func _show_credits() -> void:
 	_root.add_child(spacer)
 	_label("Credits", 64, UiStyle.INK, true)
 	_label("Title font: Doto, Copyright 2024 The Doto Project Authors (github.com/oliverlalan/Doto), used under the SIL Open Font License 1.1 (openfontlicense.org).", 32, UiStyle.INK_SOFT)
+	_label("Body font: Space Grotesk, Copyright 2020 The Space Grotesk Project Authors (github.com/floriankarsten/space-grotesk), used under the SIL Open Font License 1.1 (full text in art/fonts/SpaceGrotesk-OFL.txt).", 32, UiStyle.INK_SOFT)
 	_button("Back", SECONDARY, _show_settings)
 
 

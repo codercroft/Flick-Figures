@@ -9,6 +9,8 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "/tmp/art_shot.png"
 	var what: String = args[1] if args.size() > 1 else "menu"
+	if OS.get_environment("DAY") == "1":
+		root.get_node("UiTheme").set_night(false)
 	var run = root.get_node("RunManager")
 	if what == "inventory":
 		run.start_new_run(0)
@@ -26,6 +28,20 @@ func _run() -> void:
 		var scene = load("res://scenes/reward.tscn").instantiate()
 		root.add_child(scene)
 		current_scene = scene
+	elif what == "reward_long":
+		run.start_new_run(0)
+		run.enter_node(run.map.nodes[0].id)
+		run.combat_won()
+		var scene = load("res://scenes/reward.tscn").instantiate()
+		root.add_child(scene)
+		current_scene = scene
+		await create_timer(0.3).timeout
+		var offers: Array[FigureData] = []
+		for f in ["shieldon_ooper", "sneaky_bomber", "bloodluster", "wikka_wat"]:
+			offers.append(load("res://resources/figures/%s.tres" % f))
+		scene._offers = offers
+		scene._show_offers()
+		await create_timer(0.4).timeout
 	elif what == "boss":
 		run.start_new_run(0)
 		run.enter_node(run.map.boss_id)

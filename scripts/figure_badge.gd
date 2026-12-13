@@ -47,7 +47,7 @@ func _draw() -> void:
 		return
 	var radius := minf(size.x, size.y) * 0.4
 	var center := size / 2.0
-	var font := ThemeDB.fallback_font
+	var font := UiStyle.ui_font()
 	if locked:
 		draw_circle(center, radius, UiStyle.GREY_SOFT)
 		draw_arc(center, radius - 4.0, 0.0, TAU, 48, UiStyle.GREY, 6.0, true)
@@ -66,7 +66,7 @@ func _draw() -> void:
 		draw_texture_rect_region(picture.texture, Rect2(center + rect.position, rect.size), picture.frame_rect(picture.rest_frame()))
 	else:
 		draw_circle(center, radius, data.color)
-	draw_arc(center, radius - 4.0, 0.0, TAU, 48, UiStyle.INK, 8.0, true)
+	draw_arc(center, radius - 4.0, 0.0, TAU, 48, Color("0d0d0f"), 8.0, true)
 	for i in upgraded:  # upgrade pips: small squares, orange when owned
 		var pip := Rect2(center + Vector2(radius * 0.55 - radius * 0.3 * i, -radius * 0.95), Vector2(radius * 0.22, radius * 0.22))
 		draw_rect(pip, UiStyle.ORANGE)
@@ -74,13 +74,13 @@ func _draw() -> void:
 	if item_label != "":
 		var badge_center := center + Vector2(radius, radius) * 0.7
 		draw_rect(Rect2(badge_center - Vector2(radius, radius) * 0.26, Vector2(radius, radius) * 0.52), UiStyle.INK)
-		draw_string(ThemeDB.fallback_font, badge_center + Vector2(-radius * 0.26, radius * 0.1), item_label,
+		draw_string(UiStyle.ui_font(), badge_center + Vector2(-radius * 0.26, radius * 0.1), item_label,
 				HORIZONTAL_ALIGNMENT_CENTER, radius * 0.52, int(radius * 0.3), Color.WHITE)
 	if second_hand:
 		var c2 := center + Vector2(-radius, radius) * 0.7
 		if item_label2 != "":
 			draw_rect(Rect2(c2 - Vector2(radius, radius) * 0.26, Vector2(radius, radius) * 0.52), UiStyle.INK)
-			draw_string(ThemeDB.fallback_font, c2 + Vector2(-radius * 0.26, radius * 0.1), item_label2,
+			draw_string(UiStyle.ui_font(), c2 + Vector2(-radius * 0.26, radius * 0.1), item_label2,
 					HORIZONTAL_ALIGNMENT_CENTER, radius * 0.52, int(radius * 0.3), Color.WHITE)
 		else:
 			draw_rect(Rect2(c2 - Vector2(radius, radius) * 0.26, Vector2(radius, radius) * 0.52), UiStyle.INK, false, 3.0)

@@ -25,7 +25,7 @@ static func make(rarity_id: int, size := 120.0) -> RaritySeal:
 func _draw() -> void:
 	var center := size * 0.5
 	var radius := minf(size.x, size.y) * 0.5 - 2.0
-	draw_circle(center, radius, UiStyle.WHITE)
+	draw_circle(center, radius, UiStyle.CARD)
 	draw_arc(center, radius - 1.5, 0.0, TAU, 64, UiStyle.INK, 3.0)
 	draw_arc(center, radius * 0.62, 0.0, TAU, 48, UiStyle.INK, 2.0)
 	draw_arc(center, radius * 0.62 + 4.0, 0.0, TAU, 48, UiStyle.rarity_color(rarity), 2.0)
@@ -41,4 +41,4 @@ func _draw() -> void:
 		draw_set_transform(center + Vector2(cos(angle), sin(angle)) * text_radius, angle + PI * 0.5, Vector2.ONE)
 		draw_string(font, Vector2(-w * 0.5, font_size * 0.35), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiStyle.INK)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	UiIcons.draw(self, GLYPHS[clampi(rarity, 0, 2)], Rect2(center - Vector2(radius, radius) * 0.55, Vector2(radius, radius) * 1.1), UiStyle.INK, UiStyle.WHITE)
+	UiIcons.draw(self, GLYPHS[clampi(rarity, 0, 2)], Rect2(center - Vector2(radius, radius) * 0.55, Vector2(radius, radius) * 1.1), UiStyle.INK, UiStyle.CARD)

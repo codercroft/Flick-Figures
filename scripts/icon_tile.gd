@@ -58,12 +58,13 @@ func _init() -> void:
 func _draw() -> void:
 	var box := Rect2(Vector2.ZERO, size)
 	var fill := UiStyle.INK
-	var glyph_color := UiStyle.WHITE
+	var glyph_color := UiStyle.ON_INK
 	match kind:
 		Kind.ORANGE:
 			fill = UiStyle.ORANGE
+			glyph_color = UiStyle.ON_ORANGE
 		Kind.OUTLINE:
-			fill = UiStyle.WHITE
+			fill = UiStyle.CARD
 			glyph_color = UiStyle.INK
 	if disabled:
 		fill = UiStyle.GREY_SOFT

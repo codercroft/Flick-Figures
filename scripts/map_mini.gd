@@ -45,7 +45,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := UiStyle.ui_font()
 	var map := RunManager.map
 	var reachable := RunManager.reachable_nodes()
 	for node in map.nodes:

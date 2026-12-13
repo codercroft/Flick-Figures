@@ -24,7 +24,7 @@ static func glyph_for(node_type: MapNode.Type) -> int:
 		MapNode.Type.ELITE:
 			return UiIcons.Glyph.STAR
 		MapNode.Type.SHOP:
-			return UiIcons.Glyph.COIN
+			return UiIcons.Glyph.DOLLAR
 		MapNode.Type.TREASURE:
 			return UiIcons.Glyph.CHEST
 		MapNode.Type.EVENT:
@@ -37,15 +37,15 @@ static func glyph_for(node_type: MapNode.Type) -> int:
 static func draw_tile(canvas: CanvasItem, font: Font, node_type: MapNode.Type, c: Vector2, r: float, state: String, current: bool,
 		pulse := 0.0, boss_label := "B", boss_icon := FigureIcons.Icon.NONE) -> void:
 	var rect := Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0)
-	var fill := UiStyle.WHITE
+	var fill := UiStyle.CARD
 	var ink := UiStyle.INK_SOFT
 	if state == "reachable":
 		fill = UiStyle.ORANGE
-		ink = UiStyle.WHITE
+		ink = UiStyle.ON_ORANGE
 		canvas.draw_rect(rect.grow(7.0 + pulse), UiStyle.ORANGE, false, 5.0)
 	elif state == "visited":
 		fill = UiStyle.INK
-		ink = UiStyle.WHITE
+		ink = UiStyle.ON_INK
 	canvas.draw_rect(rect, fill)
 	if state == "locked" or state == "":
 		canvas.draw_rect(rect.grow(-2.0), UiStyle.INK_SOFT, false, 4.0)
@@ -65,4 +65,4 @@ static func draw_tile(canvas: CanvasItem, font: Font, node_type: MapNode.Type, c
 	if state == "visited":
 		var badge := Rect2(rect.end - Vector2(r, r) * 0.7, Vector2(r, r) * 0.7)
 		canvas.draw_rect(badge, UiStyle.ORANGE)
-		UiIcons.draw(canvas, UiIcons.Glyph.CHECK, badge.grow(r * 0.06), UiStyle.WHITE, UiStyle.ORANGE)
+		UiIcons.draw(canvas, UiIcons.Glyph.CHECK, badge.grow(r * 0.06), UiStyle.ON_ORANGE, UiStyle.ORANGE)

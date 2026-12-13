@@ -4,6 +4,15 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-13: UI night / day palettes, Space Grotesk, reward card fix
+
+- `UiStyle` colors are now ROLES with two palettes (`apply_mode`): INK (text/outlines), PAPER (background), CARD (surfaces), ON_INK, ON_ORANGE, plus GREY / GREY_SOFT / INK_SOFT / SHADE. NIGHT (default): bg #0F1114, ink #EEF0F3, cards #191C21. DAY: paper #E8EDF1, black ink, white cards. One orange (#FF7A00). Settings > "Night mode" toggle (saved in `user://ui_mode.cfg`, the menu reloads and reopens Settings). `UiTheme` loads the mode in `_init`. Figure art keeps black rings in both modes.
+- Body font: Space Grotesk Medium/Bold (SIL OFL, from github.com/floriankarsten/space-grotesk) in `art/fonts/` with `SpaceGrotesk-OFL.txt`; credited in Settings > Credits. The font has no check mark, so "OWNED" has no tick. Doto stays for titles. Hand-drawn UI text uses `UiStyle.ui_font()`.
+- Combat hint bar: night = black pill with light outline, day = ink pill. Turn pill, power bar and map tiles follow the palette.
+- Map: shop nodes use a new bold `$` glyph (`UiIcons.Glyph.DOLLAR`).
+- Reward / shop cards (`FigureCard`): description is drawn wrapped by the card itself and the card grows to fit (the screen scrolls), name shrinks to fit (min 20 px), picture tile capped at 200 px, rarity seal moved to the top-right. Plain text cards (shop, pickers) also grow to their wrapped text. Checked with Shieldon Ooper, Sneaky Bomber, Bloodluster, Wikka Wat (4 cards) at 360x640 and 540x1200 (half a Pixel 10).
+- Tests: `bonus_flick_test` compares the uppercased label case-insensitively. Tool: `art_shot.gd reward_long`, env `DAY=1`.
+
 ## 2026-12-13: UI redesign (ink, paper and orange)
 
 - New look: black ink on paper (#E8EDF1), one orange accent (#FF7A00); halftone table and menu art kept. One place for it: `UiStyle` (colors, theme, pill/tag/card styles), `UiTheme` autoload (merges the theme into the project theme so CanvasLayer UIs get it, uppercases short button texts), `UiIcons` (original vector glyphs), `IconTile` (square tiles: black, orange, outline), `RaritySeal` (round rarity emblem).

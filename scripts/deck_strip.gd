@@ -106,7 +106,7 @@ func _draw() -> void:
 	for i in _badges.size():
 		var rect := _slot_rect(i).grow(-3.0)
 		var box := StyleBoxFlat.new()
-		box.bg_color = UiStyle.WHITE
+		box.bg_color = UiStyle.CARD
 		box.set_corner_radius_all(8)
 		box.set_border_width_all(3)
 		box.border_color = UiStyle.INK

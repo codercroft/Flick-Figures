@@ -14,96 +14,133 @@ var owned := false:
 var glyph := -1
 var _structured := false
 var _seal: RaritySeal
+var _tile := 140.0  # side of the picture tile (fixed at setup, never bigger than TILE_MAX)
+var _base_height := 140.0
+var _desc_font: Font
+
+const TILE_MAX := 200.0  # the picture never grows past this, however tall the card gets
+const SEAL_SIZE := 88.0
+const DESC_TOP := 112.0  # description starts below the name row and the pill row
+const DESC_SIZE := 30
 
 
 ## `text_override` replaces the default "name + description" layout (the shop adds prices).
-## `figure_data` may be null for a card with no picture.
+## `figure_data` may be null for a card with no picture. The card ALWAYS fits its text: the height grows to the wrapped
+## description (the screen scrolls), the name shrinks to fit, the picture is scaled to at most TILE_MAX.
 func setup(figure_data: FigureData, card_height: float, text_override := "", font_size := 0) -> void:
 	data = figure_data
+	_base_height = card_height
+	_tile = minf(card_height, TILE_MAX) - 10.0
 	custom_minimum_size = Vector2(0.0, card_height)
 	_structured = text_override == "" and data != null
 	alignment = HORIZONTAL_ALIGNMENT_LEFT
 	vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	clip_text = false
 	add_to_group("keep_case")
+	_desc_font = UiStyle.body_font()
 	if _structured:
-		text = data.description
+		text = ""  # drawn by hand (wrapped, never clipped)
+		tooltip_text = data.description
 	else:
 		text = text_override
-	add_theme_font_size_override("font_size", font_size if font_size > 0 else (30 if _structured else 32))
-	add_theme_font_override("font", UiStyle.body_font())
+	add_theme_font_size_override("font_size", font_size if font_size > 0 else (DESC_SIZE if _structured else 32))
+	add_theme_font_override("font", _desc_font)
 	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		add_theme_color_override(color_name, UiStyle.INK)
 	add_theme_color_override("font_disabled_color", UiStyle.INK_SOFT)
-	add_theme_stylebox_override("normal", _box(UiStyle.WHITE, card_height))
-	add_theme_stylebox_override("hover", _box(UiStyle.WHITE, card_height))
+	add_theme_stylebox_override("normal", _box(UiStyle.CARD, card_height))
+	add_theme_stylebox_override("hover", _box(UiStyle.CARD, card_height))
 	add_theme_stylebox_override("pressed", _box(UiStyle.SHADE, card_height, UiStyle.ORANGE))
-	add_theme_stylebox_override("focus", _box(UiStyle.WHITE, card_height))
+	add_theme_stylebox_override("focus", _box(UiStyle.CARD, card_height))
 	add_theme_stylebox_override("disabled", _box(UiStyle.SHADE, card_height))
 	if _structured:
-		_seal = RaritySeal.make(data.rarity, 104.0)
-		_seal.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		_seal.offset_left = -124.0
-		_seal.offset_top = -124.0
-		_seal.offset_right = -16.0
-		_seal.offset_bottom = -16.0
+		_seal = RaritySeal.make(data.rarity, SEAL_SIZE)
+		_seal.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		_seal.offset_left = -SEAL_SIZE - 14.0
+		_seal.offset_top = 14.0
+		_seal.offset_right = -14.0
+		_seal.offset_bottom = 14.0 + SEAL_SIZE
 		add_child(_seal)
+	resized.connect(_fit_height)
 
 
-func _box(background: Color, card_height: float, border := UiStyle.INK) -> StyleBoxFlat:
+func _box(background: Color, _card_height: float, border := UiStyle.INK) -> StyleBoxFlat:
 	var box := UiStyle.outlined_box(background, 10, border, 5)
-	box.content_margin_left = card_height + 20.0 if (data != null or glyph >= 0) else 28.0
-	box.content_margin_right = 140.0 if _structured else 24.0
-	box.content_margin_top = 84.0 if _structured else 12.0
-	box.content_margin_bottom = 12.0
+	box.content_margin_left = _tile + 30.0 if (data != null or glyph >= 0) else 28.0
+	box.content_margin_right = 24.0
+	box.content_margin_top = 12.0
+	box.content_margin_bottom = 14.0
 	return box
+
+
+func _text_x() -> float:
+	return _tile + 10.0 + 20.0
+
+
+## Grows the card to the wrapped description (structured cards).
+func _fit_height() -> void:
+	if size.x <= 0.0 or (not _structured and text == ""):
+		return
+	var width := size.x - _text_x() - 24.0
+	var wanted: float
+	if _structured:
+		var lines_height := _desc_font.get_multiline_string_size(data.description, HORIZONTAL_ALIGNMENT_LEFT, width, DESC_SIZE).y
+		wanted = maxf(_base_height, DESC_TOP + lines_height + 18.0)
+	else:  # plain text cards (shop, pickers): the wrapped text always fits
+		var plain_size := get_theme_font_size("font_size")
+		wanted = maxf(_base_height, _desc_font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, plain_size).y + 28.0)
+	if absf(wanted - custom_minimum_size.y) > 1.0:
+		custom_minimum_size.y = wanted
 
 
 func _draw() -> void:
 	if data == null:
 		if glyph >= 0:
-			var plain := Rect2(5.0, 5.0, size.y - 10.0, size.y - 10.0)
+			var plain := Rect2(5.0, 5.0, _tile, _tile)
 			draw_rect(plain, UiStyle.INK if not disabled else UiStyle.GREY)
-			UiIcons.draw(self, glyph, plain, UiStyle.WHITE, UiStyle.INK)
+			UiIcons.draw(self, glyph, plain, UiStyle.ON_INK, UiStyle.INK)
 		return
-	var tile := Rect2(5.0, 5.0, size.y - 10.0, size.y - 10.0)
-	draw_rect(tile, data.color.lerp(UiStyle.PAPER, 0.82))
+	var tile := Rect2(5.0, 5.0, _tile, _tile)
+	draw_rect(tile, data.color.lerp(UiStyle.PAPER, 0.82 if not UiStyle.night else 0.68))
 	draw_rect(Rect2(tile.position.x + tile.size.x - 6.0, tile.position.y, 6.0, tile.size.y), UiStyle.INK)
 	draw_rect(Rect2(tile.position.x, tile.end.y - 8.0, tile.size.x, 8.0), data.rarity_color())
 	var radius := tile.size.x * 0.34
 	var center := tile.get_center() + Vector2(-3.0, -2.0)
 	draw_circle(center, radius, data.color)
-	draw_arc(center, radius - 5.0, 0.0, TAU, 48, UiStyle.INK, 9.0, true)
+	draw_arc(center, radius - 5.0, 0.0, TAU, 48, Color("0d0d0f"), 9.0, true)
 	draw_circle(center + Vector2(-radius, -radius) * 0.3, radius * 0.22, data.color.lightened(0.4))
 	var label := data.label if data.label != "" else data.display_name.left(1)
 	var ink := data.color.darkened(0.5)
 	var font_size := int(radius * (1.0 if label.length() <= 1 else 0.75))
 	if data.icon == FigureIcons.Icon.NONE:
-		draw_string(ThemeDB.fallback_font, center + Vector2(-radius, font_size * 0.35), label,
+		draw_string(UiStyle.ui_font(), center + Vector2(-radius, font_size * 0.35), label,
 				HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, font_size, ink)
 	else:
 		font_size = int(font_size * 0.8)
-		draw_string(ThemeDB.fallback_font, center + Vector2(-radius, -radius * 0.08), label,
+		draw_string(UiStyle.ui_font(), center + Vector2(-radius, -radius * 0.08), label,
 				HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, font_size, ink)
 		FigureIcons.draw(self, data.icon, center + Vector2(0.0, radius * 0.46), radius * 0.3, ink)
 	if not _structured:
 		if owned:
 			_pill(Vector2(size.x - 150.0, 10.0), "OWNED", false)
 		return
-	# Header row: name (Doto), rarity pill, owned pill.
-	var x := size.y + 20.0
+	# Header: name (Doto, shrinks to fit), then the rarity / owned pills, then the wrapped description.
+	var x := _text_x()
 	var title_font := get_theme_font("font", "TitleLabel")
 	var title_size := 38
-	var room := size.x - x - 140.0 - (190.0 if owned else 0.0)
+	var room := size.x - x - SEAL_SIZE - 34.0
 	var name_width := title_font.get_string_size(data.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
-	var pill_width := 200.0
-	if name_width + pill_width > room:
-		title_size = maxi(int(title_size * (room - pill_width) / name_width), 26)
+	if name_width > room:
+		title_size = maxi(int(title_size * room / name_width), 20)
 		name_width = title_font.get_string_size(data.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
-	draw_string(title_font, Vector2(x, 54.0), data.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size, UiStyle.INK)
-	var after := _pill(Vector2(x + name_width + 16.0, 20.0), data.rarity_name(), true)
+	draw_string(title_font, Vector2(x, 50.0), data.display_name, HORIZONTAL_ALIGNMENT_LEFT, room, title_size, UiStyle.INK)
+	var after := _pill(Vector2(x, 62.0), data.rarity_name(), true)
 	if owned:
-		_pill(Vector2(after + 8.0, 20.0), "OWNED ✓", false)
+		_pill(Vector2(after + 10.0, 62.0), "OWNED", false)
+	var width := size.x - x - 24.0
+	draw_multiline_string(_desc_font, Vector2(x, DESC_TOP + _desc_font.get_ascent(DESC_SIZE)), data.description,
+			HORIZONTAL_ALIGNMENT_LEFT, width, DESC_SIZE, -1, UiStyle.INK)
 
 
 ## A small pill drawn by hand (filled ink or outlined); returns its right edge.
@@ -117,5 +154,5 @@ func _pill(at: Vector2, word: String, filled: bool) -> float:
 	box.border_color = UiStyle.INK
 	box.bg_color = UiStyle.INK if filled else Color(1, 1, 1, 0)
 	draw_style_box(box, Rect2(at, Vector2(width, 40.0)))
-	draw_string(font, at + Vector2(0.0, 28.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, 22, UiStyle.WHITE if filled else UiStyle.INK)
+	draw_string(font, at + Vector2(0.0, 28.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, 22, UiStyle.ON_INK if filled else UiStyle.INK)
 	return at.x + width

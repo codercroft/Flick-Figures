@@ -60,7 +60,7 @@ func _draw_table() -> void:
 func _run() -> void:
 	if courses.is_empty():
 		push_error("[golf] no courses set")
-		show_result("No course", Color.WHITE, ["Nothing to play here."])
+		show_result("No course", UiStyle.INK, ["Nothing to play here."])
 		return
 	course = courses.pick_random()
 	_tee_world = board_rect.position + course.tee

@@ -752,3 +752,5 @@ Web: `web/shell.html` remembers every AudioContext and resumes them on the first
 ## UI look (2026-12-13)
 
 Ink (#0D0D0F) on paper (#E8EDF1) with one orange (#FF7A00). Theme and styles: `scripts/ui_style.gd`; `UiTheme` autoload (project-theme merge, short button texts uppercased); square `IconTile` buttons (back/close/map/bag/sound, relics, map nodes), pill text buttons (primary black, secondary outlined, disabled dashed), `RaritySeal` on figure cards, orange upgrade pips, black full-width hint bar and turn pill in combat. Behavior and layouts of all screens are unchanged.
+
+Palettes (2026-12-13): NIGHT (default: #0F1114 / #EEF0F3 / cards #191C21) and DAY (#E8EDF1 / black / white), switched in Settings ("Night mode", saved `user://ui_mode.cfg`). Body font Space Grotesk (OFL, credited in Settings > Credits), Doto for titles. `FigureCard` grows to fit its wrapped text (name shrinks, picture capped at 200 px). Shop map nodes show a `$` glyph.

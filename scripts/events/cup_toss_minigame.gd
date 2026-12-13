@@ -36,7 +36,7 @@ func _run() -> void:
 		RunManager.money += cfg.cup_miss_money
 		RunManager.reward_steps = []
 		RunManager.event_reward_text = "Reward: $%d" % cfg.cup_miss_money
-		show_result("Missed", Color.WHITE, ["The ball did not stop in a cup.", "Consolation: $%d." % cfg.cup_miss_money])
+		show_result("Missed", UiStyle.INK, ["The ball did not stop in a cup.", "Consolation: $%d." % cfg.cup_miss_money])
 		return
 	var kind: String = cfg.cup_rewards[cup]
 	RunManager.reward_steps = [{"kind": kind}]

@@ -7,6 +7,21 @@ extends Node
 const MAX_CAPS_LENGTH := 26
 
 
+func _init() -> void:
+	UiStyle.load_mode()  # night (default) or day, before any screen builds
+
+
+## Settings toggle: switches the palette, saves it and rebuilds the theme (the caller reloads the screen).
+func set_night(on: bool) -> void:
+	UiStyle.apply_mode(on)
+	UiStyle.save_mode()
+	var built := UiStyle.make_theme()
+	var project := ThemeDB.get_project_theme()
+	if project != null:
+		project.merge_with(built)
+	get_tree().root.theme = built
+
+
 func _ready() -> void:
 	# Controls under a CanvasLayer (top bar, overlays, combat HUD) do not inherit a window theme, but every Control falls
 	# back to the PROJECT theme, so the new look is merged into that one.

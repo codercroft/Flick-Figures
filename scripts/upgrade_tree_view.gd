@@ -7,9 +7,9 @@ extends VBoxContainer
 signal box_selected(path: int, tier: int, state: String)
 
 ## Box look: owned = orange fill, available = white with a thick outline, locked = grey dashed.
-const OWNED := UiStyle.ORANGE
-const AVAILABLE := UiStyle.WHITE
-const LOCKED := UiStyle.GREY
+var OWNED: Color = UiStyle.ORANGE
+var AVAILABLE: Color = UiStyle.CARD
+var LOCKED: Color = UiStyle.GREY
 
 @export var box_height := 120.0
 @export var font_size := 26

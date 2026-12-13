@@ -4,7 +4,7 @@ extends Control
 ## scrolling `content` list in the middle and `actions` buttons pinned to the bottom (thumb reach). Unlike
 ## ScreenFrame it has no status bar, because there is no run to show. Subclass it and fill `content`.
 
-const BACKGROUND := UiStyle.PAPER
+var BACKGROUND: Color = UiStyle.PAPER
 
 var title := Label.new()
 var scroll := ScrollContainer.new()

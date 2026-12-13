@@ -23,13 +23,13 @@ func _init() -> void:
 func _draw() -> void:
 	var side := minf(size.x, size.y) - 4.0
 	var box := Rect2(size * 0.5 - Vector2(side, side) * 0.5, Vector2(side, side))
-	draw_rect(box, UiStyle.GREY_SOFT if locked else UiStyle.WHITE)
+	draw_rect(box, UiStyle.GREY_SOFT if locked else UiStyle.CARD)
 	draw_rect(box.grow(-3.0), UiStyle.GREY if locked else UiStyle.INK, false, 5.0)
 	if not locked:
 		draw_rect(Rect2(box.position.x + 5.0, box.end.y - 13.0, box.size.x - 10.0, 8.0), color)
 	var ink := UiStyle.GREY if locked else UiStyle.INK
 	if glyph >= 0 and not locked:
-		UiIcons.draw(self, glyph, Rect2(box.position, box.size - Vector2(0.0, 6.0)), ink, UiStyle.WHITE)
+		UiIcons.draw(self, glyph, Rect2(box.position, box.size - Vector2(0.0, 6.0)), ink, UiStyle.CARD)
 		return
 	var text := "?" if locked else label
 	var font_size := int(side * (0.5 if text.length() <= 1 else 0.38))

@@ -5,7 +5,7 @@ extends RefCounted
 ## Glyphs sit in square tiles (`IconTile`); change a glyph here and every tile follows.
 
 enum Glyph { BACK, NEXT, OPEN, CLOSE, CHECK, PLUS, MENU, MAP, BAG, SOUND, MUTE, STAR, SUN, COIN, SHIELD, DROP, AURA, LOCK,
-		DIAMOND, BOLT, TARGET, HOME, GEAR, SKULL, FLAG, CHEST }
+		DIAMOND, BOLT, TARGET, HOME, GEAR, SKULL, FLAG, CHEST, DOLLAR }
 
 ## Glyphs used for relic tiles (a relic always gets the same one, picked from its name).
 const RELIC_GLYPHS := [Glyph.STAR, Glyph.SUN, Glyph.COIN, Glyph.SHIELD, Glyph.DROP, Glyph.BOLT, Glyph.DIAMOND, Glyph.AURA,
@@ -81,6 +81,14 @@ static func draw(ci: CanvasItem, glyph: int, rect: Rect2, color: Color, bg: Colo
 			for i in 8:
 				var d := Vector2.RIGHT.rotated(i * PI / 4.0)
 				_stroke(ci, c + d * box.size.x * 0.38, c + d * box.size.x * 0.52, t, color)
+		Glyph.DOLLAR:  # a bold, angular dollar sign (shop nodes)
+			s.call(Vector2(0.5, -0.05), Vector2(0.5, 0.2))
+			s.call(Vector2(0.5, 0.8), Vector2(0.5, 1.05))
+			s.call(Vector2(0.82, 0.2), Vector2(0.2, 0.2))
+			s.call(Vector2(0.2, 0.2), Vector2(0.2, 0.5))
+			s.call(Vector2(0.2, 0.5), Vector2(0.8, 0.5))
+			s.call(Vector2(0.8, 0.5), Vector2(0.8, 0.8))
+			s.call(Vector2(0.8, 0.8), Vector2(0.18, 0.8))
 		Glyph.COIN:
 			var c := box.get_center()
 			ci.draw_arc(c, box.size.x * 0.46, 0.0, TAU, 40, color, t)

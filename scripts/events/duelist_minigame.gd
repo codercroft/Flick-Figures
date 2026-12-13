@@ -81,7 +81,7 @@ func _conclude(outcome: int) -> void:
 	else:
 		RunManager.reward_steps = []
 		RunManager.event_reward_text = ""
-		show_result("Draw", Color.WHITE, ["Nobody won: no reward and no penalty."])
+		show_result("Draw", UiStyle.INK, ["Nobody won: no reward and no penalty."])
 
 
 ## The rival aims at your figure with a power that should slide it past the edge (with aim and power error).

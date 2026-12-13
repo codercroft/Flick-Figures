@@ -6,17 +6,65 @@ extends RefCounted
 ## `UiTheme` (autoload) puts `make_theme()` on the root window, so every Control picks it up. To restyle the
 ## game, change the constants and the builders in this file.
 
-const INK := Color("0d0d0f")
-const PAPER := Color("e8edf1")
-const ORANGE := Color("ff7a00")
-const WHITE := Color("ffffff")
-const GREY := Color("9aa3ab")  # disabled strokes and text
-const GREY_SOFT := Color("c9d1d8")  # disabled fill, faint rules
-const INK_SOFT := Color("4a5159")  # secondary text on paper
-const SHADE := Color("d3dae0")  # a slightly darker paper (panels, empty slots)
+## PALETTES. Night is the default. The names are roles, not colors: INK = text, outlines and solid fills; PAPER = the
+## screen background; CARD = card / tile surfaces; ON_INK = text or glyphs drawn on an INK fill; ON_ORANGE = on orange.
+## Call `apply_mode()` (done at start-up by `UiTheme`) to switch; a screen reload picks the change up.
+const MODE_FILE := "user://ui_mode.cfg"
+
+static var night := true
+static var reopen_settings := false  # set by the Settings toggle: the reloaded menu opens Settings again
+static var INK := Color("eef0f3")
+static var PAPER := Color("0f1114")
+static var CARD := Color("191c21")
+static var ON_INK := Color("0f1114")
+static var ON_ORANGE := Color("0f1114")
+static var ORANGE := Color("ff7a00")
+static var GREY := Color("6b737c")  # disabled strokes and text
+static var GREY_SOFT := Color("2c3138")  # disabled fill, faint rules
+static var INK_SOFT := Color("9aa3ab")  # secondary text
+static var SHADE := Color("23272d")  # a slightly different surface (empty slots, locked cells)
 
 ## Rarity accents (thin outlines only): Common, Uncommon, Rare.
 const RARITY := [Color("2f9e5b"), Color("2f7fd0"), Color("c07a00")]
+
+static func apply_mode(is_night: bool) -> void:
+	night = is_night
+	_theme = null
+	if night:
+		INK = Color("eef0f3")
+		PAPER = Color("0f1114")
+		CARD = Color("191c21")
+		ON_INK = Color("0f1114")
+		ON_ORANGE = Color("0f1114")
+		GREY = Color("6b737c")
+		GREY_SOFT = Color("2c3138")
+		INK_SOFT = Color("9aa3ab")
+		SHADE = Color("23272d")
+	else:
+		INK = Color("0d0d0f")
+		PAPER = Color("e8edf1")
+		CARD = Color("ffffff")
+		ON_INK = Color("ffffff")
+		ON_ORANGE = Color("ffffff")
+		GREY = Color("9aa3ab")
+		GREY_SOFT = Color("c9d1d8")
+		INK_SOFT = Color("4a5159")
+		SHADE = Color("d3dae0")
+	RenderingServer.set_default_clear_color(PAPER)
+
+
+static func load_mode() -> void:
+	var cfg := ConfigFile.new()
+	var is_night := true
+	if cfg.load(MODE_FILE) == OK:
+		is_night = bool(cfg.get_value("ui", "night", true))
+	apply_mode(is_night)
+
+
+static func save_mode() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("ui", "night", night)
+	cfg.save(MODE_FILE)
 
 const BORDER := 4  # the thick outline used on cards, tiles and outlined pills
 const PILL_HEIGHT := 84.0
@@ -54,15 +102,15 @@ static func make_theme() -> Theme:
 		theme.set_type_variation(small, "Button")
 		_pill_theme(theme, small, small == "SmallSecondaryButton", 16.0, 6.0)
 	theme.set_type_variation("TitleButton", "Button")
-	theme.set_color("font_color", "TitleButton", WHITE)
-	theme.set_color("font_hover_color", "TitleButton", WHITE)
-	theme.set_color("font_pressed_color", "TitleButton", WHITE)
-	theme.set_color("font_outline_color", "TitleButton", INK)
+	theme.set_color("font_color", "TitleButton", Color.WHITE)
+	theme.set_color("font_hover_color", "TitleButton", Color.WHITE)
+	theme.set_color("font_pressed_color", "TitleButton", Color.WHITE)
+	theme.set_color("font_outline_color", "TitleButton", Color.BLACK)
 	# Panels and scrolling.
 	theme.set_stylebox("panel", "PanelContainer", card_box())
 	theme.set_stylebox("panel", "Panel", card_box())
-	theme.set_stylebox("normal", "LineEdit", outlined_box(WHITE, 16))
-	theme.set_stylebox("focus", "LineEdit", outlined_box(WHITE, 16, ORANGE))
+	theme.set_stylebox("normal", "LineEdit", outlined_box(CARD, 16))
+	theme.set_stylebox("focus", "LineEdit", outlined_box(CARD, 16, ORANGE))
 	theme.set_color("font_color", "LineEdit", INK)
 	theme.set_color("caret_color", "LineEdit", ORANGE)
 	theme.set_stylebox("slider", "HSlider", _bar_box(GREY_SOFT))
@@ -95,10 +143,17 @@ static func make_theme() -> Theme:
 ## The plain bold sans used for everything but titles (the engine default font, emboldened).
 static func body_font(spacing := 0.0) -> Font:
 	var font := FontVariation.new()
-	font.base_font = ThemeDB.fallback_font
-	font.variation_embolden = 0.55
+	font.base_font = load("res://art/fonts/SpaceGrotesk-Bold.ttf") as Font  # Space Grotesk (SIL OFL), all body text
 	font.spacing_glyph = int(spacing)
 	return font
+
+
+## The shared body font for hand-drawn text (cached; `draw_string` callers use this instead of the engine fallback).
+static var _ui_font: Font
+static func ui_font() -> Font:
+	if _ui_font == null:
+		_ui_font = body_font()
+	return _ui_font
 
 
 # --- Boxes -------------------------------------------------------------------------------------------------------
@@ -124,7 +179,7 @@ static func outlined_box(fill: Color, radius := 18, border := INK, width := BORD
 
 
 ## White card with a thick black outline (reward cards, panels).
-static func card_box(fill := WHITE) -> StyleBoxFlat:
+static func card_box(fill := CARD) -> StyleBoxFlat:
 	var box := outlined_box(fill, 8)
 	box.content_margin_left = 16.0
 	box.content_margin_right = 16.0
@@ -144,7 +199,7 @@ static func _check_icon(on: bool) -> Texture2D:
 	var size := 56
 	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	image.fill(INK)
-	image.fill_rect(Rect2i(6, 6, size - 12, size - 12), INK if on else WHITE)
+	image.fill_rect(Rect2i(6, 6, size - 12, size - 12), INK if on else CARD)
 	if on:
 		image.fill_rect(Rect2i(16, 16, size - 32, size - 32), ORANGE)
 	return ImageTexture.create_from_image(image)
@@ -178,7 +233,7 @@ static func pill_box(secondary: bool, state: String, pad_x := 34.0, pad_y := 14.
 	box.content_margin_bottom = pad_y
 	match state:
 		"hover":
-			box.bg_color = INK_SOFT if not secondary else WHITE
+			box.bg_color = INK_SOFT if not secondary else CARD
 		"pressed":
 			box.bg_color = ORANGE if not secondary else GREY_SOFT
 			box.border_color = INK
@@ -192,10 +247,10 @@ static func _pill_theme(theme: Theme, type: String, secondary: bool, pad_x := 34
 		theme.set_stylebox(state, type, pill_box(secondary, state, pad_x, pad_y))
 	var focus := StyleBoxEmpty.new()
 	theme.set_stylebox("focus", type, focus)
-	var text := INK if secondary else WHITE
+	var text := INK if secondary else ON_INK
 	for color_name in ["font_color", "font_hover_color", "font_focus_color"]:
 		theme.set_color(color_name, type, text)
-	theme.set_color("font_pressed_color", type, WHITE if not secondary else INK)
+	theme.set_color("font_pressed_color", type, ON_ORANGE if not secondary else INK)
 	theme.set_color("font_disabled_color", type, GREY)
 	theme.set_constant("outline_size", type, 0)
 	theme.set_constant("h_separation", type, 14)
@@ -215,7 +270,7 @@ static func pill(text: String, secondary := false, callback := Callable()) -> Bu
 	return button
 
 
-## A small label pill ("COMMON", "OWNED ✓"): filled ink or outlined.
+## A small label pill ("COMMON", "OWNED"): filled ink or outlined.
 static func tag(text: String, filled := true, accent := INK) -> PanelContainer:
 	var panel := PanelContainer.new()
 	var box := StyleBoxFlat.new()
@@ -233,7 +288,7 @@ static func tag(text: String, filled := true, accent := INK) -> PanelContainer:
 	label.text = text.to_upper()
 	label.add_theme_font_override("font", body_font(2.0))
 	label.add_theme_font_size_override("font_size", 24)
-	label.add_theme_color_override("font_color", WHITE if filled else INK)
+	label.add_theme_color_override("font_color", ON_INK if filled else INK)
 	panel.add_child(label)
 	return panel
 

@@ -5,7 +5,7 @@ extends CanvasLayer
 ## and your money. It sits below the camera cutout (SafeArea). Add one to a scene with `add_child(TopBar.new())`.
 
 const BAR_HEIGHT := 104.0
-const BACKGROUND := UiStyle.PAPER
+var BACKGROUND: Color = UiStyle.PAPER
 ## The relic row under the bar (only while the run holds relics): its height and the size of each round icon.
 const RELIC_ROW_HEIGHT := 72.0
 const RELIC_ICON := 56.0

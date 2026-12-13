@@ -22,7 +22,7 @@ func show_figure(data: FigureData) -> void:
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	header.add_child(names)
-	names.add_child(_label(data.display_name, 56, Color.WHITE))
+	names.add_child(_label(data.display_name, 56, UiStyle.INK))
 	names.add_child(_label(data.rarity_name(), 38, data.rarity_color()))
 
 	var inspector := FigureInspector.new()  # (the slot for a future 3D viewer)

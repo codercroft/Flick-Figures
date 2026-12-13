@@ -138,7 +138,7 @@ func _item_row(item: Resource, seen: bool) -> Control:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var box := StyleBoxFlat.new()
-	box.bg_color = UiStyle.WHITE if seen else UiStyle.SHADE
+	box.bg_color = UiStyle.CARD if seen else UiStyle.SHADE
 	box.set_corner_radius_all(10)
 	box.set_border_width_all(4)
 	box.border_color = UiStyle.INK if seen else UiStyle.GREY
@@ -206,7 +206,7 @@ func _show_elite_page(elite: EncounterData) -> void:
 	var names := VBoxContainer.new()
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	header.add_child(names)
-	names.add_child(_boss_label(elite.display_name, 56, Color.WHITE))
+	names.add_child(_boss_label(elite.display_name, 56, UiStyle.INK))
 	names.add_child(_boss_label("Elite, act %s" % ", ".join(elite.acts.map(func(a): return str(a))), 38, UiStyle.INK))
 	column.add_child(_boss_label("The fight", 38, UiStyle.INK))
 	var text := elite.description
@@ -256,7 +256,7 @@ func _show_boss_page(boss: BossData) -> void:
 	var names := VBoxContainer.new()
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
 	header.add_child(names)
-	names.add_child(_boss_label(boss.display_name, 56, Color.WHITE))
+	names.add_child(_boss_label(boss.display_name, 56, UiStyle.INK))
 	names.add_child(_boss_label("Boss", 38, UiStyle.INK))
 	column.add_child(_boss_label("The fight", 38, UiStyle.INK))
 	column.add_child(_boss_label(boss.description, 32, UiStyle.INK_SOFT))
@@ -287,7 +287,7 @@ func _cell(figure: FigureData, seen := RunHistory.is_seen(figure), border := Col
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var box := StyleBoxFlat.new()
-		box.bg_color = UiStyle.WHITE if seen else UiStyle.SHADE
+		box.bg_color = UiStyle.CARD if seen else UiStyle.SHADE
 		box.set_corner_radius_all(10)
 		box.set_border_width_all(4)
 		box.border_color = UiStyle.INK if seen else UiStyle.GREY

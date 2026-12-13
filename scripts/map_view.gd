@@ -68,7 +68,7 @@ func node_center(node: MapNode) -> Vector2:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := UiStyle.ui_font()
 	var map := RunManager.map
 	var reachable := RunManager.reachable_nodes()
 	# Paths first, so the nodes sit on top of them.

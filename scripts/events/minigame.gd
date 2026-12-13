@@ -496,4 +496,4 @@ func conclude_contest(outcome: int, lines: Array[String]) -> void:
 	else:
 		RunManager.event_reward_text = ""
 		lines.append("A draw: no reward and no penalty.")
-		show_result("Draw", Color.WHITE, lines)
+		show_result("Draw", UiStyle.INK, lines)

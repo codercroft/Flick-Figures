@@ -148,7 +148,7 @@ func _all() -> void:
 	_flick(_fig(0))
 	await _stop(turns)
 	_check(_main._bonus_figure != null, "bonus offered")
-	_check(_main.ui.turn_label.text.begins_with("Bonus flick!"), "label says 'Bonus flick!' (%s)" % _main.ui.turn_label.text)
+	_check(_main.ui.turn_label.text.to_lower().begins_with("bonus flick!"), "label says 'Bonus flick!' (%s)" % _main.ui.turn_label.text)
 	await _frames(2)
 	_check(_main.ui.skip_button.visible, "Skip button is visible")
 	_main.ui.bonus_skipped.emit()

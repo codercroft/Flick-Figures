@@ -14,7 +14,7 @@ signal powers_changed
 
 const TAB_NAMES := ["Equipment", "Powers", "Relics"]
 const TAB_COLORS := [Color(0.9, 0.5, 0.25), Color(0.3, 0.75, 0.45), Color(0.7, 0.45, 0.9)]
-const BACKGROUND := UiStyle.PAPER
+var BACKGROUND: Color = UiStyle.PAPER
 
 @export var tile_size := 210.0
 ## Pixels a finger must move before an Inventory page scrolls (keeps item drags from turning into scrolls).

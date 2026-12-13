@@ -2,8 +2,8 @@ extends CanvasLayer
 ## Bottom-of-screen UI: the turn label and the win/lose panel. main.gd drives it.
 
 ## The turn pill: your turn is a black pill, the enemy's is orange.
-@export var your_turn_color := UiStyle.INK
-@export var enemy_turn_color := UiStyle.ORANGE
+@export var your_turn_color: Color = UiStyle.INK
+@export var enemy_turn_color: Color = UiStyle.ORANGE
 
 ## A power slot button was pressed (slot index).
 signal power_pressed(slot: int)
@@ -54,7 +54,10 @@ func _ready() -> void:
 	hint_panel.offset_left = 30.0
 	hint_panel.offset_right = -30.0
 	var backing := StyleBoxFlat.new()
-	backing.bg_color = UiStyle.INK
+	backing.bg_color = UiStyle.INK if not UiStyle.night else Color.BLACK  # night: black pill with a light outline
+	if UiStyle.night:
+		backing.border_color = UiStyle.INK
+		backing.set_border_width_all(4)
 	backing.set_corner_radius_all(100)
 	backing.content_margin_left = 12.0
 	backing.content_margin_right = 36.0
@@ -74,7 +77,7 @@ func _ready() -> void:
 	hint_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint_label.add_theme_font_size_override("font_size", hint_font_size)
-	hint_label.add_theme_color_override("font_color", UiStyle.WHITE)
+	hint_label.add_theme_color_override("font_color", UiStyle.ON_INK if not UiStyle.night else UiStyle.INK)
 	hint_row.add_child(hint_label)
 	# The turn label becomes a pill that hugs its text; the small labels sit on the table art with a paper halo.
 	turn_label.anchor_left = 0.5
@@ -110,11 +113,11 @@ func is_over_skip(screen_pos: Vector2) -> bool:
 
 
 func show_your_turn(text := "Your turn") -> void:
-	_turn_pill(text, your_turn_color, UiStyle.WHITE)
+	_turn_pill(text, your_turn_color, UiStyle.ON_INK)
 
 
 func show_enemy_turn(text := "Enemy turn") -> void:
-	_turn_pill(text, enemy_turn_color, UiStyle.INK)
+	_turn_pill(text, enemy_turn_color, UiStyle.ON_ORANGE)
 
 
 func _turn_pill(text: String, fill: Color, ink: Color) -> void:
@@ -242,7 +245,7 @@ func set_powers(powers: Array, active_slot := -1) -> void:
 		button.theme_type_variation = &"SecondaryButton"
 		button.add_to_group("keep_case")
 		var active := i == active_slot
-		var box := UiStyle.outlined_box(UiStyle.ORANGE if active else UiStyle.WHITE, 100)
+		var box := UiStyle.outlined_box(UiStyle.ORANGE if active else UiStyle.CARD, 100)
 		box.content_margin_left = 8.0
 		box.content_margin_right = 8.0
 		box.content_margin_top = 4.0
@@ -250,7 +253,7 @@ func set_powers(powers: Array, active_slot := -1) -> void:
 		for style_name in ["normal", "hover", "pressed", "focus"]:
 			button.add_theme_stylebox_override(style_name, box)
 		for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			button.add_theme_color_override(color_name, UiStyle.INK)
+			button.add_theme_color_override(color_name, UiStyle.ON_ORANGE if active else UiStyle.INK)
 		button.pressed.connect(power_pressed.emit.bind(i))
 		power_bar.add_child(button)
 		_power_buttons.append(button)
