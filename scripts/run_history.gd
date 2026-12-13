@@ -108,10 +108,15 @@ static func record_run(run, won: bool) -> void:
 			"finish": run.deck_finish[i].display_name if run.deck_finish[i] != null else "",
 			"upgrade": run.upgrade_summary(i),
 			"equipment": run.deck_equipment[i].display_name if run.deck_equipment[i] != null else "",
+			"finish_path": run.deck_finish[i].resource_path if run.deck_finish[i] != null else "",
+			"equipment_path": run.deck_equipment[i].resource_path if run.deck_equipment[i] != null else "",
+			"upgrade_state": [run.deck_upgrade[i].x, run.deck_upgrade[i].y],
 		})
 	var relics := []
+	var relic_paths := []
 	for relic in run.relics:
 		relics.append(relic.display_name)
+		relic_paths.append(relic.resource_path)
 	var picked := []
 	for figure in run.picked_figures:
 		picked.append({"figure": figure.resource_path, "name": figure.display_name})
@@ -133,6 +138,7 @@ static func record_run(run, won: bool) -> void:
 		"boss": boss_name,
 		"deck": deck,
 		"relics": relics,
+		"relic_paths": relic_paths,
 		"picked": picked,
 	})
 	_save()

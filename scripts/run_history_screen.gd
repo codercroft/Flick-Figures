@@ -99,6 +99,12 @@ func _build_runs() -> void:
 		content.add_child(header)
 		if _expanded.get(i, false):
 			add_text(_details(entry), 28)
+			var test := Button.new()
+			test.text = "Test team in sandbox"
+			test.custom_minimum_size = Vector2(0.0, 100.0)
+			test.add_theme_font_size_override("font_size", 32)
+			test.pressed.connect(func(): _test_team(entry))
+			content.add_child(test)
 
 
 func _details(entry: Dictionary) -> String:
@@ -118,3 +124,45 @@ func _details(entry: Dictionary) -> String:
 		picked.append(pick.name)
 	lines.append("Figures picked: %s" % (", ".join(picked) if not picked.is_empty() else "none"))
 	return "\n".join(lines)
+
+
+## Opens the sandbox with this run's final team (figures with their finish, upgrade and equipment) on the deck
+## and its relics. Older history entries only have names, so gear is looked up by name for them.
+func _test_team(entry: Dictionary) -> void:
+	var config := RunManager.config
+	SandboxSetup.begin()
+	SandboxSetup.ascension = int(entry.get("ascension", 0))
+	SandboxSetup.act = clampi(int(entry.act) - 1, 0, config.acts - 1)
+	var deck_area := Rect2(90, 1360, 900, 300)  # (the Board's default deck strip)
+	var count: int = entry.deck.size()
+	for i in count:
+		var slot: Dictionary = entry.deck[i]
+		var data: FigureData = load(slot.figure) if ResourceLoader.exists(slot.figure) else null
+		if data == null:
+			continue
+		var finish: FinishData = null
+		var item: EquipmentData = null
+		if slot.get("finish_path", "") != "" and ResourceLoader.exists(slot.finish_path):
+			finish = load(slot.finish_path)
+		elif slot.finish != "":
+			for f in config.finish_pool:
+				if f.display_name == slot.finish:
+					finish = f
+		if slot.get("equipment_path", "") != "" and ResourceLoader.exists(slot.equipment_path):
+			item = load(slot.equipment_path)
+		elif slot.equipment != "":
+			for e in config.equipment_pool:
+				if e.display_name == slot.equipment:
+					item = e
+		var state := RunManager.NO_UPGRADE
+		if slot.has("upgrade_state"):
+			state = Vector2i(int(slot.upgrade_state[0]), int(slot.upgrade_state[1]))
+		var pos := Vector2(deck_area.position.x + deck_area.size.x / count * (i + 0.5), deck_area.get_center().y)
+		SandboxSetup.entries.append({"data": data, "team": Figure.Team.PLAYER, "pos": pos, "equipment": item,
+				"finish": finish, "upgrade": state, "node": null})
+	for relic in config.relic_pool:
+		var held: bool = entry.get("relic_paths", []).has(relic.resource_path) or (not entry.has("relic_paths") and entry.relics.has(relic.display_name))
+		if held:
+			SandboxSetup.player_relics.append(relic)
+	SandboxSetup.prepare()
+	get_tree().change_scene_to_file(NodeScenes.COMBAT_SCENE)
