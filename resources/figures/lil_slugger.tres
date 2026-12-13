@@ -9,7 +9,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Lil' Slugger"
-description = "A small light figure with a bat on a short arm. Every flick spins it, and the bat sweeps whatever it passes. The bat never breaks."
+description = "A heavy little figure with a bat on a short arm. Every flick spins it and the bat sweeps whatever it passes. On its own turn nothing pushes it; on yours it swings the bat at figures flicked toward it."
 label = "LS"
 icon = 42
 color = Color(0.95, 0.55, 0.35, 1)
@@ -17,7 +17,7 @@ radius = 45.0
 mass = 0.9
 bounce = 0.6
 damping_multiplier = 1.0
-flick_power_multiplier = 1.1
+flick_power_multiplier = 3.3
 knockback_taken_multiplier = 1.0
 accuracy = 0.8
 uneatable = true

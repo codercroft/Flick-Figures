@@ -11,7 +11,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Mad Creator"
-description = "Locked in a box of breakable walls, it summons figures. Break in and knock it off."
+description = "Locked in a box of breakable walls, behind glass on three sides, it summons figures and moves first. Break in and knock it off."
 map_label = "MC"
 map_color = Color(0.62, 0.3, 0.82, 1)
 map_icon = 32
@@ -20,4 +20,9 @@ enemy_flicks_per_turn = 2
 creator_box = true
 summons = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
 box_wall_health = 8000.0
+glass_edges = true
+glass_across = 3
+glass_down = 3
+glass_hits = 3
+enemy_goes_first = true
 max_summons = 5

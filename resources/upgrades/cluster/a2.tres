@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Hard Hitters"
-description = "Clustlings deal +25% knockback."
-ability_overrides = {"clustling_knockback": 0.25}
+display_name = "Heirloom"
+description = "Tossed clustlings keep a copy of its equipment and finish."
+ability_overrides = {"pieces_keep_gear": true}

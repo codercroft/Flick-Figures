@@ -298,6 +298,23 @@ func _all() -> void:
 	r = await _play_turn(cl, func(_n, _f): return true)
 	_check(not r.stuck, "turn completes (got %s)" % r)
 
+	print("Cluster: Toss and Flick, flick first then toss")
+	await _start(["res://resources/figures/cluster.tres"])
+	cl = _fig(0)
+	cl.ability.toss_keeps_action = true
+	var count0: int = cl.ability.count
+	turns = _turns()
+	_flick(cl, 60.0)
+	var windowed := await _until(func(): return _main._bonus_figure == cl and _main._bonus_mode == "toss" and _main._state == 0, 20.0)
+	_check(windowed, "after the flick a toss window opens (flick first, then toss)")
+	if windowed:
+		_tap(cl.global_position + Vector2(0, -300))
+		_check(cl.ability.count == count0 - 1, "a tap in the window tosses a clustling (%d left)" % cl.ability.count)
+		_check(_main._bonus_figure == cl, "the window stays open for more tosses")
+		_main._skip_bonus_flick()
+		var ended := await _until(func(): return _turns() > turns and _main._state == 0 and _main._bonus_figure == null, 40.0)
+		_check(ended, "Done tossing ends the turn and the enemy plays")
+
 	print("Alchemist: Brew (place and flick)")
 	await _start(["res://resources/figures/alchemist.tres"])
 	var al = _fig(0)

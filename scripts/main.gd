@@ -881,8 +881,11 @@ func _tap_empty_board(pos: Vector2) -> void:
 	var toss := _selected.ability.get_toss_stats(_selected)
 	if not toss.is_empty():  # Cluster: tap = toss a clustling toward that spot (instead of flicking)
 		if toss.can and toss.get("keeps_action", false):
-			_selected.ability.fire_shot_at(_selected, pos)  # Rebound: tossing does not use up the flick
-			ui.show_your_turn("Tossed. Drag anywhere to flick")
+			_selected.ability.fire_shot_at(_selected, pos)  # Toss and Flick: tossing does not use up the flick
+			if _bonus_figure != null and _bonus_mode == "toss":
+				ui.show_your_turn("Tossed. Toss another, or Skip to end the turn")
+			else:
+				ui.show_your_turn("Tossed. Drag anywhere to flick (or toss more)")
 		elif toss.can:
 			_fire_shot(_selected, pos)
 		else:
@@ -1144,7 +1147,7 @@ func _run_enemy_turn() -> void:
 			if await _fat_man_turn(serial):  # Fat Man's whole action: grab or throw
 				return
 			continue
-		if _creator_box != null and flicks_taken == 1 and _creator_box.creator_inside():
+		if _creator_box != null and flicks_taken == 1 and _is_alive(_creator_box.creator):
 			if await _creator_turn(serial):  # the Mad Creator's summon flick is the first flick of the turn
 				return
 			continue
@@ -1296,7 +1299,7 @@ func _spawn_slugger() -> void:
 	var want := stomach.global_position + Vector2(0.0, stomach.radius + data.radius + 12.0)
 	var spot := _free_spot_nearest(want, data.radius)
 	var slugger := _spawn_figure(Figure.Team.ENEMY, data, spot if spot != Vector2.INF else want, null, null, RunManager.NO_UPGRADE, RunManager.enemy_scale())
-	slugger.apply_central_impulse(Vector2(0.0, 520.0) * slugger.mass)
+	slugger.linear_velocity = Vector2(0.0, 520.0)  # (not an impulse: its mass was just changed by setup_body and the body still has the old one)
 	slugger.show_popup("Phase 2!", Color(1.0, 0.6, 0.3))
 	game_feel.burst_at(slugger.global_position, Color(0.95, 0.55, 0.35), 24, 600.0, 12.0)
 	_enemies.append(slugger)
@@ -1326,16 +1329,16 @@ func _creator_turn(serial: int) -> bool:
 	if not _is_alive(creator):
 		return _check_game_over()
 	_last_flicker = creator
-	var distance := randf_range(_creator_box.min_travel, _creator_box.max_travel)
-	var speed := distance * creator.linear_damp + creator.stop_speed
-	creator.launch(Vector2.from_angle(randf() * TAU) * speed * creator.mass)
+	var plan := _creator_box.plan_move(_all_figures())  # (box shut: a random wander; box open: back onto a floor space)
+	var speed: float = plan.distance * creator.linear_damp + creator.stop_speed
+	creator.launch(plan.direction * speed * creator.mass)
 	await _wait_until_settled()
 	if serial != _turn_serial:
 		return true
 	if _check_game_over():
 		return true
-	if not _is_alive(creator) or not _creator_box.creator_inside():
-		return false  # it got out of the box: no floor under it, no summon
+	if not _is_alive(creator) or not _creator_box.creator_on_floor():
+		return false  # it is not on a floor space (knocked out of the box): no summon this turn
 	var summoned: FigureData = _creator_box.summon_for(creator.global_position)
 	if summoned == null:
 		return false
@@ -1847,8 +1850,8 @@ func _flick_candidates() -> Array:
 	var able: Array = []
 	for enemy in _enemies:
 		if _is_alive(enemy) and enemy.data.can_flick and not enemy.is_frozen() and enemy.stunned_rounds == 0:
-			if _creator_box != null and enemy == _creator_box.creator and _creator_box.creator_inside():
-				continue  # the Creator in its box only makes its own summon flick (_creator_turn)
+			if _creator_box != null and enemy == _creator_box.creator:
+				continue  # the Creator only makes its own summon flick (_creator_turn)
 			able.append(enemy)
 	if no_repeat_enemy and able.size() > 1 and _is_alive(_last_flicker):
 		able.erase(_last_flicker)
@@ -2172,7 +2175,7 @@ func _on_shed_requested(parent: Figure, pieces: Array, grants_flicks: bool) -> v
 	if not _is_alive(parent):
 		return
 	for piece in pieces:
-		var spawned := _spawn_figure(parent.team, piece.data, piece.position, null, null, RunManager.NO_UPGRADE, parent.scale_factors)
+		var spawned := _spawn_figure(parent.team, piece.data, piece.position, piece.get("equipment", null), piece.get("finish", null), RunManager.NO_UPGRADE, parent.scale_factors)
 		spawned.apply_central_impulse(piece.velocity * spawned.mass)
 		if parent.team == Figure.Team.ENEMY:
 			_enemies.append(spawned)

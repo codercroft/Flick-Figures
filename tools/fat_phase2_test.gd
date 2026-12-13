@@ -71,7 +71,7 @@ func _all() -> void:
 	var slug = boss.phase_two_figure
 
 	print("Data")
-	_check(slug != null and absf(slug.radius - 45.0) < 0.1 and slug.mass < 1.2, "Lil' Slugger: radius 45, light (mass %.1f)" % slug.mass)
+	_check(slug != null and absf(slug.radius - 45.0) < 0.1 and slug.mass < 1.2, "Lil' Slugger data: radius 45, mass %.1f before the 3x body multiplier" % slug.mass)
 	_check(slug.ability.get_script().resource_path.ends_with("slugger_ability.gd"), "it has the Slugger ability")
 	var node := MapNode.new()
 	node.column = 5
@@ -119,6 +119,7 @@ func _all() -> void:
 
 	print("The bat")
 	await _until(func(): return _main._state == 0 and _main._all_figures_resting(), 25.0)
+	await _until(func(): return sl.linear_velocity.length() < 5.0, 15.0)  # (it slides a little after bursting out)
 	var shapes := 0
 	for c in sl.get_children():
 		if c is CollisionShape2D:

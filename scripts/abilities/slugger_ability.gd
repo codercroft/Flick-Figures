@@ -13,11 +13,26 @@ extends FigureAbility
 ## The bat weighs this many times what it did before (1 = unchanged). The bat's share of the body's mass is its share of
 ## the shape area (about 27%), and the extra goes onto the whole body, so it hits harder and is a little heavier too.
 @export var bat_mass_multiplier := 2.0
+## The whole figure is this many times heavier (1 = unchanged). Its flick power is raised by the same factor in lil_slugger.tres,
+## so it still travels as far and hits that much harder.
+@export var body_mass_multiplier := 3.0
+## Own side's turn: no knockback from figures or explosions (walls still bounce it). Off = it takes knockback as usual.
+@export var immune_on_own_turn := true
+## Defensive swing: on the player's turn, a moving player figure heading toward it that comes within bat range (+ this margin, px)
+## makes it swing the bat once at that figure: spin (rad/s) for `swing_seconds`, first turned so the bat sweeps across the figure.
+@export var defensive_swing := true
+@export var swing_margin := 70.0
+@export var swing_spin := 18.0
+@export var swing_seconds := 0.45
+## Figures slower than this (px/s) are not an incoming flick.
+@export var swing_min_speed := 200.0
 ## Spin (rad/s) it gets when it flicks, and how fast it dies away (angular damp).
 @export var flick_spin := 13.0
 @export var spin_damp := 1.6
 
 var _next_sign := 1.0
+var _swing_left := 0.0  # seconds of defensive swing still running (the "resting: no spin" rule waits for it)
+var _swung := {}  # instance ids of incoming figures already swung at (forgotten when they stop)
 var _angle := PI / 2.0  # the bat's resting direction in the body's own frame (pointing toward the player's side at the start)
 
 
@@ -45,6 +60,7 @@ func setup_body(figure: Figure) -> void:
 	var bat_area := bat_length * bat_thickness
 	var bat_share := bat_area / (circle_area + arm_area + bat_area)
 	figure.mass += figure.mass * bat_share * (bat_mass_multiplier - 1.0)
+	figure.mass *= body_mass_multiplier
 
 
 ## The distance from the body's center to the bat's far end.
@@ -64,9 +80,71 @@ func on_flicked(figure: Figure, _impulse: Vector2) -> void:
 	_next_sign = -_next_sign
 
 
-func on_physics_process(figure: Figure, _delta: float) -> void:
-	if figure.linear_velocity.length() < figure.stop_speed:
+func on_physics_process(figure: Figure, delta: float) -> void:
+	if defensive_swing:
+		_defend(figure)
+	_swing_left = maxf(_swing_left - delta, 0.0)
+	if _swing_left <= 0.0 and figure.linear_velocity.length() < figure.stop_speed:
 		figure.angular_velocity = 0.0  # resting: no more spin
+
+
+## True during this figure's own side's turn.
+func _own_turn(figure: Figure) -> bool:
+	var combat = RunManager.combat
+	return combat != null and combat.get("turret_side") == figure.team
+
+
+func get_knockback_multiplier(figure: Figure, source: Figure) -> float:
+	# (source == null is a wall or pin: those still bounce it)
+	if immune_on_own_turn and source != null and _own_turn(figure):
+		return 0.0
+	return 1.0
+
+
+func get_explosion_multiplier(figure: Figure, _source: Figure) -> float:
+	return 0.0 if immune_on_own_turn and _own_turn(figure) else 1.0
+
+
+## The defensive swing: looks for a moving opposing figure closing in within bat range and swings once per such figure.
+func _defend(figure: Figure) -> void:
+	var combat = RunManager.combat
+	if combat == null or combat.get("turret_side") == figure.team:
+		_swung.clear()
+		return
+	var range_limit := reach(figure) + swing_margin
+	for node in figure.get_tree().get_nodes_in_group("figures"):
+		var other := node as Figure
+		if other == null or other.team == figure.team or other.knocked_off or other.on_deck or other.held:
+			continue
+		var id := other.get_instance_id()
+		var speed := other.linear_velocity.length()
+		if speed < swing_min_speed:
+			_swung.erase(id)  # it stopped (or was never a flick): it can be swung at again later
+			continue
+		if _swung.has(id):
+			continue
+		var offset := other.global_position - figure.global_position
+		if offset.length() > range_limit + other.radius:
+			continue
+		if other.linear_velocity.dot(-offset) <= 0.0:
+			continue  # not coming toward it
+		_swung[id] = true
+		_swing_at(figure, offset.angle())
+		return
+
+
+## Turns the bat to just before the bearing and spins it through, so it sweeps across the incoming figure.
+func _swing_at(figure: Figure, bearing: float) -> void:
+	var dir := _next_sign
+	_next_sign = -_next_sign
+	var start := bearing - dir * 0.9
+	figure.rotation = start
+	var body := figure.get_rid()
+	if body.is_valid():
+		PhysicsServer2D.body_set_state(body, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(start, figure.global_position))
+	figure.angular_velocity = swing_spin * dir
+	_swing_left = swing_seconds
+	figure.show_popup("Swing!", Color(1.0, 0.7, 0.4))
 
 
 func draw_body(figure: Figure) -> void:

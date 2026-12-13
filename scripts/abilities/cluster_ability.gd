@@ -22,9 +22,11 @@ extends FigureAbility
 @export var toss_speed := 950.0
 ## Swarm path: clustlings (the cluster and the loose ones) deal this much more knockback (0.25 = +25%).
 @export var clustling_knockback := 0.0
-## Rebound path: tossing does not use up the flick (Toss and Flick); loose clustlings slide home when your turn ends.
+## Rebound path (Toss and Flick): tossing does not use up the flick, and you may toss before AND after the flick, in either order
+## (after the flick a "Done tossing" window stays open, like the Spitter's spray).
 @export var toss_keeps_action := false
-@export var slide_home := false
+## Swarm path (Heirloom): every tossed clustling gets its own copy of the Cluster's equipment and finish (no knockback bonus).
+@export var pieces_keep_gear := false
 
 var count := 3
 var _mass_each := 0.0
@@ -127,19 +129,27 @@ func fire_shot_at(figure: Figure, point: Vector2) -> void:
 			best_dot = (_slots[i] - _origin).dot(direction)
 			best = i
 	_tossed_this_turn = true
-	_toss_offered = false
+	if not toss_keeps_action:
+		_toss_offered = false  # (each plain toss uses the action, so its window is offered again; with Toss and Flick the window is offered once, after the flick)
 	var spawn_at := figure.global_position + (_slots[best] - _origin) + direction * 8.0
 	_taken[best] = false
 	count -= 1
 	_update_body(figure)
 	var parent := figure
-	figure.shed([{
+	var tossed := {
 		"data": piece, "position": spawn_at, "velocity": direction * toss_speed, "flickable": true,
 		"on_spawn": func(spawned: Figure) -> void:
 			spawned.ability.parent = parent
-			spawned.ability.knockback_bonus = clustling_knockback
-			spawned.ability.slide_home = slide_home,
-	}])
+			spawned.ability.knockback_bonus = clustling_knockback,
+	}
+	if pieces_keep_gear:  # Heirloom: its own copy (a one-use item is used once per clustling; a Coin Purse copy pays nothing)
+		if figure.equipment != null:
+			var item := figure.equipment.duplicate(true) as EquipmentData
+			item.income_bonus = 0
+			tossed["equipment"] = item
+		if figure.finish != null:
+			tossed["finish"] = figure.finish.duplicate(true)
+	figure.shed([tossed])
 	figure.show_popup("Toss!", Color(0.7, 0.9, 1.0))
 
 
@@ -191,10 +201,12 @@ func on_turn_ended(_figure: Figure) -> void:
 	_toss_offered = false
 
 
-## After a toss settles the player may toss again, as many times as there are clustlings to spare (never the last one).
-## (With Toss and Flick tossing keeps the action, so no window is needed.)
+## After its action settles the player may toss again, as many times as there are clustlings to spare (never the last one): after
+## a toss (it used the action), or with Toss and Flick after the FLICK (tossing before it needs no window).
 func wants_post_action(figure: Figure) -> String:
-	if _tossed_this_turn and not _toss_offered and not toss_keeps_action and count > 1 and piece != null and not figure.knocked_off:
+	if _toss_offered or count <= 1 or piece == null or figure.knocked_off:
+		return ""
+	if _tossed_this_turn or toss_keeps_action:
 		_toss_offered = true
 		return "toss"
 	return ""

@@ -4,20 +4,30 @@ extends FigureAbility
 ## hard but has very high damping (`damping_multiplier` on the figure data), so it jolts forward and stops almost dead; the rope
 ## carries that momentum into the partner and whips it around in a swing. One flick per turn, alternating (the AI's normal
 ## no-repeat rule). While a Nunchuck flicks, its PARTNER turns slidy (`slidy_damping`) for the swing, so the rope whips it round
-## in a wide arc; damping returns after `swing_seconds` once everything rests (hard cap `max_swing_seconds`). Win when both are off the table. If one is knocked off, or the rope snaps, the other fights alone.
+## in a wide arc; damping returns after `swing_seconds` once everything rests (hard cap `max_swing_seconds`). Win when both are off the table. The rope has HEALTH (like Duwall's shell): hits and explosions wear it down and it snaps
+## when it is used up; a hit that does not snap it is slingshotted back out hard. Once the rope is gone each Nunchuck turns light
+## and slippery (`snapped_mass_multiplier`, `snapped_damping_multiplier`), so they are knocked far and easy to finish off.
 ## From the Hardened Elites Ascension the flick power and the rope are a bit stronger.
 
 ## Rope rest length between the two centres (px).
-@export var rope_length := 240.0
+@export var rope_length := 360.0
 ## How hard the rope pulls the pair together once it is stretched: target approach speed = stretch x this (px/s per px).
 @export var rope_stiffness := 60.0
 ## The fastest the rope ever pulls (px/s).
 @export var rope_max_pull := 1500.0
-## A hit on the rope by a figure's own motion (mass x speed toward it) at or above this snaps it. A full-power Grunt flick is
-## 2400, half power 1200. Player explosions snap it when their push at the rope reaches this too.
-@export var snap_impulse := 1000.0
-## How much of a hit comes back as a bounce when the rope does NOT snap (0.85 = a trampoline).
-@export var rope_bounce := 0.85
+## The rope's health. A player figure hitting it adds (its mass x its own speed toward the rope) x `hit_damage_scale`; a player
+## explosion adds its push at the rope x `explosion_damage_scale`. A full-power Grunt flick deals about 4400, so roughly 2
+## strong hits (or 3-4 weaker ones) snap it.
+@export var rope_health := 8000.0
+@export var hit_damage_scale := 1.85
+@export var explosion_damage_scale := 3.0
+## How much of a hit comes back as a bounce when the rope does NOT snap (1.4 = a slingshot: out at 1.4x the speed it came in),
+## and the fastest a slingshotted figure may leave (px/s).
+@export var rope_bounce := 1.4
+@export var slingshot_max_speed := 2800.0
+## Once the rope is gone each Nunchuck's mass and linear damping are multiplied by these (light and slippery: knocked far).
+@export var snapped_mass_multiplier := 0.35
+@export var snapped_damping_multiplier := 0.25
 ## A swinging rope knocks a figure it sweeps with this share of the full bounce (keeps swings readable, not deadly).
 @export var swing_knock := 0.5
 ## Share of a hit's impulse that pulls both nunchucks toward the hit point (the rope stretching).
@@ -29,7 +39,7 @@ extends FigureAbility
 ## settled, or at the latest after `max_swing_seconds` (so a turn can never hang on a swing that would orbit forever).
 @export var swing_seconds := 1.8
 @export var max_swing_seconds := 3.0
-## Hardened Elites Ascension: flick power and rope strength (snap_impulse) multipliers.
+## Hardened Elites Ascension: flick power and rope strength (rope_health) multipliers.
 @export var hardened_power_multiplier := 1.15
 @export var hardened_rope_multiplier := 1.25
 

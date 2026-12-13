@@ -122,8 +122,8 @@ func _all() -> void:
 	var b = _main._enemies[1]
 	_check(a.core_ability().partner == b and b.core_ability().partner == a, "each knows its partner")
 	var home: Vector2 = _main.board.board_rect.position
-	a.global_position = home + Vector2(330, 450)
-	b.global_position = home + Vector2(570, 450)
+	a.teleport_to(home + Vector2(270, 450))
+	b.teleport_to(home + Vector2(630, 450))
 	await create_timer(0.3).timeout
 	var b0: Vector2 = b.global_position
 	var a_damp0: float = a.linear_damp
@@ -149,38 +149,61 @@ func _all() -> void:
 	_check(is_equal_approx(a_damp_during, a_damp0), "the flicker keeps its normal damping")
 	_check(is_equal_approx(b.linear_damp, b_damp0), "the partner's damping is restored after the swing (%.2f)" % b.linear_damp)
 	_check(settled_at > 0.0 and settled_at < 5.0, "everything settles (%.2f s)" % settled_at)
-	_check(a.global_position.distance_to(b.global_position) < 330.0, "the rope holds them together")
+	_check(a.global_position.distance_to(b.global_position) < 520.0, "the rope holds them together")
 
 	print("Nunchucks: hits on the rope")
 	await _combat(nun)
 	a = _main._enemies[0]
 	b = _main._enemies[1]
 	home = _main.board.board_rect.position
-	a.global_position = home + Vector2(330, 450)
-	b.global_position = home + Vector2(570, 450)
+	a.teleport_to(home + Vector2(270, 450))
+	b.teleport_to(home + Vector2(630, 450))
 	await create_timer(0.3).timeout
 	var soft := _player_at(home + Vector2(450, 650), Vector2(0, -600))  # impulse 600 < 1000
 	await create_timer(0.45).timeout
 	_check(not _main._nunchuck_rope.is_snapped(), "a soft hit does not snap the rope")
 	_check(soft.linear_velocity.y > 0.0 or soft.global_position.y > home.y + 450.0, "...and bounces the hitter back (vy %.0f, y %.0f)" % [soft.linear_velocity.y, soft.global_position.y])
 	var hard := _player_at(home + Vector2(450, 700), Vector2(0, -2400))
-	var snapped_in := 0.0
-	while snapped_in < 1.0 and not _main._nunchuck_rope.is_snapped():
+	var back_speed := 0.0
+	for i in 40:
 		await physics_frame
-		snapped_in += 1.0 / 60.0
-	_check(_main._nunchuck_rope.is_snapped(), "a hard hit snaps it")
+		if is_instance_valid(hard):
+			back_speed = maxf(back_speed, hard.linear_velocity.y)
+	_check(not _main._nunchuck_rope.is_snapped() and _main._nunchuck_rope.damage > 3000.0, "one strong hit does not snap it, it wears it (%.0f of %.0f)" % [_main._nunchuck_rope.damage, _main._nunchuck_rope.health])
+	_check(back_speed > 2000.0, "a strong hit is slingshotted back out hard (%.0f px/s)" % back_speed)
+	var snapped_in := 0.0
+	var tries := 0
+	while tries < 3 and not _main._nunchuck_rope.is_snapped():
+		_player_at(home + Vector2(450, 700), Vector2(0, -2400))
+		snapped_in = 0.0
+		while snapped_in < 0.8 and not _main._nunchuck_rope.is_snapped():
+			await physics_frame
+			snapped_in += 1.0 / 60.0
+		tries += 1
+	_check(_main._nunchuck_rope.is_snapped() and tries <= 2, "a second or third strong hit snaps it (%d more)" % tries)
+	await create_timer(0.3).timeout
+	_check(a.mass < 0.6 and b.mass < 0.6, "after the snap each Nunchuck is light (mass %.2f)" % a.mass)
+	_check(a.linear_damp < 3.0, "...and slippery (damping %.2f)" % a.linear_damp)
 	await create_timer(0.7).timeout
 	_check(a.core_ability().rope == null and b.core_ability().rope == null and a.core_ability().get_ai_nunchuck(a).is_empty(), "the two are separate figures afterwards")
-	a.linear_velocity = Vector2(0, -1500)
+	var rested := 0
+	for i in 600:
+		await physics_frame
+		if _main._all_figures_resting():
+			rested += 1
+			if rested > 10:
+				break
+	var b_rest: Vector2 = b.global_position
+	a.linear_velocity = Vector2(0, 600)
 	await create_timer(0.3).timeout
-	_check(b.linear_velocity.length() < 5.0 or b.global_position.distance_to(home + Vector2(570, 450)) < 40.0, "a free jolt no longer drags the other one")
+	_check(b.global_position.distance_to(b_rest) < 40.0, "a free jolt no longer drags the other one (%.0f px)" % b.global_position.distance_to(b_rest))
 	print("Nunchucks: explosions")
 	await _combat(nun)
 	a = _main._enemies[0]
 	b = _main._enemies[1]
 	home = _main.board.board_rect.position
-	a.global_position = home + Vector2(330, 450)
-	b.global_position = home + Vector2(570, 450)
+	a.teleport_to(home + Vector2(270, 450))
+	b.teleport_to(home + Vector2(630, 450))
 	await create_timer(0.3).timeout
 	Figure.blast(_main.get_tree(), (a.global_position + b.global_position) / 2.0, 250.0, 300.0, null, null, 0)
 	await create_timer(0.2).timeout
@@ -189,8 +212,11 @@ func _all() -> void:
 	await create_timer(0.2).timeout
 	_check(not _main._nunchuck_rope.is_snapped(), "an ENEMY explosion never snaps it")
 	Figure.blast(_main.get_tree(), (a.global_position + b.global_position) / 2.0, 250.0, 1500.0, null, null, 0)
+	await create_timer(0.2).timeout
+	_check(not _main._nunchuck_rope.is_snapped() and _main._nunchuck_rope.damage > 3000.0, "one strong explosion only wears it down")
+	Figure.blast(_main.get_tree(), (a.global_position + b.global_position) / 2.0, 250.0, 1500.0, null, null, 0)
 	await create_timer(0.3).timeout
-	_check(_main._nunchuck_rope.is_snapped(), "a strong player explosion snaps it")
+	_check(_main._nunchuck_rope.is_snapped(), "a second strong player explosion snaps it")
 
 	print("Nunchucks: one falls, win when both are off")
 	await _combat(nun)
@@ -248,7 +274,7 @@ func _all() -> void:
 	await _combat(nun, 6)
 	var run2 = root.get_node("RunManager")
 	_check(is_equal_approx(_main._enemies[0].data.flick_power_multiplier, _main._enemies[0].base_data.flick_power_multiplier * run2.enemy_scale(0).power * 1.15), "flick power x1.15 from Hardened Elites (%.3f)" % _main._enemies[0].data.flick_power_multiplier)
-	_check(is_equal_approx(_main._nunchuck_rope.snap_impulse, 1250.0), "rope strength x1.25")
+	_check(is_equal_approx(_main._nunchuck_rope.health, 10000.0), "rope strength x1.25")
 	await _combat(nun)
 	_main._take_snapshot()
 	_check(_main.rewind(), "rewind works")

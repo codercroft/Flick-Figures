@@ -1,11 +1,10 @@
 class_name FatMan
 extends Node2D
 ## The Fat Man boss (act 3): a huge fixed stomach at the top with a hand on each side (see FatStomach, FatHand). The player wins by
-## hitting the stomach `hits_needed` times. His turns alternate between GRAB (a hand reaches out for the most valuable or most
-## exposed player figure in reach and carries it home, where it is held: it cannot be flicked or hit, but still counts as
-## alive) and THROW (that hand throws the held figure hard at the spot that knocks the most figures off). The player can break
-## the hold by hitting a hand that holds a figure hard enough (it drops it there). main.gd calls take_turn() as the whole
-## enemy action and waits for the board to settle afterwards.
+## hitting the stomach `hits_needed` times. Every turn he GRABS and THROWS in one go: a hand reaches out for the most valuable or most
+## exposed player figure in reach, carries it home, and at once throws it hard at the spot that knocks the most figures off
+## (the thrown figure also knocks back figures on the deck). main.gd calls take_turn() as the whole enemy action and waits for
+## the board to settle afterwards. (A hand can still be hit hard to drop what it holds, but only during a turn.)
 
 ## The stomach: radius, and how far its centre is below the top of the board (px).
 @export var stomach_radius := 290.0
@@ -16,8 +15,9 @@ extends Node2D
 @export var hand_home_y := 410.0
 ## A grab only goes for a figure this close (px) to the hand's resting spot.
 @export var grab_reach := 1500.0
-## The throw speed (px/s; a full-power flick is about 2400).
-@export var throw_speed := 2200.0
+## The throw speed (px/s; a full-power flick is about 2400). Damping eats about 1.5 px/s per px, so it is set higher than a
+## flick: a throw from the hand's rest spot still arrives at the deck with enough speed to shove a figure there.
+@export var throw_speed := 3000.0
 @export var reach_seconds := 0.45
 @export var return_seconds := 0.45
 @export var windup_seconds := 0.3
@@ -29,6 +29,9 @@ extends Node2D
 @export var board_bonus := 0.0
 ## Throw choice: how much one figure knocked off is worth (the thrown one included).
 @export var knock_off_value := 100.0
+## Throw choice: what hitting a figure is worth at all (scaled by how fast the thrown figure arrives), so a throw into a figure,
+## on the deck or not, beats one that just slides away.
+@export var hit_value := 60.0
 
 ## Phase 1 is the stomach and the hands; phase 2 (the stomach burst) is Lil' Slugger alone. `slugger` is set by Main.
 var phase := 1
@@ -96,9 +99,12 @@ func _holder() -> FatHand:
 ## The enemy's whole action this turn. Returns a short message for the turn label.
 func take_turn(players: Array[Figure], table: Rect2, ai: EnemyAI) -> String:
 	var holder := _holder()
-	if holder != null:
-		return await _throw(holder, players, table, ai)
-	return await _grab(players, table)
+	if holder == null:
+		var grab_message := await _grab(players, table)
+		holder = _holder()
+		if holder == null:
+			return grab_message  # nothing was grabbed, so nothing is thrown
+	return await _throw(holder, players, table, ai)
 
 
 # --- Grab ---------------------------------------------------------------------
@@ -269,6 +275,7 @@ func _throw_score(figure: Figure, from: Vector2, direction: Vector2, others: Arr
 	var hit_velocity := direction * speed * (1.0 + restitution) * mass_ratio * hit.data.knockback_taken_multiplier
 	var thrown_velocity := direction * speed * (figure.mass - restitution * hit.mass) / (figure.mass + hit.mass)
 	var contact := from + direction * hit_along
+	score += hit_value * clampf(speed / throw_speed, 0.0, 1.0)
 	score += knock_off_value * ai._leave_chance(hit, hit.global_position, hit_velocity, table)
 	score += knock_off_value * ai._leave_chance(figure, contact, thrown_velocity, table)
 	return score

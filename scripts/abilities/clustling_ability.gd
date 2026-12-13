@@ -4,10 +4,8 @@ extends FigureAbility
 
 ## The cluster it was tossed from (set when it is born).
 var parent: Figure
-## Set by the cluster's upgrades: extra knockback dealt, and a slide back toward the cluster when the turn ends.
+## Set by the cluster's upgrades: extra knockback dealt.
 var knockback_bonus := 0.0
-var slide_home := false
-@export var slide_speed := 330.0
 ## It can't rejoin in the first moments after being tossed.
 @export var rejoin_delay_ms := 400
 
@@ -36,15 +34,3 @@ func get_rejoin_target(_figure: Figure) -> Figure:
 
 func get_dealt_knockback_bonus(_figure: Figure, _other: Figure) -> float:
 	return knockback_bonus
-
-
-## Rebound path (Homing Pieces): when its own side's turn ends it slides toward its cluster.
-func on_turn_ended(figure: Figure) -> void:
-	if not slide_home or not is_instance_valid(parent) or parent.knocked_off or figure.on_deck:
-		return
-	var main := figure.get_tree().current_scene
-	if main == null or not ("turret_side" in main) or main.turret_side != figure.team:
-		return
-	var offset := parent.global_position - figure.global_position
-	if offset.length() > parent.radius + figure.radius + 10.0:
-		figure.nudge(offset.normalized() * slide_speed)

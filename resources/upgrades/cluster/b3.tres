@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Homing Pieces"
-description = "Loose clustlings slide home at the end of your turn."
-ability_overrides = {"slide_home": true}
+display_name = "Hard Hitters"
+description = "Clustlings deal +30% knockback."
+ability_overrides = {"clustling_knockback": 0.3}

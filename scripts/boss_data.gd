@@ -49,6 +49,8 @@ extends Resource
 ## back, `glass_down` along each side, each needing `glass_hits` separate player hits (+`AscensionConfig.glass_extra_hits` from
 ## Boss Upgrades). The player's bottom edge stays open.
 @export var glass_edges := false
+## The enemy side takes the opening turn of this boss fight (the Mad Creator).
+@export var enemy_goes_first := false
 @export var glass_across := 3
 @export var glass_down := 3
 @export var glass_hits := 3

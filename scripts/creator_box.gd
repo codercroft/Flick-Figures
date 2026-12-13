@@ -7,7 +7,7 @@ extends Node2D
 ## The box's outer size, the wall thickness and its distance from the top of the board (px).
 @export var box_size := 480.0
 @export var wall_thickness := 30.0
-@export var top_margin := 30.0
+@export var top_margin := 50.0  # (clear of the glass along the back edge)
 ## Gap between the floor spaces (px).
 @export var tile_gap := 20.0
 ## How far the Creator's summon flick takes it (px, random in this range).
@@ -72,6 +72,61 @@ func exit_spot(point: Vector2, radius: float, others: Array) -> Vector2:
 			if free:
 				return spot
 	return Vector2(clampf(point.x, _board.position.x + radius, _board.end.x - radius), y)
+
+
+## True once any wall is broken: the Creator can leave, and then it flicks back onto the floor spaces to keep summoning.
+func is_open() -> bool:
+	return intact_wall_count() < walls.size()
+
+
+## True while the Creator's center is on the box's floor (the four spaces): that is where a summon can happen.
+func creator_on_floor() -> bool:
+	return is_instance_valid(creator) and not creator.knocked_off and _inner.has_point(creator.global_position)
+
+
+## The Creator's summon flick: {direction, distance}. With the box shut it wanders in a random direction (`min_travel`-
+## `max_travel`). Once the box is open it aims straight at the center of a floor space (never the one it is on), so it stops
+## there and summons: the nearest space whose path is not blocked by an intact wall or another figure. The stopping point is
+## always on the floor, so it never goes near a table edge. `others` are the figures on the table.
+func plan_move(others: Array) -> Dictionary:
+	var random_move := {"direction": Vector2.from_angle(randf() * TAU), "distance": randf_range(min_travel, max_travel)}
+	if not is_instance_valid(creator) or not is_open():
+		return random_move
+	var from := creator.global_position
+	var best := {}
+	var best_score := INF
+	for i in 4:
+		var target := _tile_center(i)
+		var distance := from.distance_to(target)
+		if distance < 40.0:
+			continue  # it is standing on this space already
+		var score := distance
+		if _wall_in_the_way(from, target):
+			score += 5000.0
+		for other in others:
+			if other == creator or not is_instance_valid(other) or other.knocked_off:
+				continue
+			if _segment_distance(other.global_position, from, target) < other.radius + creator.radius:
+				score += 800.0
+		if score < best_score:
+			best_score = score
+			best = {"direction": (target - from) / distance, "distance": distance}
+	return best if not best.is_empty() else random_move
+
+
+func _wall_in_the_way(from: Vector2, to: Vector2) -> bool:
+	for wall in walls:
+		if not is_instance_valid(wall) or wall.is_broken:
+			continue
+		var rect := Rect2(wall.global_position - wall.size / 2.0, wall.size).grow(creator.radius)
+		for step in range(1, 21):
+			if rect.has_point(from.lerp(to, step / 20.0)):
+				return true
+	return false
+
+
+func _segment_distance(point: Vector2, a: Vector2, b: Vector2) -> float:
+	return point.distance_to(Geometry2D.get_closest_point_to_segment(point, a, b))
 
 
 ## True while the Creator's center is inside the box (it can only leave through a broken wall).

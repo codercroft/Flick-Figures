@@ -9,7 +9,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Nunchuck"
-description = "Two of them are tied by a stretchy rope. Each jolts forward and stops dead; the rope whips its partner around."
+description = "Two of them are tied by a stretchy rope. Each jolts forward and stops dead; the rope whips its partner around. The rope is tough but wears down; once it snaps they are light and slippery."
 rarity = 0
 label = "NC"
 icon = 40
@@ -18,7 +18,7 @@ radius = 60.0
 mass = 1.2
 bounce = 0.6
 damping_multiplier = 6.0
-flick_power_multiplier = 1.0
+flick_power_multiplier = 1.5
 knockback_taken_multiplier = 1.0
 accuracy = 0.8
 ability = SubResource("Resource_1")

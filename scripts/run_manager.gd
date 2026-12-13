@@ -1403,6 +1403,7 @@ func _build_lineup() -> void:
 			enemy_elite.append(false)
 		enemy_flicks_per_turn = boss.enemy_flicks_per_turn
 		enemy_flick_per_unit = boss.flick_per_unit
+		enemy_goes_first = boss.enemy_goes_first
 		enemies_in_row = boss.straight_row
 		_apply_boss_bodies()
 		_apply_boss_ascension()

@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Toss and Flick"
-description = "Can toss and flick in the same turn."
-ability_overrides = {"toss_keeps_action": true}
+display_name = "Power Toss"
+description = "Tossed clustlings are launched 50% harder."
+ability_multipliers = {"toss_speed": 1.5}

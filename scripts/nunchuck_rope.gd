@@ -4,10 +4,11 @@ extends Node2D
 ## stretchy constraint worked out every physics frame.
 ## - Pulling: once the two are farther apart than `length`, their relative speed along the rope is pushed toward "closing"
 ##   (target = stretch x `stiffness`, at most `max_pull`), so a jolt of one is carried into the other and whips it around.
-## - Colliding: every other figure that crosses the rope (swept, so fast flicks cannot tunnel) is bounced back like a trampoline,
-##   and the rope sags and wobbles. A hit whose own impulse (mass x its speed toward the rope) reaches `snap_impulse` snaps it:
-##   the rope is gone and the two fight apart. A swinging rope pushes figures it sweeps (`swing_knock`).
-## - A PLAYER explosion whose push at the rope reaches `snap_impulse` snaps it too (Figure.blast -> on_explosion).
+## - Colliding: every other figure that crosses the rope (swept, so fast flicks cannot tunnel) is slingshotted back, and the rope
+##   sags and wobbles. A PLAYER figure's hit (mass x its own speed toward the rope) adds damage; the rope has `health` and snaps
+##   when it is used up: it is gone and the two (now light and slippery) fight apart. A swinging rope pushes figures it sweeps
+##   (`swing_knock`).
+## - A PLAYER explosion adds damage too (its push at the rope, Figure.blast -> on_explosion).
 ## It never touches the settle logic: only the two figures' own movement matters.
 
 signal snapped
@@ -17,7 +18,13 @@ var b: Figure
 var length := 270.0
 var stiffness := 9.0
 var max_pull := 1500.0
-var snap_impulse := 1000.0
+var health := 8000.0
+var damage := 0.0
+var hit_damage_scale := 1.85
+var explosion_damage_scale := 3.0
+var max_exit_speed := 2800.0
+var snapped_mass_multiplier := 0.35
+var snapped_damping_multiplier := 0.25
 var bounce := 0.85
 var swing_knock := 0.5
 var pull_share := 0.25
@@ -48,7 +55,12 @@ func build(first: Figure, second: Figure, ability: NunchuckAbility) -> void:
 	length = ability.rope_length
 	stiffness = ability.rope_stiffness
 	max_pull = ability.rope_max_pull
-	snap_impulse = ability.snap_impulse * ability.rope_strength()
+	health = ability.rope_health * ability.rope_strength()
+	hit_damage_scale = ability.hit_damage_scale
+	explosion_damage_scale = ability.explosion_damage_scale
+	max_exit_speed = ability.slingshot_max_speed
+	snapped_mass_multiplier = ability.snapped_mass_multiplier
+	snapped_damping_multiplier = ability.snapped_damping_multiplier
 	bounce = ability.rope_bounce
 	swing_knock = ability.swing_knock
 	pull_share = ability.rope_pull_share
@@ -200,12 +212,16 @@ func _hit(other: Figure, q: Vector2, near: Dictionary, offset: Vector2) -> bool:
 		return false  # separating
 	var own_in := maxf(-other.linear_velocity.dot(normal), 0.0)  # its OWN speed toward the rope (a swept resting figure has none)
 	var impulse := other.mass * own_in
-	if other.team != a.team and impulse >= snap_impulse:
-		_cut(a.global_position, b.global_position, true, near.point)
-		return true
+	if other.team != a.team:
+		damage += impulse * hit_damage_scale
+		if damage >= health:
+			_cut(a.global_position, b.global_position, true, near.point)
+			return true
 	var share := clampf(own_in / maxf(absf(relative), 1.0), 0.0, 1.0)
 	var factor := lerpf(swing_knock, 1.0, share)
 	other.linear_velocity += -(1.0 + bounce) * relative * normal * factor
+	if other.linear_velocity.length() > max_exit_speed:
+		other.linear_velocity = other.linear_velocity.normalized() * max_exit_speed  # (a slingshot, not a cannon)
 	other._slow_frames = 0
 	# push it out of the rope so it cannot sit inside
 	var out_to: Vector2 = near.point + normal * (other.radius + THICKNESS + 2.0)
@@ -224,7 +240,7 @@ func _hit(other: Figure, q: Vector2, near: Dictionary, offset: Vector2) -> bool:
 	return true
 
 
-## A player explosion: snaps the rope if its push where it reaches the rope is at least `snap_impulse`.
+## A player explosion: wears the rope down by its push where it reaches the rope (x `explosion_damage_scale`).
 func on_explosion(center: Vector2, radius: float, force: float, source_team: int) -> void:
 	if _snapped or not _alive(a) or not _alive(b) or source_team == a.team or source_team < 0:
 		return
@@ -232,7 +248,9 @@ func on_explosion(center: Vector2, radius: float, force: float, source_team: int
 	var distance := center.distance_to(near.point)
 	if distance >= radius:
 		return
-	if force * (1.0 - distance / radius) >= snap_impulse:
+	damage += force * (1.0 - distance / radius) * explosion_damage_scale
+	queue_redraw()
+	if damage >= health:
 		_cut(a.global_position, b.global_position, true, near.point)
 
 
@@ -241,6 +259,10 @@ func _cut(from_a: Vector2, from_b: Vector2, show_snap: bool, at := Vector2.ZERO)
 		return
 	_end_swing()  # (separate figures again: normal damping)
 	_snapped = true
+	for figure in [a, b]:  # no rope: each one turns light and slippery so it is knocked far and easy to finish off
+		if _alive(figure):
+			figure.mass *= snapped_mass_multiplier
+			figure.linear_damp *= snapped_damping_multiplier
 	_fade = 0.45
 	_cut_a = from_a
 	_cut_b = from_b
@@ -287,10 +309,12 @@ func _draw() -> void:
 	var alpha := 1.0 if not _snapped else clampf(_fade / 0.45, 0.0, 1.0)
 	var stretch := clampf((a.global_position.distance_to(b.global_position) - length) / 120.0, 0.0, 1.0)
 	var color := Color(0.62, 0.45, 0.25, alpha).lerp(Color(0.95, 0.55, 0.3, alpha), stretch)
+	var worn := clampf(damage / maxf(health, 1.0), 0.0, 1.0)  # a worn rope turns red and thin
+	color = color.lerp(Color(0.85, 0.25, 0.2, alpha), worn * 0.7)
 	if _snapped:  # two frayed halves drifting apart
 		var half := local.size() / 2
 		draw_polyline(local.slice(0, half), color, THICKNESS * 0.8, true)
 		draw_polyline(local.slice(half), color, THICKNESS * 0.8, true)
 	else:
-		draw_polyline(local, color, THICKNESS, true)
+		draw_polyline(local, color, THICKNESS * (1.0 - 0.3 * worn), true)
 		draw_polyline(local, Color(0.85, 0.7, 0.45, alpha * 0.6), THICKNESS * 0.35, true)
