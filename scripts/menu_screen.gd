@@ -74,11 +74,7 @@ func add_heading(text: String, size := 42) -> Label:
 
 
 func add_text(text: String, size := 32, color := UiStyle.INK_SOFT) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
+	var label := NameFit.label(text, size, color, 900.0, 200.0)
 	content.add_child(label)
 	return label
 

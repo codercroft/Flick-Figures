@@ -222,11 +222,19 @@ func _fat_man(grunt, fat_boss) -> void:
 	stomach._touching.clear()  # (it separated and came back)
 	stomach.hit_by(p0, Vector2(0, -20))
 	_check(stomach.hits == base + 2, "and counts again after separating")
-	# Fat Man's turn: ONE hand grabs a figure and throws it in the same turn (nothing stays held)
-	await _until(func(): return fat._thrown != null, 40.0)
-	_check(fat._thrown != null or _main._players.size() < 3, "a hand grabbed a figure and threw it in the same turn")
+	# Fat Man's turns alternate: the first one GRABS (the figure stays held between turns), the next one THROWS it
+	await _until(func(): return not fat.held_figures().is_empty() or _main._players.size() < 3, 40.0)
+	_check(fat.held_figures().size() == 1 and fat._thrown == null, "his first turn grabs a figure and holds it (no throw yet)")
 	await _until(func(): return _main._state == 0 and _main._all_figures_resting(), 40.0)
-	_check(fat.held_figures().is_empty(), "nothing is still held after his turn")
+	_check(fat.held_figures().size() == 1, "it stays held while the player moves")
+	for f in _main._players:
+		if not f.held and f.flickable:
+			_flick(f, Vector2(0, 60))  # pass the turn
+			break
+	await _until(func(): return fat._thrown != null or fat.held_figures().is_empty(), 60.0)
+	_check(fat._thrown != null or _main._players.size() < 3, "his next turn throws it")
+	await _until(func(): return _main._state == 0 and _main._all_figures_resting(), 40.0)
+	_check(fat.held_figures().is_empty(), "nothing is held after the throw")
 	for f in _main._players:
 		_check(not f.held, "no figure is stuck held")
 	# counterplay still works inside a turn: a hard hit on a holding hand drops the figure
@@ -244,12 +252,12 @@ func _fat_man(grunt, fat_boss) -> void:
 	await _frames(2)
 	_check(not held.held and not hand.is_holding(), "a hard hit makes the hand drop it")
 	_check(held.collision_layer != 0 and not held.freeze, "a dropped figure is a normal figure again")
-	# the lone figure: grabbed and thrown toward an edge in one turn
+	# the lone figure: grabbed, then thrown toward an edge the turn after
 	await _start([_entry(grunt, 0, Vector2(540, 1000))], fat_boss, false)
 	fat = _main._fat_man
 	var lone = _main._players[0]
 	_flick(lone, Vector2(0, 80))  # a little nudge to pass the turn
-	var did := await _until(func(): return fat._thrown == lone or lone.knocked_off, 60.0)
+	var did := await _until(func(): return fat._thrown == lone or lone.knocked_off, 120.0)
 	_check(did, "a lone figure is grabbed and thrown (toward the nearest edge)")
 	await _until(func(): return _main._state == 0 or lone.knocked_off, 40.0)
 	_check(fat.held_figures().is_empty(), "and nothing is left held")

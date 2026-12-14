@@ -50,7 +50,7 @@ func setup(figure: FigureData, state: Vector2i) -> void:
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.custom_minimum_size = Vector2(0.0, box_height)
-			button.add_theme_font_size_override("font_size", font_size)
+			button.add_theme_font_size_override("font_size", NameFit.fit_size(box.upgrade.display_name, 270.0, font_size, 16))
 			button.add_to_group("keep_case")
 			_style(button, box.state, false)
 			button.pressed.connect(_on_box.bind(box.path, box.tier))

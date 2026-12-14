@@ -1,5 +1,5 @@
 extends SceneTree
-## Fat Man grabs and throws in one turn: godot --headless -s tools/fat_throw_test.gd
+## Fat Man grabs on one turn and throws on the next: godot --headless -s tools/fat_throw_test.gd
 ## (exit 1 on failure; also look for "SCRIPT ERROR" in the output).
 
 var _fails: Array[String] = []
@@ -73,18 +73,25 @@ func _all() -> void:
 	await create_timer(0.5).timeout
 	var grunt = load("res://resources/figures/grunt.tres")
 	var fat_boss = load("res://resources/figures/boss_fat_man.tres")
-	print("Fat Man grab + throw in one turn")
+	print("Fat Man: grab on one turn, throw on the next")
 	await _start([_entry(grunt, 0, Vector2(540, 1500)), _entry(grunt, 0, Vector2(300, 1500)), _entry(grunt, 0, Vector2(780, 1500))], fat_boss, true)
 	var fat = _main._fat_man
 	var start := {}
 	for p in _main._players:
 		start[p] = p.global_position
-	var hand0 = fat.hands[0]
 	var msg: String = await fat.take_turn(_main._players, _main.board.get_table_rect(), _main.ai)
 	print("  message: ", msg)
+	var held = fat.held_figures()
+	_check(held.size() == 1 and fat._thrown == null, "turn 1 only GRABS: one figure is held, nothing thrown yet")
+	var grabbed: Figure = held[0]
+	_check(grabbed.held and grabbed.collision_layer == 0, "the held figure cannot be hit or pushed")
+	_check(not _main._flick_pool().has(grabbed), "the held figure cannot be flicked")
+	fat.finish_throw()
+	await _until(func(): return _main._all_figures_resting(), 20.0)
+	_check(fat.held_figures().size() == 1, "it is still held between turns")
+	var msg2: String = await fat.take_turn(_main._players, _main.board.get_table_rect(), _main.ai)
 	var thrown = fat._thrown
-	_check(thrown != null, "one turn grabs AND throws (a figure is in flight)")
-	_check(fat._holder() == null, "nothing is still held after the turn")
+	_check(thrown == grabbed and fat._holder() == null, "turn 2 THROWS the same figure (nothing held afterwards)")
 	await _until(func(): return _main._all_figures_resting(), 20.0)
 	fat.finish_throw()
 	var moved := 0
@@ -98,17 +105,14 @@ func _all() -> void:
 			moved += 1
 	print("  other figures moved:", detail)
 	_check(moved >= 1, "the thrown figure hit and knocked back a figure on the deck")
-	# a second turn right away also works (grab again, throw again)
-	var msg2: String = await fat.take_turn(_main._players, _main.board.get_table_rect(), _main.ai)
-	_check(fat._thrown != null and fat._holder() == null, "the next turn grabs and throws again")
-	await _until(func(): return _main._all_figures_resting(), 20.0)
-	fat.finish_throw()
 	# a plain (non-lethal) throw: two figures on the deck, the thrown one must shove the other one clearly
 	await _start([_entry(grunt, 0, Vector2(540, 1500)), _entry(grunt, 0, Vector2(540, 1640))], fat_boss, true)
 	fat = _main._fat_man
 	var s0: Vector2 = _main._players[0].global_position
 	var s1: Vector2 = _main._players[1].global_position
-	await fat.take_turn(_main._players, _main.board.get_table_rect(), _main.ai)
+	await fat.take_turn(_main._players, _main.board.get_table_rect(), _main.ai)  # grab
+	fat.finish_throw()
+	await fat.take_turn(_main._players, _main.board.get_table_rect(), _main.ai)  # throw
 	thrown = fat._thrown
 	await _until(func(): return _main._all_figures_resting(), 20.0)
 	var other = _main._players[0] if _main._players[0] != thrown else (_main._players[1] if _main._players.size() > 1 else null)

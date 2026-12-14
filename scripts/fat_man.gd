@@ -1,10 +1,12 @@
 class_name FatMan
 extends Node2D
 ## The Fat Man boss (act 3): a huge fixed stomach at the top with a hand on each side (see FatStomach, FatHand). The player wins by
-## hitting the stomach `hits_needed` times. Every turn he GRABS and THROWS in one go: a hand reaches out for the most valuable or most
-## exposed player figure in reach, carries it home, and at once throws it hard at the spot that knocks the most figures off
-## (the thrown figure also knocks back figures on the deck). main.gd calls take_turn() as the whole enemy action and waits for
-## the board to settle afterwards. (A hand can still be hit hard to drop what it holds, but only during a turn.)
+## hitting the stomach `hits_needed` times. His turns alternate between GRAB (a hand reaches out for the most valuable or most
+## exposed player figure in reach and carries it home, where it is held between turns: it cannot be flicked, hit or pushed, but
+## still counts as alive) and THROW (on his NEXT enemy turn that hand throws the held figure hard at the spot that knocks the
+## most figures off; the thrown figure also shoves figures on the deck). The player can break the hold by hitting the holding
+## hand at >= `FatHand.drop_hit_speed` (it drops the figure there). main.gd calls take_turn() as the whole enemy action and
+## waits for the board to settle afterwards.
 
 ## The stomach: radius, and how far its centre is below the top of the board (px).
 @export var stomach_radius := 290.0
@@ -99,12 +101,9 @@ func _holder() -> FatHand:
 ## The enemy's whole action this turn. Returns a short message for the turn label.
 func take_turn(players: Array[Figure], table: Rect2, ai: EnemyAI) -> String:
 	var holder := _holder()
-	if holder == null:
-		var grab_message := await _grab(players, table)
-		holder = _holder()
-		if holder == null:
-			return grab_message  # nothing was grabbed, so nothing is thrown
-	return await _throw(holder, players, table, ai)
+	if holder != null:
+		return await _throw(holder, players, table, ai)
+	return await _grab(players, table)
 
 
 # --- Grab ---------------------------------------------------------------------

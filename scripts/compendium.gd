@@ -205,6 +205,7 @@ func _show_elite_page(elite: EncounterData) -> void:
 	header.add_child(badge)
 	var names := VBoxContainer.new()
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(names)
 	names.add_child(_boss_label(elite.display_name, 56, UiStyle.INK))
 	names.add_child(_boss_label("Elite, act %s" % ", ".join(elite.acts.map(func(a): return str(a))), 38, UiStyle.INK))
@@ -255,6 +256,7 @@ func _show_boss_page(boss: BossData) -> void:
 	header.add_child(badge)
 	var names := VBoxContainer.new()
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(names)
 	names.add_child(_boss_label(boss.display_name, 56, UiStyle.INK))
 	names.add_child(_boss_label("Boss", 38, UiStyle.INK))
@@ -273,12 +275,7 @@ func _show_boss_page(boss: BossData) -> void:
 
 
 func _boss_label(text: String, size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	return label
+	return NameFit.label(text, size, color)
 
 
 func _cell(figure: FigureData, seen := RunHistory.is_seen(figure), border := Color.WHITE, label := "") -> Button:
@@ -302,9 +299,8 @@ func _cell(figure: FigureData, seen := RunHistory.is_seen(figure), border := Col
 	badge.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(badge)
 	var name_label := Label.new()
-	name_label.text = (label if label != "" else figure.display_name) if seen else "???"
+	NameFit.apply(name_label, (label if label != "" else figure.display_name) if seen else "???", 30, CELL_SIZE.x - 40.0, 100.0)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.add_theme_font_size_override("font_size", 30)
 	name_label.add_theme_color_override("font_color", UiStyle.INK if seen else UiStyle.GREY)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(name_label)

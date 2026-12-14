@@ -145,7 +145,7 @@ var _snapshot := {}  # every figure as it was before the player's last flick (fo
 var _creator_box: CreatorBox  # the Mad Creator's box (only in that boss fight)
 var _nunchuck_rope: NunchuckRope  # the rope between the two Nunchucks (Main._link_nunchucks)
 var _downula: Figure  # Count Downula (his own flicks at countdown 0, see _downula_turn)
-var _wizard: Figure  # The Evil Wizard (his own turn: demote, summon, every summon flicks)
+var _wizard: Figure  # The Evil Wizard (his own turn: curse, summon, every summon flicks)
 var _fat_man: FatMan  # Fat Man's stomach and hands (only in that boss fight)
 
 @onready var board := $Board
@@ -1361,7 +1361,7 @@ func _creator_turn(serial: int) -> bool:
 ## The Evil Wizard's whole turn (he replaces the normal flick loop). He stays put: (0) only if he is within `edge_margin` of a
 ## table edge he flicks himself `edge_move_distance` away from it; then (1) DEMOTE a player figure into a random plain
 ## Common figure for this combat, (2) SUMMON a Grunt, Speedo or Powerhouse next to him (the nearest free spot anywhere if
-## none is free there; skipped only at `max_summons` living summons, he still demotes) and (3) EVERY living summon, the new
+## none is free there; skipped only at `max_summons` living summons, he still curses) and (3) EVERY living summon, the new
 ## one included, gets one flick. Each step waits for the board to settle and is written to `wizard_log` / the console
 ## ("[wizard] ..."). Returns true if the turn (or the fight) is over and the caller should stop.
 func _wizard_turn(serial: int) -> bool:
@@ -1390,18 +1390,20 @@ func _wizard_turn(serial: int) -> bool:
 			return true
 		if _check_game_over() or not _is_alive(wizard):
 			return true
-	# 1. DEMOTE
+	# 1. CURSE (a coin flip between DOWNGRADE and TRANSFIGURE)
 	_busy_time = 0.0  # (the watchdog counts a long wizard turn from each step)
-	ui.show_enemy_turn("Evil Wizard 1/3: DEMOTE")
-	wizard.show_popup("DEMOTE!", Color(1.0, 0.35, 0.5))
+	var curse := _wizard_plan_curse(ability)
+	var curse_name: String = curse.get("curse", "CURSE")
+	ui.show_enemy_turn("Evil Wizard 1/3: %s!" % curse_name)
+	wizard.show_popup("%s!" % curse_name, Color(1.0, 0.35, 0.5))
 	await get_tree().create_timer(enemy_think_time).timeout
 	if serial != _turn_serial:
-		_wizard_note("turn cut short before the demote")
+		_wizard_note("turn cut short before the curse")
 		return true
-	_wizard_demote(wizard, ability)
+	_wizard_cast_curse(wizard, ability, curse)
 	await get_tree().create_timer(enemy_think_time * 1.5).timeout
 	if serial != _turn_serial:
-		_wizard_note("turn cut short after the demote")
+		_wizard_note("turn cut short after the curse")
 		return true
 	# 2. SUMMON
 	_busy_time = 0.0
@@ -1594,24 +1596,51 @@ func _wizard_edge_escape(wizard: Figure, ability: WizardAbility) -> Vector2:
 	return away.normalized()
 
 
-## Demote: a player figure becomes a random plain Common figure for this combat. Target order: the strongest figure that was not
-## demoted yet; then the strongest of any. The new form is never the same figure again when another exists. Fallbacks, in order:
-## any other target, then stripping gear from a figure that has some. Logs why when nothing could be demoted.
-func _wizard_demote(wizard: Figure, ability: WizardAbility) -> void:
+## His curse targets, strongest first: figures that were not cursed yet come before cursed ones.
+func _wizard_curse_targets() -> Array[Figure]:
 	var targets: Array[Figure] = []
 	for figure in _players:
 		if _is_alive(figure) and not figure.held:
 			targets.append(figure)
-	if targets.is_empty():
-		_wizard_note("demote skipped: no player figure on the table")
-		return
 	targets.sort_custom(func(a: Figure, b: Figure) -> bool:
 		var a_fresh := not a.has_meta("demoted")
 		var b_fresh := not b.has_meta("demoted")
 		if a_fresh != b_fresh:
 			return a_fresh
 		return WizardAbility.strength_of(a) > WizardAbility.strength_of(b))
+	return targets
+
+
+## Step 1, planning: the victim (the strongest figure not cursed yet) and the curse (a coin flip, `downgrade_chance`). DOWNGRADE
+## on a figure with no upgrades and no equipment becomes TRANSFIGURE. Returns {} when there is no player figure on the table.
+func _wizard_plan_curse(ability: WizardAbility) -> Dictionary:
+	var targets := _wizard_curse_targets()
+	if targets.is_empty():
+		return {}
+	var target := targets[0]
+	var curse := "DOWNGRADE" if randf() < ability.downgrade_chance else "TRANSFIGURE"
+	if curse == "DOWNGRADE" and not WizardAbility.can_downgrade(target):
+		curse = "TRANSFIGURE"
+	return {"target": target, "curse": curse}
+
+
+## Casts the planned curse. DOWNGRADE: same figure, all upgrades gone and equipment stripped (its finish stays). TRANSFIGURE: a
+## random plain Common figure (never the same one) with the SAME upgrade path and tier on the new figure's tree, and the
+## equipment and finish carried over. Both last for this combat only (the deck is never touched). Fallbacks: another target when
+## the first has no different form to turn into, then a DOWNGRADE of anyone who has upgrades or equipment. Logs what happened.
+func _wizard_cast_curse(wizard: Figure, ability: WizardAbility, plan: Dictionary) -> void:
+	var targets := _wizard_curse_targets()
+	if targets.is_empty():
+		_wizard_note("curse skipped: no player figure on the table")
+		return
+	if plan.get("curse", "") == "DOWNGRADE" and _is_alive(plan.get("target")) and WizardAbility.can_downgrade(plan.target):
+		_wizard_downgrade(plan.target, ability)
+		return
 	var options := TransfigureEffect.candidates()
+	var first := plan.get("target") as Figure
+	if _is_alive(first):  # (the planned victim goes first)
+		targets.erase(first)
+		targets.push_front(first)
 	for target in targets:
 		var forms: Array[FigureData] = []
 		for form in options:
@@ -1623,28 +1652,38 @@ func _wizard_demote(wizard: Figure, ability: WizardAbility) -> void:
 		var radius := target.radius
 		var old_name: String = target.data.display_name
 		var form: FigureData = forms.pick_random()
-		var made := transfigure(target, form)
+		var state := target.upgrade_state if RunManager.tree_for(form) != null else RunManager.NO_UPGRADE
+		var again := target.has_meta("demoted")
+		var item_text := "kept" if target.equipment != null else "none"
+		var finish_text := "kept" if target.finish != null else "none"
+		var made := rebuild_figure(target, form, target.equipment, target.finish, state)
 		SpellRing.spawn(arena, at, radius + 90.0, ability.transform_color)
 		if made != null:
 			made.set_meta("demoted", true)
 			made.show_popup("Now a %s!" % form.display_name, ability.transform_color)
-		_wizard_note("demoted %s -> %s%s" % [old_name, form.display_name, " (already demoted once)" if target.has_meta("demoted") else ""])
+		_wizard_note("curse TRANSFIGURE: %s -> %s, upgrades %s kept, equipment %s, finish %s%s" % [old_name, form.display_name,
+				str(state), item_text, finish_text, " (already cursed once)" if again else ""])
 		return
-	# no Common form to give: strip the gear of the best figure that has some
+	# no different Common form for anyone: downgrade the best figure that has upgrades or equipment
 	for target in targets:
-		if WizardAbility.has_gear(target):
-			var slot := target.deck_slot
-			var plain: FigureData = RunManager.deck[slot] if slot >= 0 and slot < RunManager.deck.size() else target.base_data
-			var at2 := target.global_position
-			var radius2 := target.radius
-			var made2 := transfigure(target, plain)
-			SpellRing.spawn(arena, at2, radius2 + 90.0, ability.strip_color)
-			if made2 != null:
-				made2.set_meta("demoted", true)
-				made2.show_popup("Stripped!", ability.strip_color)
-			_wizard_note("demote fallback: stripped the gear of %s" % plain.display_name)
+		if WizardAbility.can_downgrade(target):
+			_wizard_downgrade(target, ability)
 			return
-	_wizard_note("demote FAILED: no Common form differs from any player figure and none has gear (%d targets, %d forms)" % [targets.size(), options.size()])
+	_wizard_note("curse FAILED: no Common form differs from any player figure and none has upgrades or equipment (%d targets, %d forms)" % [targets.size(), options.size()])
+
+
+func _wizard_downgrade(target: Figure, ability: WizardAbility) -> void:
+	var at := target.global_position
+	var radius := target.radius
+	var tiers := RunManager.state_total(target.upgrade_state)
+	var name_text: String = target.data.display_name
+	var had_item := target.equipment != null
+	var made := rebuild_figure(target, target.base_data, null, target.finish, RunManager.NO_UPGRADE)
+	SpellRing.spawn(arena, at, radius + 90.0, ability.strip_color)
+	if made != null:
+		made.set_meta("demoted", true)
+		made.show_popup("Downgraded!", ability.strip_color)
+	_wizard_note("curse DOWNGRADE: %s lost %d upgrade tiers%s" % [name_text, tiers, " and its equipment" if had_item else ""])
 
 
 ## A gentle flick toward the nearest player figure (or straight down) for a summon whose AI found nothing.
@@ -2225,8 +2264,14 @@ func adjust_wrap(figure: Figure, point: Vector2) -> Vector2:
 
 ## Transfigure: `figure` is replaced by a fresh, plain `data` figure at the same spot, with the same speed and side.
 func transfigure(figure: Figure, data: FigureData) -> Figure:
+	return rebuild_figure(figure, data, null, null, RunManager.NO_UPGRADE)
+
+
+## Replaces `figure` by a fresh one in the same place, same speed and side, built from `data` with the given equipment, finish and
+## upgrade state (a plain Transfigure passes none). The old figure is retired.
+func rebuild_figure(figure: Figure, data: FigureData, item: EquipmentData, finish: FinishData, upgrade_state: Vector2i) -> Figure:
 	var velocity := figure.linear_velocity
-	var spawned := _spawn_figure(figure.team, data, figure.position, null, null, RunManager.NO_UPGRADE, figure.scale_factors)
+	var spawned := _spawn_figure(figure.team, data, figure.position, item, finish, upgrade_state, figure.scale_factors)
 	spawned.linear_velocity = velocity
 	spawned.on_deck = figure.on_deck
 	if figure.team == Figure.Team.ENEMY:

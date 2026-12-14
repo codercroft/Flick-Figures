@@ -1,6 +1,6 @@
 extends SceneTree
 ## Evil Wizard turns, through the real turn flow (Main._to_enemy_turn), over many seeds and awkward situations. Every turn must
-## demote a figure, summon (unless at the cap) and flick every living summon. The checks read `Main.wizard_log`.
+## curse a figure (DOWNGRADE or TRANSFIGURE), summon (unless at the cap) and flick every living summon. The checks read `Main.wizard_log`.
 ## godot --headless -s tools/wizard_turn_test.gd --fixed-fps 60 (exit 1 on failure)
 var _fails: Array[String] = []
 const SEEDS := 8
@@ -68,8 +68,8 @@ func _count(log: Array, needle: String) -> int:
 
 ## The rules of one turn, read from its log. `summons_before` = living summons at its start.
 func _check_turn(log: Array, summons_before: int, tag: String) -> void:
-	var demoted := _count(log, "demoted ") + _count(log, "demote fallback")
-	_check(demoted == 1, "%s: exactly one demote (%d) %s" % [tag, demoted, str(log) if demoted != 1 else ""])
+	var cursed := _count(log, "curse DOWNGRADE") + _count(log, "curse TRANSFIGURE")
+	_check(cursed == 1, "%s: exactly one curse (%d) %s" % [tag, cursed, str(log) if cursed != 1 else ""])
 	var summoned := _count(log, "summoned ")
 	if summons_before >= 4:
 		_check(summoned == 0 and _count(log, "summon skipped") == 1, "%s: at the cap the summon is skipped" % tag)
@@ -184,5 +184,78 @@ func _all() -> void:
 	main.queue_free()
 	await process_frame
 
+	await _curses()
+
 	print("wizard_turn_test: ", "FAILED (%d)" % _fails.size() if not _fails.is_empty() else "all ok")
 	quit(1 if not _fails.is_empty() else 0)
+
+
+## A strong, fully geared figure to be cursed (Bombo, path A tier 2, an item and a finish).
+func _geared(main) -> Figure:
+	var run = root.get_node("RunManager")
+	for p in main._players:
+		p.queue_free()
+	main._players.clear()
+	var f = main._spawn_figure(0, load("res://resources/figures/bombo.tres"), main.board.board_rect.position + Vector2(450, 900),
+		run.config.equipment_pool[0], run.config.finish_pool[0], Vector2i(0, 2))
+	main._players.append(f)
+	return f
+
+
+func _find_cursed(main) -> Figure:
+	for p in main._players:
+		if is_instance_valid(p) and p.has_meta("demoted"):
+			return p
+	return null
+
+
+func _curses() -> void:
+	print("Curses: DOWNGRADE, TRANSFIGURE with equivalent upgrades, the fallback")
+	var run = root.get_node("RunManager")
+	# DOWNGRADE: same figure, no upgrades, no equipment, finish kept
+	var main = await _combat(21)
+	await _turn(main, 1)
+	main._wizard.core_ability().downgrade_chance = 1.0
+	var f := _geared(main)
+	var base = f.base_data
+	var log: Array = await _turn(main, 2)
+	_check(_count(log, "curse DOWNGRADE") == 1, "DOWNGRADE cast: %s" % str(log))
+	var c := _find_cursed(main)
+	_check(c != null and c.base_data == base, "DOWNGRADE keeps the same figure")
+	if c != null:
+		_check(c.upgrade_state == run.NO_UPGRADE, "DOWNGRADE removed all upgrades")
+		_check(c.equipment == null, "DOWNGRADE stripped the equipment")
+		_check(c.finish != null, "DOWNGRADE keeps the finish")
+	main.queue_free()
+	await process_frame
+
+	# TRANSFIGURE: a different Common figure, same path and tier, gear carried over
+	main = await _combat(22)
+	await _turn(main, 1)
+	main._wizard.core_ability().downgrade_chance = 0.0
+	f = _geared(main)
+	base = f.base_data
+	log = await _turn(main, 2)
+	_check(_count(log, "curse TRANSFIGURE") == 1, "TRANSFIGURE cast: %s" % str(log))
+	c = _find_cursed(main)
+	_check(c != null and c.base_data != base, "TRANSFIGURE gives a different figure")
+	if c != null:
+		var tree = run.tree_for(c.base_data)
+		if tree != null:
+			_check(c.upgrade_state == Vector2i(0, 2), "same path and tier on the new tree (%s)" % str(c.upgrade_state))
+		else:
+			_check(c.upgrade_state == run.NO_UPGRADE, "no tree, no upgrades")
+		_check(c.equipment != null and c.finish != null, "equipment and finish carried over")
+	main.queue_free()
+	await process_frame
+
+	# DOWNGRADE with nothing to strip becomes TRANSFIGURE
+	main = await _combat(23)
+	await _turn(main, 1)
+	main._wizard.core_ability().downgrade_chance = 1.0
+	for p in main._players:
+		_check(p.equipment == null and p.upgrade_state == run.NO_UPGRADE, "starting figures are plain")
+	log = await _turn(main, 2)
+	_check(_count(log, "curse TRANSFIGURE") == 1 and _count(log, "curse DOWNGRADE") == 0, "plain target falls back to TRANSFIGURE: %s" % str(log))
+	main.queue_free()
+	await process_frame

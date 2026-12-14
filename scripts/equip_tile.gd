@@ -20,7 +20,7 @@ func setup(equipment: EquipmentData, tile_size: float) -> void:
 	custom_minimum_size = Vector2(tile_size, tile_size)
 	text = "%s\n%s" % [equipment.label, equipment.display_name]
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_theme_font_size_override("font_size", 24)
+	add_theme_font_size_override("font_size", NameFit.fit_size(equipment.display_name, tile_size - 24.0, 24, 14))
 	_apply_styles()
 
 

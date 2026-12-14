@@ -85,12 +85,7 @@ static func knockback_lines(data: FigureData) -> Array[String]:
 
 
 func _label(text: String, size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	return label
+	return NameFit.label(text, size, color, 560.0)
 
 
 func _number(value: float) -> String:

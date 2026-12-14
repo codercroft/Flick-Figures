@@ -226,6 +226,7 @@ func _fill_powers() -> void:
 		var label := Label.new()
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = 160.0
 		label.add_theme_font_size_override("font_size", 30)
 		row.add_child(label)
 		if power == null:
