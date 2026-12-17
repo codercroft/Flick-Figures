@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Weighted Boots"
+icon_name = "weighted_boots"
 label = "WB"
 description = "+50% mass: harder to push around."
 color = Color(0.45, 0.4, 0.5, 1)

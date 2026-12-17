@@ -11,6 +11,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Magnet Charm"
+icon_name = "magnet_charm"
 label = "MC"
 description = "A weak pull on nearby moving enemy figures."
 rarity = 1

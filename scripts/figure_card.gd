@@ -12,6 +12,8 @@ var owned := false:
 		queue_redraw()
 ## For cards without a figure (shop items): a UiIcons glyph on the picture tile; set it BEFORE `setup`.
 var glyph := -1
+## For cards that offer an equipment item: its animated picture on a dark square; set it BEFORE `setup`.
+var equipment: EquipmentData
 var _structured := false
 var _seal: RaritySeal
 var _tile := 140.0  # side of the picture tile (fixed at setup, never bigger than TILE_MAX)
@@ -67,7 +69,7 @@ func setup(figure_data: FigureData, card_height: float, text_override := "", fon
 
 func _box(background: Color, _card_height: float, border := UiStyle.INK) -> StyleBoxFlat:
 	var box := UiStyle.outlined_box(background, 10, border, 5)
-	box.content_margin_left = _tile + 30.0 if (data != null or glyph >= 0) else 28.0
+	box.content_margin_left = _tile + 30.0 if (data != null or glyph >= 0 or equipment != null) else 28.0
 	box.content_margin_right = 24.0
 	box.content_margin_top = 12.0
 	box.content_margin_bottom = 14.0
@@ -94,8 +96,24 @@ func _fit_height() -> void:
 		custom_minimum_size.y = wanted
 
 
+var _shown_frame := -1
+
+
+## Equipment pictures boil (3 frames, 0.4 s each): redraw only when the frame flips.
+func _process(_delta: float) -> void:
+	if equipment != null and EquipmentIcon.texture_for(equipment) != null:
+		var frame := EquipmentIcon.frame_now()
+		if frame != _shown_frame:
+			_shown_frame = frame
+			queue_redraw()
+
+
 func _draw() -> void:
 	if data == null:
+		if equipment != null:
+			EquipmentIcon.smooth(self)
+			EquipmentIcon.draw_icon(self, equipment, Rect2(5.0, 5.0, _tile, _tile))
+			return
 		if glyph >= 0:
 			var plain := Rect2(5.0, 5.0, _tile, _tile)
 			draw_rect(plain, UiStyle.INK if not disabled else UiStyle.GREY)
@@ -107,20 +125,12 @@ func _draw() -> void:
 	draw_rect(Rect2(tile.position.x, tile.end.y - 8.0, tile.size.x, 8.0), data.rarity_color())
 	var radius := tile.size.x * 0.34
 	var center := tile.get_center() + Vector2(-3.0, -2.0)
-	draw_circle(center, radius, data.color)
-	draw_arc(center, radius - 5.0, 0.0, TAU, 48, Color("0d0d0f"), 9.0, true)
-	draw_circle(center + Vector2(-radius, -radius) * 0.3, radius * 0.22, data.color.lightened(0.4))
-	var label := data.label if data.label != "" else data.display_name.left(1)
-	var ink := data.color.darkened(0.5)
-	var font_size := int(radius * (1.0 if label.length() <= 1 else 0.75))
-	if data.icon == FigureIcons.Icon.NONE:
-		draw_string(UiStyle.ui_font(), center + Vector2(-radius, font_size * 0.35), label,
-				HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, font_size, ink)
-	else:
-		font_size = int(font_size * 0.8)
-		draw_string(UiStyle.ui_font(), center + Vector2(-radius, -radius * 0.08), label,
-				HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, font_size, ink)
-		FigureIcons.draw(self, data.icon, center + Vector2(0.0, radius * 0.46), radius * 0.3, ink)
+	var art: FigureSprite = data.sprite if data.sprite != null and data.sprite.is_valid() else null
+	texture_filter = art.canvas_filter() if art != null else CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	if FigureSprite.draw_display(self, data, center, radius):  # the figure's real picture (rest frame, state art)
+		draw_arc(center, radius - 5.0, 0.0, TAU, 48, Color("0d0d0f"), 9.0, true)
+	else:  # no art: the old placeholder disc with its letter and icon
+		_draw_placeholder(center, radius)
 	if not _structured:
 		if owned:
 			_pill(Vector2(size.x - 150.0, 10.0), "OWNED", false)
@@ -156,3 +166,20 @@ func _pill(at: Vector2, word: String, filled: bool) -> float:
 	draw_style_box(box, Rect2(at, Vector2(width, 40.0)))
 	draw_string(font, at + Vector2(0.0, 28.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, 22, UiStyle.ON_INK if filled else UiStyle.INK)
 	return at.x + width
+
+
+func _draw_placeholder(center: Vector2, radius: float) -> void:
+	draw_circle(center, radius, data.color)
+	draw_arc(center, radius - 5.0, 0.0, TAU, 48, Color("0d0d0f"), 9.0, true)
+	draw_circle(center + Vector2(-radius, -radius) * 0.3, radius * 0.22, data.color.lightened(0.4))
+	var label := data.label if data.label != "" else data.display_name.left(1)
+	var ink := data.color.darkened(0.5)
+	var font_size := int(radius * (1.0 if label.length() <= 1 else 0.75))
+	if data.icon == FigureIcons.Icon.NONE:
+		draw_string(UiStyle.ui_font(), center + Vector2(-radius, font_size * 0.35), label,
+				HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, font_size, ink)
+	else:
+		font_size = int(font_size * 0.8)
+		draw_string(UiStyle.ui_font(), center + Vector2(-radius, -radius * 0.08), label,
+				HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, font_size, ink)
+		FigureIcons.draw(self, data.icon, center + Vector2(0.0, radius * 0.46), radius * 0.3, ink)

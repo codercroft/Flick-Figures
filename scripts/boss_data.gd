@@ -12,6 +12,9 @@ extends Resource
 @export var map_icon: FigureIcons.Icon = FigureIcons.Icon.NONE
 ## The enemy figures for the boss fight, left to right.
 @export var enemies: Array[FigureData] = []
+## Optional own music: the fight's music context becomes "boss:<music_id>" ("the_wall"), and a `MusicRule` with that context
+## plays its track in any act. Empty = the normal boss music.
+@export var music_id := ""
 ## How many flicks the enemy side takes per turn in this fight (each one is the best shot of
 ## any enemy figure; the same figure can't flick twice in a row).
 @export var enemy_flicks_per_turn := 1

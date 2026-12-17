@@ -98,6 +98,7 @@ func _build_runs() -> void:
 			_rebuild())
 		content.add_child(header)
 		if _expanded.get(i, false):
+			_add_deck_pictures(entry)
 			add_text(_details(entry), 28)
 			var test := Button.new()
 			test.text = "Test team in sandbox"
@@ -105,6 +106,34 @@ func _build_runs() -> void:
 			test.add_theme_font_size_override("font_size", 32)
 			test.pressed.connect(func(): _test_team(entry))
 			content.add_child(test)
+
+
+## The final deck as pictures: each figure's real art with its equipment icon on the corner.
+func _add_deck_pictures(entry: Dictionary) -> void:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	for slot in entry.deck:
+		var data: FigureData = load(slot.figure) if ResourceLoader.exists(slot.figure) else null
+		if data == null:
+			continue
+		var badge := FigureBadge.new()
+		badge.data = data
+		badge.item = _equipment_of(slot)
+		badge.custom_minimum_size = Vector2(150.0, 150.0)
+		flow.add_child(badge)
+	content.add_child(flow)
+
+
+## The equipment item a saved deck slot wore (by path, else by name), or null.
+func _equipment_of(slot: Dictionary) -> EquipmentData:
+	if slot.get("equipment_path", "") != "" and ResourceLoader.exists(slot.equipment_path):
+		return load(slot.equipment_path)
+	if slot.get("equipment", "") != "":
+		for e in RunManager.config.equipment_pool:
+			if e.display_name == slot.equipment:
+				return e
+	return null
 
 
 func _details(entry: Dictionary) -> String:

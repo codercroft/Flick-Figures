@@ -1,10 +1,12 @@
-[gd_resource type="Resource" script_class="MusicConfig" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="MusicConfig" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/music/music_config.gd" id="1_cfg"]
 [ext_resource type="Script" path="res://scripts/music/music_track.gd" id="2_trk"]
 [ext_resource type="Script" path="res://scripts/music/music_rule.gd" id="3_rul"]
 [ext_resource type="AudioStream" path="res://audio/music/flick_figures_amb_1.ogg" id="4_amb"]
 [ext_resource type="AudioStream" path="res://audio/music/track_2.ogg" id="5_t2"]
+
+[ext_resource type="AudioStream" path="res://audio/music/wall_boss_fight.ogg" id="6_wall"]
 
 [sub_resource type="Resource" id="Track_amb"]
 script = ExtResource("2_trk")
@@ -19,6 +21,20 @@ id = "track_2"
 stream = ExtResource("5_t2")
 bpm = 142.0
 beats_per_bar = 4
+
+[sub_resource type="Resource" id="Track_wall"]
+script = ExtResource("2_trk")
+id = "wall_boss_fight"
+stream = ExtResource("6_wall")
+bpm = 125.0
+beats_per_bar = 4
+volume_db = 5.5
+
+[sub_resource type="Resource" id="Rule_wall"]
+script = ExtResource("3_rul")
+act = 0
+context = "boss:the_wall"
+track_id = "wall_boss_fight"
 
 [sub_resource type="Resource" id="Rule_menu"]
 script = ExtResource("3_rul")
@@ -46,5 +62,5 @@ track_id = "track_2"
 
 [resource]
 script = ExtResource("1_cfg")
-tracks = Array[ExtResource("2_trk")]([SubResource("Track_amb"), SubResource("Track_2")])
-rules = Array[ExtResource("3_rul")]([SubResource("Rule_menu"), SubResource("Rule_act1"), SubResource("Rule_act2"), SubResource("Rule_act3")])
+tracks = Array[ExtResource("2_trk")]([SubResource("Track_amb"), SubResource("Track_2"), SubResource("Track_wall")])
+rules = Array[ExtResource("3_rul")]([SubResource("Rule_menu"), SubResource("Rule_act1"), SubResource("Rule_act2"), SubResource("Rule_act3"), SubResource("Rule_wall")])

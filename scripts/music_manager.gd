@@ -107,8 +107,8 @@ func set_music_state(act: int, context: String) -> void:
 	var stinger_id := ""
 	if act > 0 and previous_run_act > 0 and act > previous_run_act:
 		stinger_id = config.act_change_stinger
-	elif config.context_stingers.has(context):
-		stinger_id = String(config.context_stingers[context])
+	elif config.context_stingers.has(context.get_slice(":", 0)):  # ("boss:the_wall" keeps the boss stinger)
+		stinger_id = String(config.context_stingers[context.get_slice(":", 0)])
 	if stinger_id != "":
 		play_stinger(stinger_id)
 

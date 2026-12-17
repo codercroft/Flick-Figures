@@ -11,6 +11,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Wings"
+icon_name = "wings"
 label = "WG"
 description = "Once per combat, wraps around the table edge like a Ghost."
 rarity = 2

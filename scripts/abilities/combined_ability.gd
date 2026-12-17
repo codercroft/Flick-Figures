@@ -287,6 +287,11 @@ func get_sprite_state(figure: Figure) -> int:
 	return state if state >= 0 else second.get_sprite_state(figure)
 
 
+func draw_display_overlay(data: FigureData, canvas: CanvasItem, frame_rect: Rect2) -> void:
+	first.draw_display_overlay(data, canvas, frame_rect)
+	second.draw_display_overlay(data, canvas, frame_rect)
+
+
 func draw_sprite_overlay(figure: Figure, canvas: CanvasItem, frame_rect: Rect2) -> void:
 	first.draw_sprite_overlay(figure, canvas, frame_rect)
 	second.draw_sprite_overlay(figure, canvas, frame_rect)

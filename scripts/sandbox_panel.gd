@@ -342,6 +342,20 @@ func _list_button(text: String, callback: Callable, highlighted := false, color 
 	return button
 
 
+## A palette button for a figure: its real picture (rest frame) on the left, the name on the right.
+func _figure_button(data: FigureData, highlighted: bool) -> Button:
+	var button := _list_button(data.display_name, _pick_figure.bind(data), highlighted)
+	button.custom_minimum_size = Vector2(0, 76)
+	button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	button.add_theme_font_size_override("font_size", 22)
+	var badge := FigureBadge.new()
+	badge.data = data
+	badge.position = Vector2(4.0, 4.0)
+	badge.size = Vector2(68.0, 68.0)
+	button.add_child(badge)
+	return button
+
+
 func _heading(text: String) -> void:
 	var label := Label.new()
 	label.text = text
@@ -407,7 +421,7 @@ func _tab_add() -> void:
 	sides.add_child(_list_button("Enemy side", _set_team.bind(Figure.Team.ENEMY), place_team == Figure.Team.ENEMY, Color(1.0, 0.7, 0.7)))
 	var grid := _grid(3)
 	for data in placeable_figures():
-		grid.add_child(_list_button(data.display_name, _pick_figure.bind(data), place_data == data))
+		grid.add_child(_figure_button(data, place_data == data))
 
 
 ## The Figure drawer: gear and delete for the selected figure.
@@ -474,7 +488,12 @@ func _selected_section() -> void:
 	var items: Array[String] = ["No equipment"]
 	for item in config.equipment_pool:
 		items.append(item.display_name)
-	_content.add_child(_option("Equipment", items, config.equipment_pool.find(entry.equipment) + 1, _set_equipment))
+	var equipment_row := _option("Equipment", items, config.equipment_pool.find(entry.equipment) + 1, _set_equipment)
+	var preview := EquipmentIcon.make(entry.equipment, 70.0)  # (the chosen item's picture)
+	equipment_row.add_child(preview)
+	(equipment_row.get_child(1) as OptionButton).item_selected.connect(func(index: int) -> void:
+		preview.item = null if index == 0 else config.equipment_pool[index - 1])
+	_content.add_child(equipment_row)
 
 
 func _option(label: String, items: Array[String], selected: int, callback: Callable) -> Control:

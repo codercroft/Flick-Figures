@@ -326,6 +326,12 @@ func draw_sprite_overlay(_figure: Figure, _canvas: CanvasItem, _frame_rect: Rect
 	pass
 
 
+## Like `draw_sprite_overlay` but for a figure SHOWN OFF the table (cards, badges, the Compendium): only the data exists, so it
+## draws the starting look (Count Downula's tile shows his full countdown).
+func draw_display_overlay(_data: FigureData, _canvas: CanvasItem, _frame_rect: Rect2) -> void:
+	pass
+
+
 func draws_own_body(_figure: Figure) -> bool:
 	return false
 

@@ -122,9 +122,18 @@ func on_left_table(figure: Figure, table: Rect2) -> bool:
 func draw_sprite_overlay(figure: Figure, canvas: CanvasItem, frame_rect: Rect2) -> void:
 	if released or figure.knocked_off or figure.data.sprite == null:
 		return
-	var k := frame_rect.size.x / float(figure.data.sprite.frame_size.x)
+	_draw_tile(canvas, frame_rect, figure.data.sprite.frame_size.x, countdown())
+
+
+## Shown off the table (cards, Compendium): the tile with the full starting countdown.
+func draw_display_overlay(data: FigureData, canvas: CanvasItem, frame_rect: Rect2) -> void:
+	if data.sprite != null:
+		_draw_tile(canvas, frame_rect, data.sprite.frame_size.x, start_count)
+
+
+func _draw_tile(canvas: CanvasItem, frame_rect: Rect2, frame_width: int, left: int) -> void:
+	var k := frame_rect.size.x / float(frame_width)
 	var tile := Rect2(frame_rect.position + tile_rect.position * k, tile_rect.size * k)
-	var left := countdown()
 	canvas.draw_rect(tile, tile_zero_color if left <= 0 else tile_color)
 	var font: Font = load("res://art/fonts/Doto-Black.ttf")
 	var size := int(tile.size.y * 1.05)

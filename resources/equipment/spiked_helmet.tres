@@ -9,6 +9,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Spiked Helmet"
+icon_name = "spiked_helmet"
 label = "SH"
 description = "+40% knockback dealt."
 rarity = 1

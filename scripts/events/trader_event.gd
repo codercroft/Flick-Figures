@@ -68,7 +68,7 @@ func _show_low_picker() -> void:
 	frame.subtitle.text = ""
 	for item in _low_gives():
 		var kind := "Power" if item is PowerData else "Equipment"
-		add_card("%s: %s\n%s" % [kind, item.display_name, item.description], null, 150.0, _do_low.bind(item))
+		add_card("%s: %s\n%s" % [kind, item.display_name, item.description], null, 150.0, _do_low.bind(item), false, 30, item if item is EquipmentData else null)
 	frame.add_action("Back", _show_menu)
 
 

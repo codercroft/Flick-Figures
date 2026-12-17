@@ -43,15 +43,26 @@ func find_stinger(id: String) -> MusicStinger:
 	return null
 
 
-## The most specific rule for this state: an exact act beats "any act" (worth 2), an exact context beats
-## "any context" (worth 1); on a tie the LATER rule wins. Null = no rule (keep the current music).
+## The most specific rule for this state: a boss-specific context ("boss:the_wall") beats everything (worth 8), an exact
+## act beats "any act" (worth 2), an exact context beats "any context" (worth 1); "boss:x" also falls back to plain "boss"
+## rules (worth 1); on a tie the LATER rule wins. Null = no rule (keep the current music).
 func find_rule(act: int, context: String) -> MusicRule:
 	var best: MusicRule = null
 	var best_score := -1
+	var base := context.get_slice(":", 0)
 	for rule in rules:
-		if rule == null or (rule.act != 0 and rule.act != act) or (rule.context != "" and rule.context != context):
+		if rule == null or (rule.act != 0 and rule.act != act):
 			continue
-		var score := (2 if rule.act != 0 else 0) + (1 if rule.context != "" else 0)
+		var ctx_score := 0
+		if rule.context == "":
+			ctx_score = 0
+		elif rule.context == context:
+			ctx_score = 8 if context.contains(":") else 1
+		elif rule.context == base:
+			ctx_score = 1
+		else:
+			continue
+		var score := (2 if rule.act != 0 else 0) + ctx_score
 		if score >= best_score:
 			best = rule
 			best_score = score

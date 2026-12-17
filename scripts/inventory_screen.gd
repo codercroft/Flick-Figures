@@ -27,6 +27,7 @@ var _pages: Array[Control] = []
 var _tab_buttons: Array[Button] = []
 var _note := Label.new()
 var _details := Label.new()
+var _item_icon := EquipmentIcon.new()  # the picture of the item shown in the details box
 var _demo := DemoView.new()  # a looping live demo of the selected figure (not during a fight)
 var _tree_view := UpgradeTreeView.new()  # the selected figure's two upgrade paths
 var _unequip_button := Button.new()
@@ -109,6 +110,10 @@ func _ready() -> void:
 	_demo.view_height = 260.0
 	_demo.hide()
 	details_row.add_child(_demo)
+	_item_icon.custom_minimum_size = Vector2(150.0, 150.0)
+	_item_icon.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_item_icon.hide()
+	details_row.add_child(_item_icon)
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_details.add_theme_font_size_override("font_size", 28)
@@ -140,6 +145,7 @@ func open(tab := 0, selected = null) -> void:
 	refresh()
 	_select_tab(clampi(tab, 0, TAB_NAMES.size() - 1))
 	_details.text = "Tap a figure to see all about it."
+	_set_item_icon(null)
 	_tree_view.hide()
 	_demo.hide()
 	_strip.selected = -1
@@ -252,13 +258,19 @@ func _fill_relics() -> void:
 	for relic in RunManager.relics:
 		var tile := IconTile.make(UiIcons.relic_glyph(relic.display_name), IconTile.Kind.OUTLINE, 150.0)
 		tile.accent = relic.rarity_color()
-		tile.pressed.connect(func(): _details.text = _relic_text(relic); _tree_view.hide())
+		tile.pressed.connect(func(): _details.text = _relic_text(relic); _set_item_icon(null); _tree_view.hide())
 		_relics_grid.add_child(tile)
 
 
 # --- Actions ---------------------------------------------------------------------------
 
 ## The demo of the selected figure, with the upgrades it owns.
+## Shows (or hides, with null) the equipment picture above the details text.
+func _set_item_icon(item: EquipmentData) -> void:
+	_item_icon.item = item
+	_item_icon.visible = item != null
+
+
 func _show_demo(slot: int) -> void:
 	_demo.show()
 	_demo.show_figure(RunManager.deck[slot], RunManager.deck_upgrade[slot])
@@ -274,6 +286,7 @@ func _on_slot_pressed(slot: int) -> void:
 		_try_equip(slot, RunManager.equipment_inventory[_selected_tile])
 		return
 	_details.text = _figure_text(slot)
+	_set_item_icon(RunManager.deck_equipment[slot])
 	_show_demo(slot)
 	_show_tree(slot)
 	_update_unequip_button()
@@ -335,6 +348,7 @@ func _on_tile_pressed(index: int) -> void:
 	var item: EquipmentData = RunManager.equipment_inventory[index]
 	_select_tile(index)
 	_details.text = _equipment_text(item)
+	_set_item_icon(item)
 	_tree_view.hide()
 	_demo.hide()
 	var reason := _equip_block_reason(-1, item)

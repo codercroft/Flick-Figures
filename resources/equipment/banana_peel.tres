@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Banana Peel"
+icon_name = "banana_peel"
 label = "BN"
 description = "Half damping: slides much farther."
 color = Color(1.0, 0.9, 0.3, 1)

@@ -40,6 +40,7 @@ func _show_offers(message := "") -> void:
 			label = "%s - SOLD" % offer.title
 		var card := FigureCard.new()
 		card.glyph = _glyph_for(offer)
+		card.equipment = offer.equipment  # (equipment offers show the item's picture)
 		card.setup(offer.figure, CARD_HEIGHT, label)
 		card.owned = offer.is_figure and RunManager.owns(offer.figure) and not offer.sold
 		card.disabled = offer.sold or offer.price > RunManager.money or reason != ""

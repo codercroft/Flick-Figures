@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-17: Equipment icons, The Wall's boss music, real figure art everywhere
+
+- EQUIPMENT ICONS: the 13 strips are in `art/equipment/<name>_icon_sheet.png` (3 frames of 256, mipmaps on). New `EquipmentIcon` (`scripts/equipment_icon.gd`): solid #2E3238 square in night and day mode, art inset 4%, loops 3 frames at 0.4 s on one shared clock (nodes redraw only when the frame flips). New `EquipmentData.icon_name` (file basename) on all 13 items; no matching strip = plain letter-tile fallback. Used in: Inventory tiles, drag preview and details box, deck strip and Run History badges (`FigureBadge.item/item2` replace `item_label/item_label2`), combat badge on the figure (`Figure._draw`, replaces the coloured disc and letter), reward / shop / equip offer / Gear Man / Trader cards (`FigureCard.equipment`), Compendium equipment tab, sandbox equipment picker. Old procedural equipment icons are gone. Godot tooltips are text only, so the Inventory details box shows the icon instead.
+- THE WALL MUSIC: `audio/music/wall_boss_fight.ogg` (q5, 184.32 s, 125 BPM, loops), MP3 in `audio/music/source/`, `tools/convert_music.sh` updated. Track `volume_db` +5.5 (measured -21.7 LUFS vs -16.0 for the others). New `BossData.music_id` ("the_wall"); `Main._music_context` returns "boss:the_wall"; `MusicConfig.find_rule` scoring: a boss-specific context match 8, exact act 2, exact context 1, "boss:x" falling back to plain "boss" rules 1. Boss stinger lookup uses the part before the colon, so the intro stinger is unchanged. Other bosses keep the act boss music. `music_test` extended.
+- REAL FIGURE ART: `FigureSprite.draw_display(canvas, data, center, radius, tint)` (rest frame + `FigureAbility.draw_display_overlay`, Count Downula's countdown tile) is now used by `FigureBadge` and `FigureCard` (reward, shop, pickers, Transfigure, Scapegoat, Trader, starter picks); the disc/letter/icon is the fallback only. Run History runs now show deck pictures; the sandbox Add palette shows figure badges.
+- Deviations: boss map-node tiles stay glyph/label tiles; `EquipmentData.color/label` only feed the fallback tile.
+- Open: `music_test` "act 1 states keep amb_1 running" fails before and after this change (headless playback position check). Balance sims not run (no AI or combat change). No encounter files changed.
+
 ## 2026-12-14: Fat Man two-turn rhythm, Compendium names, Evil Wizard curses
 
 - Fat Man: back to grab one turn, throw the next (`FatMan.take_turn` alternates). Same target choice, throw speed 3000, scoring; hand-hit drop and phase 2 unchanged. Tests `fat_throw_test`, `new_bosses_test` updated; the balance sims needed no change.

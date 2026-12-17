@@ -9,6 +9,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Short Fuse"
+icon_name = "short_fuse"
 label = "SF"
 description = "When knocked off, implodes: pulls nearby figures toward where it left."
 rarity = 1

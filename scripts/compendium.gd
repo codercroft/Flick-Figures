@@ -147,26 +147,10 @@ func _item_row(item: Resource, seen: bool) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	panel.add_child(row)
-	var icon := ItemIcon.new()
-	icon.locked = not seen
-	match _tab:
-		"relics":
-			icon.color = item.rarity_color()
-			icon.glyph = UiIcons.relic_glyph(item.display_name)
-			icon.label = item.label
-			icon.border = item.rarity_color()
-		"equipment":
-			icon.color = item.rarity_color()
-			icon.label = item.label
-			icon.border = item.rarity_color()
-		"powers":
-			icon.color = item.color
-			icon.label = item.display_name.left(2).to_upper()
-			icon.square = true
-		_:
-			icon.color = item.color
-			icon.label = item.display_name.left(1).to_upper()
-	row.add_child(icon)
+	if _tab == "equipment" and seen:  # equipment shows its animated picture on the dark square
+		row.add_child(EquipmentIcon.make(item, 110.0))
+	else:
+		row.add_child(_item_icon(item, seen))
 	var text := VBoxContainer.new()
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -272,6 +256,30 @@ func _show_boss_page(boss: BossData) -> void:
 			column.add_child(_boss_label(text, 32, UiStyle.INK_SOFT))
 	scroll.scroll_vertical = 0
 	add_action("Back", _show_grid)
+
+
+## The tile of a relic, power or finish (or a locked item) in the Compendium list.
+func _item_icon(item, seen: bool) -> ItemIcon:
+	var icon := ItemIcon.new()
+	icon.locked = not seen
+	match _tab:
+		"relics":
+			icon.color = item.rarity_color()
+			icon.glyph = UiIcons.relic_glyph(item.display_name)
+			icon.label = item.label
+			icon.border = item.rarity_color()
+		"equipment":
+			icon.color = item.rarity_color()
+			icon.label = item.label
+			icon.border = item.rarity_color()
+		"powers":
+			icon.color = item.color
+			icon.label = item.display_name.left(2).to_upper()
+			icon.square = true
+		_:
+			icon.color = item.color
+			icon.label = item.display_name.left(1).to_upper()
+	return icon
 
 
 func _boss_label(text: String, size: int, color: Color) -> Label:

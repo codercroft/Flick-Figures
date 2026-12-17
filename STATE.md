@@ -765,3 +765,11 @@ Every figure has a `FigureSprite` (400 px frames, circle 231, smooth, 16-frame r
 
 - Fat Man alternates again: one enemy turn a hand grabs and holds a figure (it cannot be flicked, hit or pushed), the next turn he throws it (speed 3000, same scoring). A hit on the holding hand at >= 800 px/s drops it; the thrown figure still shoves deck figures.
 - Names in the Compendium, figure page, equipment tiles and upgrade boxes go through `NameFit` and never wrap one letter per line (checked at 360x640 and 1080x2400).
+
+## Equipment icons, Wall music, figure art (2026-12-17)
+
+EQUIPMENT ICONS: `art/equipment/<icon_name>_icon_sheet.png` (768x256, 3 frames) per item, `EquipmentData.icon_name` names the strip. `EquipmentIcon` (`scripts/equipment_icon.gd`) draws a solid #2E3238 square (both palettes), the art inset 4%, frames every 0.4 s (shared clock, `frame_now()`), linear filter with mipmaps; `EquipmentIcon.make(item, side)` for a node, `draw_icon(canvas, item, rect)` for custom drawing. An item without a strip falls back to a letter tile (`label`, `color`). Shown in the Inventory (tiles, drag preview, details), deck strip and Run History badges (`FigureBadge.item/item2`), on figures in combat, `FigureCard.equipment` (reward, shop, equip offer, Gear Man, Trader), Compendium equipment tab and the sandbox picker. To add one: drop `<name>_icon_sheet.png` and set `icon_name`.
+
+THE WALL MUSIC: `BossData.music_id` ("the_wall" on The Wall) makes `Main._music_context` return "boss:the_wall"; `MusicConfig.find_rule` scores boss-specific context 8, act 2, context 1 (plain "boss" rules still match "boss:x" at 1). Track `wall_boss_fight` 125 BPM, 184.32 s, `volume_db` +5.5, rule act 0. Stingers use the context before the colon.
+
+FIGURE ART: every figure picture goes through `FigureSprite.draw_display` (rest frame + `draw_display_overlay` state art such as Count Downula's countdown); the placeholder disc is only for figures without art.

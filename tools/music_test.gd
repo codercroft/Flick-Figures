@@ -20,12 +20,22 @@ func _initialize() -> void:
 	var m = root.get_node("MusicManager")
 	var am = root.get_node("AudioManager")
 	var config: MusicConfig = m.config
-	_check(config.tracks.size() == 2, "config has 2 tracks")
+	_check(config.tracks.size() == 3, "config has 3 tracks")
 	_check(config.find_track("amb_1").bpm == 125.0 and config.find_track("track_2").bpm == 142.0, "BPMs stored per track")
 	_check(config.find_rule(0, "menu").track_id == "amb_1", "menu -> amb_1")
 	for ctx in ["map", "combat", "elite", "boss", "reward", "shop", "event", "victory", "defeat"]:
 		_check(config.find_rule(1, ctx).track_id == "amb_1", "act 1 %s -> amb_1" % ctx)
 		_check(config.find_rule(2, ctx).track_id == "track_2" and config.find_rule(3, ctx).track_id == "track_2", "act 2/3 %s -> track_2" % ctx)
+	# The Wall has its own boss music in every act; other bosses keep the act music.
+	for act in [1, 2, 3]:
+		_check(config.find_rule(act, "boss:the_wall").track_id == "wall_boss_fight", "act %d The Wall -> wall_boss_fight" % act)
+		_check(config.find_rule(act, "boss:trangle").track_id == config.find_rule(act, "boss").track_id, "act %d a boss without its own track -> the act's boss music" % act)
+	var wall_track: MusicTrack = config.find_track("wall_boss_fight")
+	_check(wall_track.bpm == 125.0 and absf(wall_track.volume_db - 5.5) < 0.01, "wall track: 125 BPM, +5.5 dB to match the others' loudness")
+	var wall_ogg: AudioStreamOggVorbis = wall_track.stream
+	_check(wall_ogg.loop and absf(wall_ogg.get_length() - 184.32) < 0.05, "wall track loops, %.2f s = 96 bars at 125 BPM" % wall_ogg.get_length())
+	var boss_res: BossData = load("res://resources/figures/boss_the_wall.tres")
+	_check(boss_res.music_id == "the_wall", "BossData.music_id of The Wall")
 	var amb: AudioStreamOggVorbis = config.find_track("amb_1").stream
 	var t2: AudioStreamOggVorbis = config.find_track("track_2").stream
 	_check(amb.loop and t2.loop, "both streams loop")

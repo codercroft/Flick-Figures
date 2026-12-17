@@ -70,9 +70,9 @@ func refresh() -> void:
 		badge.upgraded = RunManager.state_total(RunManager.deck_upgrade[slot])
 		badge.item_locked = RunManager.is_locked(slot)
 		badge.bruised = RunManager.is_bruised(slot)
-		badge.item_label = RunManager.deck_equipment[slot].label if RunManager.deck_equipment[slot] != null else ""
+		badge.item = RunManager.deck_equipment[slot]
 		badge.second_hand = RunManager.equipment_slots() > 1
-		badge.item_label2 = RunManager.deck_equipment2[slot].label if RunManager.deck_equipment2[slot] != null else ""
+		badge.item2 = RunManager.deck_equipment2[slot]
 		add_child(badge)
 		_badges.append(badge)
 	_layout()

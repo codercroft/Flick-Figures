@@ -96,3 +96,23 @@ func rest_frame() -> int:
 	if anim == null or anim.frames.is_empty():
 		return 0
 	return anim.frames[anim.resolved_rest_index()]
+
+
+## Texture filter a canvas item needs to draw this sprite (crisp pixel art or smooth with mipmaps).
+func canvas_filter() -> int:
+	return CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if smooth else CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+## DISPLAY (not on the table): draws a figure's real picture (its rest frame, plus the ability's display overlay such as Count
+## Downula's tile) centred on `center` at `radius` and returns true. Returns false when the figure has no art, and the caller
+## draws the placeholder. Every screen that shows a figure (cards, badges, pickers) goes through this.
+static func draw_display(canvas: CanvasItem, data: FigureData, center: Vector2, radius: float, tint := Color.WHITE) -> bool:
+	if data == null or data.sprite == null or not data.sprite.is_valid():
+		return false
+	var picture: FigureSprite = data.sprite
+	var rect := picture.dest_rect(radius)
+	rect.position += center
+	canvas.draw_texture_rect_region(picture.texture, rect, picture.frame_rect(picture.rest_frame()), tint)
+	if data.ability != null:
+		data.ability.draw_display_overlay(data, canvas, rect)
+	return true

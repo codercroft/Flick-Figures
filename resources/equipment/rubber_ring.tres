@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Rubber Ring"
+icon_name = "rubber_ring"
 label = "RR"
 description = "+0.5 bounce."
 color = Color(1.0, 0.5, 0.6, 1)

@@ -18,9 +18,23 @@ var selected := false:
 func setup(equipment: EquipmentData, tile_size: float) -> void:
 	item = equipment
 	custom_minimum_size = Vector2(tile_size, tile_size)
-	text = "%s\n%s" % [equipment.label, equipment.display_name]
-	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_theme_font_size_override("font_size", NameFit.fit_size(equipment.display_name, tile_size - 24.0, 24, 14))
+	text = ""
+	tooltip_text = "%s: %s" % [equipment.display_name, equipment.description]
+	for child in get_children():
+		child.queue_free()
+	var icon_side := tile_size - 56.0
+	var icon := EquipmentIcon.make(equipment, icon_side)
+	icon.position = Vector2((tile_size - icon_side) * 0.5, 10.0)
+	icon.size = Vector2(icon_side, icon_side)
+	add_child(icon)
+	# The name sits under the picture (wrapped, shrunk to fit, never squeezed).
+	var name_label := NameFit.label(equipment.display_name, 24, UiStyle.INK, tile_size - 16.0, tile_size - 16.0)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_label.position = Vector2(8.0, icon.position.y + icon_side + 2.0)
+	name_label.size = Vector2(tile_size - 16.0, tile_size - icon_side - 22.0)
+	add_child(name_label)
 	_apply_styles()
 
 
@@ -44,13 +58,10 @@ func _get_drag_data(_at_position: Vector2):
 		print("[equip] drag of %s refused: equipping is locked right now" % item.display_name)
 		drag_refused.emit()
 		return null
-	var preview := Label.new()
-	preview.text = "  %s %s  " % [item.label, item.display_name]
-	preview.add_theme_font_size_override("font_size", 34)
-	preview.add_theme_color_override("font_color", UiStyle.ON_INK)
-	var box := StyleBoxFlat.new()
-	box.bg_color = UiStyle.INK
-	box.set_corner_radius_all(100)
-	preview.add_theme_stylebox_override("normal", box)
-	set_drag_preview(preview)
+	var preview := EquipmentIcon.make(item, 120.0)  # (the item's picture follows the finger)
+	preview.size = Vector2(120.0, 120.0)
+	var holder := Control.new()
+	holder.add_child(preview)
+	preview.position = Vector2(-60.0, -60.0)
+	set_drag_preview(holder)
 	return {"equipment": item}

@@ -9,6 +9,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Parachute"
+icon_name = "parachute"
 label = "PA"
 description = "Once per combat, survives being knocked off by stopping at the edge."
 rarity = 2

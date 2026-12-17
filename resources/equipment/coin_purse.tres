@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Coin Purse"
+icon_name = "coin_purse"
 label = "CP"
 description = "+$1 if it is on the table when you win a combat."
 rarity = 1

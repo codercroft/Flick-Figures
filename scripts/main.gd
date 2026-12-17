@@ -2030,6 +2030,8 @@ func _apply_grip() -> void:
 ## The music state of this fight (see MusicManager).
 func _music_context() -> String:
 	if RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS:
+		if RunManager.boss != null and RunManager.boss.music_id != "":
+			return MusicManager.BOSS + ":" + RunManager.boss.music_id  # (a boss with its own track, e.g. "boss:the_wall")
 		return MusicManager.BOSS
 	if RunManager.node != null and RunManager.node.type == MapNode.Type.ELITE:
 		return MusicManager.ELITE

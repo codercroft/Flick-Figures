@@ -25,7 +25,7 @@ func _show_menu() -> void:
 	if _offers.is_empty():
 		frame.subtitle.text = "He has nothing that fits your figures."
 	for item in _offers:
-		add_card("%s (%s)\n%s" % [item.display_name, item.rarity_name(), item.description], null, 170.0, _pick_figure.bind(item))
+		add_card("%s (%s)\n%s" % [item.display_name, item.rarity_name(), item.description], null, 170.0, _pick_figure.bind(item), false, 30, item)
 	frame.add_action("Leave", leave)
 
 

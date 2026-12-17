@@ -9,6 +9,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Anchor"
+icon_name = "anchor"
 label = "AN"
 description = "Ignores light hits (under 500 px/s)."
 rarity = 1

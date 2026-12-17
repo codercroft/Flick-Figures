@@ -6,7 +6,10 @@ extends Resource
 ## adding it to RunConfig.equipment_pool.
 
 @export var display_name := "Item"
-## One or two characters drawn on the little badge shown on an equipped figure.
+## Name of the icon strip in res://art/equipment/ (`<icon_name>_icon_sheet.png`, 3 frames of 256x256). It is the item's file
+## name; drop a new strip in with the matching name and `EquipmentIcon` finds it. No art = a plain letter tile.
+@export var icon_name := ""
+## One or two characters on the fallback tile (items without art). shown on an equipped figure.
 @export var label := "?"
 @export_multiline var description := ""
 @export var color := Color(0.8, 0.8, 0.85)
@@ -59,6 +62,7 @@ static func merged(a: EquipmentData, b: EquipmentData) -> EquipmentData:
 	var both := EquipmentData.new()
 	both.display_name = "%s + %s" % [a.display_name, b.display_name]
 	both.label = a.label.left(1) + b.label.left(1)
+	both.icon_name = a.icon_name
 	both.description = a.description + "\n" + b.description
 	both.color = a.color
 	both.rarity = maxi(a.rarity, b.rarity)

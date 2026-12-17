@@ -344,3 +344,9 @@ Mobile game built in Godot 4 with GDScript.
 
 - `NameFit` (`scripts/name_fit.gd`): every name Label in grids/cards uses `NameFit.label/apply/fit_size` (word wrap, min width, expand fill, font shrunk until the longest word fits) so an autowrap label can never be squeezed into one character per line. Use it for any new name label in a container.
 - EVIL WIZARD CURSE: his step 1 is a coin flip (`WizardAbility.downgrade_chance` 0.5) on the strongest uncursed player figure: DOWNGRADE (same figure, all upgrades and equipment gone, finish kept; falls back to TRANSFIGURE when it has neither) or TRANSFIGURE (a random plain Common, never the same figure, with the same upgrade path/tier on the new tree plus equipment and finish; `Main.rebuild_figure`). Combat only. Log lines "[wizard] curse ...". Test `tools/wizard_turn_test.gd`.
+
+## Equipment icons, per-boss music, display art (2026-12-17)
+
+- `EquipmentIcon` (`scripts/equipment_icon.gd`): dark #2E3238 tile + animated 3-frame strip `art/equipment/<EquipmentData.icon_name>_icon_sheet.png` (0.4 s/frame, mipmaps). Use it (or `EquipmentIcon.draw_icon`) for ANY equipment picture; `FigureCard.equipment` and `FigureBadge.item/item2` carry it. No art = letter-tile fallback.
+- Per-boss music: `BossData.music_id` gives the context "boss:<id>" (specific rules beat act/plain boss rules in `MusicConfig.find_rule`).
+- Figure pictures outside combat: `FigureSprite.draw_display` (+ `FigureAbility.draw_display_overlay`); never draw a bare placeholder when art exists.

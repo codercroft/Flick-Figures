@@ -7,6 +7,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "The Wall"
+music_id = "the_wall"
 description = "Five heavy blocks advance together. Knock them all off before one reaches your deck."
 map_label = "WL"
 map_color = Color(0.45, 0.4, 0.38, 1)

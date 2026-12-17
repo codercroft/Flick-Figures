@@ -12,13 +12,13 @@ var upgraded := 0:  # the number of upgrade tiers owned (one gold pip each)
 	set(value):
 		upgraded = value
 		queue_redraw()
-var item_label := "":
+var item: EquipmentData:  # the equipment worn (its animated picture on a dark square, like on the table)
 	set(value):
-		item_label = value
+		item = value
 		queue_redraw()
-var item_label2 := "":  # the second hand's item (Two Handed)
+var item2: EquipmentData:  # the second hand's item (Two Handed)
 	set(value):
-		item_label2 = value
+		item2 = value
 		queue_redraw()
 var second_hand := false:  # Two Handed is held: draw the second slot (an empty outline when free)
 	set(value):
@@ -38,8 +38,20 @@ var locked := false:
 		queue_redraw()
 
 
+var _shown_frame := -1
+
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## The equipment pictures boil (3 frames, 0.4 s each): redraw only when the frame flips.
+func _process(_delta: float) -> void:
+	if (EquipmentIcon.texture_for(item) != null or EquipmentIcon.texture_for(item2) != null) and not locked:
+		var frame := EquipmentIcon.frame_now()
+		if frame != _shown_frame:
+			_shown_frame = frame
+			queue_redraw()
 
 
 func _draw() -> void:
@@ -56,35 +68,31 @@ func _draw() -> void:
 				radius * 2.0, font_size, UiStyle.GREY)
 		return
 	var picture: FigureSprite = data.sprite if data.sprite != null and data.sprite.is_valid() else null
-	var wanted_filter := CanvasItem.TEXTURE_FILTER_PARENT_NODE
-	if picture != null:
-		wanted_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if picture.smooth else CanvasItem.TEXTURE_FILTER_NEAREST
+	var wanted_filter := picture.canvas_filter() if picture != null else CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	if (item != null or item2 != null) and (picture == null or picture.smooth):
+		wanted_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # (256 px equipment art drawn small)
 	if texture_filter != wanted_filter:
 		texture_filter = wanted_filter  # (takes effect on the next redraw)
-	if picture != null:  # its resting picture instead of the placeholder circle
-		var rect := picture.dest_rect(radius)
-		draw_texture_rect_region(picture.texture, Rect2(center + rect.position, rect.size), picture.frame_rect(picture.rest_frame()))
-	else:
+	if not FigureSprite.draw_display(self, data, center, radius):  # its real picture; the circle is only for figures with no art
 		draw_circle(center, radius, data.color)
 	draw_arc(center, radius - 4.0, 0.0, TAU, 48, Color("0d0d0f"), 8.0, true)
 	for i in upgraded:  # upgrade pips: small squares, orange when owned
 		var pip := Rect2(center + Vector2(radius * 0.55 - radius * 0.3 * i, -radius * 0.95), Vector2(radius * 0.22, radius * 0.22))
 		draw_rect(pip, UiStyle.ORANGE)
 		draw_rect(pip, UiStyle.INK, false, 2.0)
-	if item_label != "":
-		var badge_center := center + Vector2(radius, radius) * 0.7
-		draw_rect(Rect2(badge_center - Vector2(radius, radius) * 0.26, Vector2(radius, radius) * 0.52), UiStyle.INK)
-		draw_string(UiStyle.ui_font(), badge_center + Vector2(-radius * 0.26, radius * 0.1), item_label,
-				HORIZONTAL_ALIGNMENT_CENTER, radius * 0.52, int(radius * 0.3), Color.WHITE)
+	if item != null:
+		var badge := Rect2(center + Vector2(radius, radius) * 0.7 - Vector2(radius, radius) * 0.42, Vector2(radius, radius) * 0.84)
+		EquipmentIcon.draw_icon(self, item, badge)
+		draw_rect(badge, UiStyle.INK, false, 2.0)
 	if second_hand:
 		var c2 := center + Vector2(-radius, radius) * 0.7
-		if item_label2 != "":
-			draw_rect(Rect2(c2 - Vector2(radius, radius) * 0.26, Vector2(radius, radius) * 0.52), UiStyle.INK)
-			draw_string(UiStyle.ui_font(), c2 + Vector2(-radius * 0.26, radius * 0.1), item_label2,
-					HORIZONTAL_ALIGNMENT_CENTER, radius * 0.52, int(radius * 0.3), Color.WHITE)
+		var badge2 := Rect2(c2 - Vector2(radius, radius) * 0.42, Vector2(radius, radius) * 0.84)
+		if item2 != null:
+			EquipmentIcon.draw_icon(self, item2, badge2)
+			draw_rect(badge2, UiStyle.INK, false, 2.0)
 		else:
-			draw_rect(Rect2(c2 - Vector2(radius, radius) * 0.26, Vector2(radius, radius) * 0.52), UiStyle.INK, false, 3.0)
-	if item_locked and item_label != "":
+			draw_rect(badge2, UiStyle.INK, false, 3.0)
+	if item_locked and item != null:
 		var at := center + Vector2(radius, radius) * 0.7 + Vector2(radius * 0.2, radius * 0.22)
 		draw_arc(at + Vector2(0.0, -radius * 0.05), radius * 0.09, PI, TAU, 10, Color(0.85, 0.85, 0.9), 3.0, true)
 		draw_rect(Rect2(at + Vector2(-radius * 0.13, -radius * 0.05), Vector2(radius * 0.26, radius * 0.2)), Color(0.95, 0.8, 0.25))

@@ -309,6 +309,7 @@ func set_equipment(item: EquipmentData) -> void:
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # (the 256 px equipment badge art is drawn small)
 	# A tabletop: no gravity, no spinning, slowing down only through linear_damp.
 	gravity_scale = 0.0
 	lock_rotation = true
@@ -512,14 +513,13 @@ func _draw() -> void:
 	if elite:
 		draw_arc(Vector2.ZERO, radius + 9.0, 0.0, TAU, 48, Color(1.0, 0.8, 0.2), 7.0, true)
 	if equipment != null:
-		# A small badge in the lower right shows that this figure carries equipment.
+		# A small badge in the lower right shows that this figure carries equipment: its picture on a dark square. The picture
+		# animates with everyone's shared clock (the figure redraws every frame anyway).
 		var badge_center := Vector2(radius, radius) * 0.62
-		var badge_radius := radius * 0.34
-		draw_circle(badge_center, badge_radius, equipment.color)
-		draw_arc(badge_center, badge_radius, 0.0, TAU, 20, Color(0.1, 0.1, 0.12), 4.0, true)
-		var badge_size := int(badge_radius * (1.05 if equipment.label.length() <= 1 else 0.85))
-		draw_string(ThemeDB.fallback_font, badge_center + Vector2(-badge_radius, badge_size * 0.33), equipment.label,
-				HORIZONTAL_ALIGNMENT_CENTER, badge_radius * 2.0, badge_size, Color(0.1, 0.1, 0.12))
+		var badge_radius := radius * 0.4
+		var badge_rect := Rect2(badge_center - Vector2(badge_radius, badge_radius), Vector2(badge_radius, badge_radius) * 2.0)
+		EquipmentIcon.draw_icon(self, equipment, badge_rect)
+		draw_rect(badge_rect, Color(0.1, 0.1, 0.12), false, 3.0)
 		if equipment_locked:
 			_draw_lock(badge_center + Vector2(badge_radius * 0.75, badge_radius * 0.9), badge_radius * 0.8)
 	if bruised:

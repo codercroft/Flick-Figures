@@ -49,8 +49,9 @@ func show_result(text: String) -> void:
 
 
 ## A tappable card. `figure` (or null) gives the picture and rarity border.
-func add_card(text: String, figure: FigureData, height: float, callback: Callable, disabled := false, font_size := 30) -> FigureCard:
+func add_card(text: String, figure: FigureData, height: float, callback: Callable, disabled := false, font_size := 30, item: EquipmentData = null) -> FigureCard:
 	var card := FigureCard.new()
+	card.equipment = item  # (an equipment item shows its picture)
 	card.setup(figure, height, text, font_size)
 	card.disabled = disabled
 	card.pressed.connect(callback)

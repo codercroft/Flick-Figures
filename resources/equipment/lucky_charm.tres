@@ -9,6 +9,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 display_name = "Lucky Charm"
+icon_name = "lucky_charm"
 label = "LC"
 description = "Enemy shots aimed at it are less accurate."
 rarity = 1

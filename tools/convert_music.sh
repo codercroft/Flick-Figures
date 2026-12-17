@@ -6,3 +6,5 @@
 cd "$(dirname "$0")/../audio/music" || exit 1
 ffmpeg -y -i source/flick_figures_amb_1.mp3 -t 216.96 -c:a libvorbis -q:a 5 -ar 44100 flick_figures_amb_1.ogg
 ffmpeg -y -i source/track_2.mp3 -c:a libvorbis -q:a 5 -ar 44100 track_2.ogg
+# The Wall's boss fight: 96 bars at 125 BPM = 184.32 s, the whole file loops (trimmed to exactly that length).
+ffmpeg -y -i source/wall_boss_fight.mp3 -t 184.32 -c:a libvorbis -q:a 5 -ar 44100 wall_boss_fight.ogg
