@@ -127,7 +127,7 @@ static func load_into(run) -> int:
 	run.deck_scaler.clear()
 	var growths: Array = data.get("deck_scaler", [])
 	for i in run.deck.size():
-		var growth := RunManager.new_growth()
+		var growth: Dictionary = run.new_growth()
 		if i < growths.size() and growths[i] is Dictionary:
 			growth = {"kills": int(growths[i].get("kills", 0)), "power": float(growths[i].get("power", 1.0)),
 					"mass": float(growths[i].get("mass", 0.0)), "knock": float(growths[i].get("knock", 0.0))}

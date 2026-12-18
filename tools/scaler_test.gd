@@ -170,15 +170,15 @@ func _all() -> void:
 	run.deck_scaler[0] = {"kills": 6, "power": 1.3401, "mass": 0.1, "knock": 0.05}
 	run.team_power_bonus = 0.04
 	run.team_knock_bonus = 0.06
-	RunSave.save(run)
+	load("res://scripts/run_save.gd").save(run)
 	run.start_new_run(0)
 	run._sync_flags()
 	_check(run.deck_scaler[0].kills == 0 and run.team_power_bonus == 0.0, "a new run starts clean")
-	RunSave.load_into(run)
+	load("res://scripts/run_save.gd").load_into(run)
 	_check(int(run.deck_scaler[0].kills) == 6 and absf(float(run.deck_scaler[0].power) - 1.3401) < 0.0001 and absf(float(run.deck_scaler[0].mass) - 0.1) < 0.0001 and absf(float(run.deck_scaler[0].knock) - 0.05) < 0.0001, "per-figure growth round-trips")
 	_check(absf(run.team_power_bonus - 0.04) < 0.0001 and absf(run.team_knock_bonus - 0.06) < 0.0001, "team bonuses round-trip")
 	_check(run.growth_text(run.deck_scaler[0]).begins_with("x1.34 flick power") and run.growth_text(run.deck_scaler[0]).contains("6 kills"), "text: " + run.growth_text(run.deck_scaler[0]))
-	RunSave.delete()
+	load("res://scripts/run_save.gd").delete()
 	run.move_deck_slot(0, 1)
 	_check(int(run.deck_scaler[1].kills) == 6, "growth follows its figure when the deck is reordered")
 	run.replace_figure(1, scaler)
