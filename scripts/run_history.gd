@@ -101,6 +101,7 @@ static func is_seen(figure: FigureData) -> bool:
 static func record_run(run, won: bool) -> void:
 	_load()
 	var deck := []
+	run._sync_flags()
 	for i in run.deck.size():
 		deck.append({
 			"figure": run.deck[i].resource_path,
@@ -111,12 +112,19 @@ static func record_run(run, won: bool) -> void:
 			"finish_path": run.deck_finish[i].resource_path if run.deck_finish[i] != null else "",
 			"equipment_path": run.deck_equipment[i].resource_path if run.deck_equipment[i] != null else "",
 			"upgrade_state": [run.deck_upgrade[i].x, run.deck_upgrade[i].y],
+			"equipment2_path": run.deck_equipment2[i].resource_path if run.deck_equipment2[i] != null else "",
+			"locked": run.deck_locked[i],
+			"hardened": run.deck_hardened[i],
+			"growth": run.deck_scaler[i].duplicate(),
 		})
 	var relics := []
 	var relic_paths := []
 	for relic in run.relics:
 		relics.append(relic.display_name)
 		relic_paths.append(relic.resource_path)
+	var power_paths := []  # one entry per power slot ("" = empty), so the slots come back as they were
+	for power in run.powers:
+		power_paths.append(power.resource_path if power != null else "")
 	var picked := []
 	for figure in run.picked_figures:
 		picked.append({"figure": figure.resource_path, "name": figure.display_name})
@@ -139,6 +147,11 @@ static func record_run(run, won: bool) -> void:
 		"deck": deck,
 		"relics": relics,
 		"relic_paths": relic_paths,
+		"power_paths": power_paths,
+		"team_power_bonus": run.team_power_bonus,
+		"team_knock_bonus": run.team_knock_bonus,
+		"number": _data.runs.size() + 1,
+		"exact": true,  # saved with every field a sandbox copy needs (older entries only have names / part of it)
 		"picked": picked,
 	})
 	_save()
@@ -149,9 +162,26 @@ static func record_run(run, won: bool) -> void:
 ## Finished runs, newest first.
 static func runs() -> Array:
 	_load()
+	for i in _data.runs.size():
+		if not _data.runs[i].has("number"):
+			_data.runs[i]["number"] = i + 1  # (older entries: their place in the list)
 	var list: Array = _data.runs.duplicate()
 	list.reverse()
 	return list
+
+
+## How completely a history entry can be copied into the sandbox: "exact" (every field was recorded), "no_powers" (upgrades,
+## gear and relics were recorded, powers / second items / growth were not) or "names" (older: figure names, part of the gear).
+static func copy_quality(entry: Dictionary) -> String:
+	if bool(entry.get("exact", false)):
+		return "exact"
+	if entry.has("relic_paths"):
+		var has_states := true
+		for slot in entry.deck:
+			has_states = has_states and slot.has("upgrade_state")
+		if has_states:
+			return "no_powers"
+	return "names"
 
 
 ## {runs, wins, win_rate (0-1), furthest_act}.

@@ -155,13 +155,15 @@ func _details(entry: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## Opens the sandbox with this run's final team (figures with their finish, upgrade and equipment) on the deck
-## and its relics. Older history entries only have names, so gear is looked up by name for them.
+## Opens the sandbox with this run's final team: every figure with its upgrade path and tier, equipment (both Two Handed items,
+## permanent attachment), finish, Battle Hardened bonus and Scaler growth; the relics, the power slots, the Scaler team bonus,
+## the Ascension level and the act. A banner in the sandbox says whether the copy is exact or partial (older history entries).
 func _test_team(entry: Dictionary) -> void:
 	var config := RunManager.config
 	SandboxSetup.begin()
 	SandboxSetup.ascension = int(entry.get("ascension", 0))
 	SandboxSetup.act = clampi(int(entry.act) - 1, 0, config.acts - 1)
+	var quality := RunHistory.copy_quality(entry)
 	var deck_area := Rect2(90, 1360, 900, 300)  # (the Board's default deck strip)
 	var count: int = entry.deck.size()
 	for i in count:
@@ -183,15 +185,39 @@ func _test_team(entry: Dictionary) -> void:
 			for e in config.equipment_pool:
 				if e.display_name == slot.equipment:
 					item = e
+		var item2: EquipmentData = null
+		if slot.get("equipment2_path", "") != "" and ResourceLoader.exists(slot.equipment2_path):
+			item2 = load(slot.equipment2_path)
 		var state := RunManager.NO_UPGRADE
 		if slot.has("upgrade_state"):
 			state = Vector2i(int(slot.upgrade_state[0]), int(slot.upgrade_state[1]))
+		var growth := RunManager.new_growth()
+		if slot.get("growth", null) is Dictionary:
+			var saved: Dictionary = slot.growth
+			growth = {"kills": int(saved.get("kills", 0)), "power": float(saved.get("power", 1.0)),
+					"mass": float(saved.get("mass", 0.0)), "knock": float(saved.get("knock", 0.0))}
 		var pos := Vector2(deck_area.position.x + deck_area.size.x / count * (i + 0.5), deck_area.get_center().y)
-		SandboxSetup.entries.append({"data": data, "team": Figure.Team.PLAYER, "pos": pos, "equipment": item,
-				"finish": finish, "upgrade": state, "node": null})
+		SandboxSetup.entries.append({"data": data, "team": Figure.Team.PLAYER, "pos": pos, "equipment": item, "equipment2": item2,
+				"finish": finish, "upgrade": state, "node": null, "locked": bool(slot.get("locked", false)),
+				"hardened": float(slot.get("hardened", 0.0)), "growth": growth})
 	for relic in config.relic_pool:
 		var held: bool = entry.get("relic_paths", []).has(relic.resource_path) or (not entry.has("relic_paths") and entry.relics.has(relic.display_name))
 		if held:
 			SandboxSetup.player_relics.append(relic)
+	for path in entry.get("power_paths", []):
+		SandboxSetup.player_powers.append(load(path) if path != "" and ResourceLoader.exists(path) else null)  # (empty slots stay empty)
+	SandboxSetup.team_power_bonus = float(entry.get("team_power_bonus", 0.0))
+	SandboxSetup.team_knock_bonus = float(entry.get("team_knock_bonus", 0.0))
+	var detail := "%s, Act %d/%d" % ["Won" if entry.won else "Lost", int(entry.act), int(entry.get("acts", 3))]
+	var level_text := RunHistory.ascension_label(entry, config.ascension)
+	if level_text != "":
+		detail += ", " + level_text
+	var title := "RUN #%d TEAM - EXACT COPY" % int(entry.get("number", 0))
+	match quality:
+		"no_powers":
+			title = "RUN #%d TEAM - PARTIAL COPY - saved before powers and growth were recorded" % int(entry.get("number", 0))
+		"names":
+			title = "RUN #%d TEAM - PARTIAL COPY - this run was saved before upgrades were recorded" % int(entry.get("number", 0))
+	SandboxSetup.team_info = {"title": title, "detail": detail, "quality": quality}
 	SandboxSetup.prepare()
 	get_tree().change_scene_to_file(NodeScenes.COMBAT_SCENE)

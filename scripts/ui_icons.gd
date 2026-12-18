@@ -5,7 +5,7 @@ extends RefCounted
 ## Glyphs sit in square tiles (`IconTile`); change a glyph here and every tile follows.
 
 enum Glyph { BACK, NEXT, OPEN, CLOSE, CHECK, PLUS, MENU, MAP, BAG, SOUND, MUTE, STAR, SUN, COIN, SHIELD, DROP, AURA, LOCK,
-		DIAMOND, BOLT, TARGET, HOME, GEAR, SKULL, FLAG, CHEST, DOLLAR }
+		DIAMOND, BOLT, TARGET, HOME, GEAR, SKULL, FLAG, CHEST, DOLLAR, BOOK }
 
 ## Glyphs used for relic tiles (a relic always gets the same one, picked from its name).
 const RELIC_GLYPHS := [Glyph.STAR, Glyph.SUN, Glyph.COIN, Glyph.SHIELD, Glyph.DROP, Glyph.BOLT, Glyph.DIAMOND, Glyph.AURA,
@@ -142,6 +142,11 @@ static func draw(ci: CanvasItem, glyph: int, rect: Rect2, color: Color, bg: Colo
 		Glyph.FLAG:
 			s.call(Vector2(0.15, 0.0), Vector2(0.15, 1.0))
 			ci.draw_colored_polygon(_pts(box, [Vector2(0.15, 0.04), Vector2(0.95, 0.24), Vector2(0.15, 0.5)]), color)
+		Glyph.BOOK:  # an open book: two pages and a spine
+			ci.draw_colored_polygon(_pts(box, [Vector2(0.0, 0.12), Vector2(0.46, 0.2), Vector2(0.46, 0.95), Vector2(0.0, 0.85)]), color)
+			ci.draw_colored_polygon(_pts(box, [Vector2(1.0, 0.12), Vector2(0.54, 0.2), Vector2(0.54, 0.95), Vector2(1.0, 0.85)]), color)
+			s.call(Vector2(0.1, 0.38), Vector2(0.38, 0.44))
+			s.call(Vector2(0.9, 0.38), Vector2(0.62, 0.44))
 		Glyph.CHEST:
 			ci.draw_rect(Rect2(_at(box, Vector2(0.0, 0.3)), box.size * Vector2(1.0, 0.7)), color)
 			ci.draw_rect(Rect2(_at(box, Vector2(0.0, 0.3)), box.size * Vector2(1.0, 0.12)), bg)

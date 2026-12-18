@@ -38,6 +38,20 @@ func on_pierced(figure: Figure, source: Figure, rocket_id: int) -> bool:
 	return a or b
 
 
+func on_kill_made(figure: Figure, victim: Figure) -> void:
+	first.on_kill_made(figure, victim)
+	second.on_kill_made(figure, victim)
+
+
+func on_team_kill(figure: Figure, killer: Figure, victim: Figure) -> void:
+	first.on_team_kill(figure, killer, victim)
+	second.on_team_kill(figure, killer, victim)
+
+
+func get_ai_kill_bonus(figure: Figure) -> float:
+	return first.get_ai_kill_bonus(figure) + second.get_ai_kill_bonus(figure)
+
+
 func on_exploded(figure: Figure, source: Figure) -> void:
 	first.on_exploded(figure, source)
 	second.on_exploded(figure, source)

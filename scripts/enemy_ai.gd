@@ -637,6 +637,7 @@ func _score_attack(enemy: Figure, shape: CircleShape2D, direction: Vector2, spee
 		score = hit_player_bonus + kill_bonus * knocked_off * kill_weight + edge_bonus * edge_weight * pushed_toward_edge
 		if kill_weight > 1.0:
 			score += bloodluster_kill_bonus * knocked_off  # a kill earns a bonus flick
+		score += enemy.ability.get_ai_kill_bonus(enemy) * knocked_off  # Scaler: every kill makes it stronger
 		if other.ability.has_active_wall(other) and not _decoy_hides(enemy.team, other):
 			score += shield_break_bonus  # moving a Shieldon drops its wall (unless the AI does not know about it)
 		if _decoy_target(enemy.team, other):

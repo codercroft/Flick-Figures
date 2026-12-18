@@ -26,6 +26,21 @@ func on_stopped(_figure: Figure) -> void:
 	pass
 
 
+## This figure's own flick knocked `victim` off the table (Scaler: a kill; on its side's turn only, chain knock-offs count).
+func on_kill_made(_figure: Figure, _victim: Figure) -> void:
+	pass
+
+
+## Another figure of this figure's team made a kill (Scaler's Hype Man).
+func on_team_kill(_figure: Figure, _killer: Figure, _victim: Figure) -> void:
+	pass
+
+
+## Enemy AI only: extra score per unit of knock-off chance on a hit (Scaler values kills).
+func get_ai_kill_bonus(_figure: Figure) -> float:
+	return 0.0
+
+
 ## This figure was pushed by an explosion set off by `source`.
 func on_exploded(_figure: Figure, _source: Figure) -> void:
 	pass

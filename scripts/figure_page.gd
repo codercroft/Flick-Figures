@@ -56,6 +56,18 @@ func show_figure(data: FigureData) -> void:
 		add_child(view)
 		view.setup(data, Vector2i(-1, 0))  # (everything shows as available / locked: tap a box to read it)
 
+	if data.ability != null and "hype_rate" in data.ability and RunManager.in_run_screen():  # Scaler: its growth in the current run
+		var growth_lines: Array[String] = []
+		for slot in RunManager.deck.size():
+			if RunManager.deck[slot] == data:
+				var text := RunManager.growth_text(RunManager.scaler_growth(slot))
+				growth_lines.append("Your Scaler #%d: %s" % [growth_lines.size() + 1, text if text != "" else "no kills yet"])
+		if not growth_lines.is_empty():
+			add_child(_label("Growth this run", 38, UiStyle.INK))
+			for line in growth_lines:
+				add_child(_label(line, 32, UiStyle.INK_SOFT))
+		if RunManager.team_bonus_text() != "":
+			add_child(_label(RunManager.team_bonus_text(), 32, UiStyle.INK_SOFT))
 	add_child(_label("Your stats", 38, UiStyle.INK))
 	var stats := RunHistory.stats_for(data)
 	add_child(_label("Times picked: %d" % stats.picked, 32, UiStyle.INK_SOFT))

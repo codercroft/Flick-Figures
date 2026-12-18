@@ -22,6 +22,11 @@ var deck_locked: Array[bool] = []
 var deck_equipment2: Array[EquipmentData] = []
 ## Battle Hardened: knockback dealt each figure has gained (0.02 = +2%), per deck slot.
 var deck_hardened: Array[float] = []
+## Scaler growth per deck slot {kills, power, mass, knock} (see Figure.growth), parallel to `deck`, padded by _sync_flags.
+var deck_scaler: Array[Dictionary] = []
+## Scaler's Team Player path: run-wide flat bonuses for EVERY player figure (flick power, knockback dealt), kept for the run.
+var team_power_bonus := 0.0
+var team_knock_bonus := 0.0
 ## Clean Sheet: the next figure reward offers one extra choice, guaranteed Rare.
 var clean_sheet_rare := false
 var power_drop_chance := 0.25  # hidden per-run drop counters (RewardConfig.drop_*), saved with the run
@@ -173,6 +178,9 @@ func start_new_run(ascension_level := 0) -> void:
 	deck_locked.clear()
 	deck_equipment2.clear()
 	deck_hardened.clear()
+	deck_scaler.clear()
+	team_power_bonus = 0.0
+	team_knock_bonus = 0.0
 	clean_sheet_rare = false
 	power_drop_chance = config.rewards.drop_start_chance
 	equipment_drop_chance = config.rewards.drop_start_chance
@@ -883,6 +891,7 @@ func replace_figure(slot: int, new_figure: FigureData) -> void:
 		equipment_inventory.append(deck_equipment2[slot])
 		deck_equipment2[slot] = null
 	deck_hardened[slot] = 0.0  # (a replacement starts at +0%)
+	deck_scaler[slot] = new_growth()
 	deck_locked[slot] = false
 	deck_bruised[slot] = false
 	deck_finish[slot] = null
@@ -1196,6 +1205,49 @@ func average_hardened() -> float:
 	return total / deck_hardened.size()
 
 
+# --- Scaler ---
+
+static func new_growth() -> Dictionary:
+	return {"kills": 0, "power": 1.0, "mass": 0.0, "knock": 0.0}
+
+
+func scaler_growth(slot: int) -> Dictionary:
+	_sync_flags()
+	return deck_scaler[slot] if slot >= 0 and slot < deck.size() else new_growth()
+
+
+## Writes a live Scaler's growth back to its deck slot (called on every gain, so saves and history are current).
+func commit_growth(slot: int, growth: Dictionary) -> void:
+	_sync_flags()
+	if slot >= 0 and slot < deck.size():
+		deck_scaler[slot] = growth.duplicate()
+
+
+## "x1.34 flick power, 6 kills" (plus mass / knockback when upgraded), or "" for a figure that has not grown.
+static func growth_text(growth: Dictionary) -> String:
+	if int(growth.get("kills", 0)) == 0:
+		return ""
+	var parts: PackedStringArray = ["x%.2f flick power" % float(growth.power)]
+	if float(growth.mass) > 0.0:
+		parts.append("+%d%% mass" % roundi(float(growth.mass) * 100.0))
+	if float(growth.knock) > 0.0:
+		parts.append("+%d%% knockback" % roundi(float(growth.knock) * 100.0))
+	parts.append("%d kills" % int(growth.kills))
+	return ", ".join(parts)
+
+
+## True while a run is in progress (a map exists), so run-only info is shown in the Compendium opened from the top bar.
+func in_run_screen() -> bool:
+	return map != null and not deck.is_empty()
+
+
+## "SCALER BONUS +4% power, +3% knockback" (empty while there is no team bonus).
+func team_bonus_text() -> String:
+	if team_power_bonus <= 0.0 and team_knock_bonus <= 0.0:
+		return ""
+	return "SCALER BONUS +%d%% power, +%d%% knockback" % [roundi(team_power_bonus * 100.0), roundi(team_knock_bonus * 100.0)]
+
+
 # --- Small relic queries ---
 
 func relic_player_mass() -> float:
@@ -1248,6 +1300,10 @@ func _sync_flags() -> void:
 		deck_hardened.append(0.0)
 	while deck_hardened.size() > deck.size():
 		deck_hardened.pop_back()
+	while deck_scaler.size() < deck.size():
+		deck_scaler.append(new_growth())
+	while deck_scaler.size() > deck.size():
+		deck_scaler.pop_back()
 	while deck_bruised.size() > deck.size():
 		deck_bruised.pop_back()
 
@@ -1951,7 +2007,7 @@ func move_deck_slot(from: int, to: int) -> void:
 	if from == to or from < 0 or to < 0 or from >= deck.size() or to >= deck.size():
 		return
 	_sync_flags()
-	for list in [deck, deck_equipment, deck_finish, deck_upgrade, deck_locked, deck_bruised, deck_equipment2, deck_hardened]:
+	for list in [deck, deck_equipment, deck_finish, deck_upgrade, deck_locked, deck_bruised, deck_equipment2, deck_hardened, deck_scaler]:
 		var value = list.pop_at(from)
 		list.insert(to, value)
 	autosave()  # (does nothing while a node is being played)
@@ -1969,6 +2025,7 @@ func remove_deck_slot(slot: int) -> bool:
 		equipment_inventory.append(deck_equipment2[slot])
 	deck_equipment2.remove_at(slot)
 	deck_hardened.remove_at(slot)
+	deck_scaler.remove_at(slot)
 	deck_locked.remove_at(slot)
 	deck_bruised.remove_at(slot)
 	deck.remove_at(slot)

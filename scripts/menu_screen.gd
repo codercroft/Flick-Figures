@@ -79,5 +79,12 @@ func add_text(text: String, size := 32, color := UiStyle.INK_SOFT) -> Label:
 	return label
 
 
+## True when the screen is shown as an overlay on top of a run (the Compendium from the top bar): "back" closes it.
+var overlay := false
+
+
 func go_to_menu() -> void:
+	if overlay:
+		RunInfo.close_overlay()
+		return
 	get_tree().change_scene_to_file(NodeScenes.MENU_SCENE)

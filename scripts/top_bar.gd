@@ -50,6 +50,7 @@ func _ready() -> void:
 	if not SandboxSetup.active:  # (the sandbox has no run: no map, no inventory)
 		row.add_child(IconTile.make(UiIcons.Glyph.MAP, IconTile.Kind.BLACK, TILE, RunInfo.open_map))
 		row.add_child(IconTile.make(UiIcons.Glyph.BAG, IconTile.Kind.BLACK, TILE, RunInfo.open_inventory))
+		row.add_child(IconTile.make(UiIcons.Glyph.BOOK, IconTile.Kind.BLACK, TILE, RunInfo.open_compendium))
 
 	_sound_button = IconTile.make(UiIcons.Glyph.SOUND, IconTile.Kind.BLACK, TILE, AudioManager.toggle_mute)
 	_sound_button.add_to_group("no_ui_sound")  # (it plays its own tap when it turns sound on)

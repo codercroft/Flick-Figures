@@ -20,6 +20,10 @@ static var entries: Array[Dictionary] = []
 static var player_relics: Array[RelicData] = []
 static var enemy_relics: Array[RelicData] = []
 static var player_powers: Array[PowerData] = []
+## "Test team in sandbox" (Run History): {title, detail, quality} for the banner, and the run's Scaler team bonus.
+static var team_info := {}
+static var team_power_bonus := 0.0
+static var team_knock_bonus := 0.0
 static var ai_off := false
 static var free_flick := false
 static var sheet_open := true
@@ -47,6 +51,9 @@ static func begin() -> void:
 	player_relics.clear()
 	enemy_relics.clear()
 	player_powers.clear()
+	team_info = {}
+	team_power_bonus = 0.0
+	team_knock_bonus = 0.0
 	ai_off = false
 	free_flick = false
 	sheet_open = true
@@ -76,6 +83,8 @@ static func prepare() -> void:
 	run.deck_finish.clear()
 	run.deck_upgrade.clear()
 	run.relics.assign(player_relics)
+	run.team_power_bonus = team_power_bonus
+	run.team_knock_bonus = team_knock_bonus
 	run.powers.clear()
 	for i in run.power_slot_count():
 		run.powers.append(player_powers[i] if i < player_powers.size() else null)

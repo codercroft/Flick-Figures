@@ -125,6 +125,9 @@ var doused_rounds := 0
 var doused_full := 1
 var doused_multiplier := 1.0
 var placed_count := 0  # placements made this turn (Pinhead and Engineer can place more than one)
+## Scaler: this figure's permanent growth {kills, power (x), mass (flat share of base mass), knock (flat knockback dealt)}.
+## For a deck figure it is a copy of `RunManager.deck_scaler[deck_slot]` (written back on every gain); an enemy Scaler keeps its own.
+var growth := {"kills": 0, "power": 1.0, "mass": 0.0, "knock": 0.0}
 var battle_bonus := 0.0  # Battle Hardened: knockback dealt gained over the run (0.02 = +2%), set when the figure spawns
 var temp_dealt := 0.0  # extra knockback dealt until the end of the next turn (Rally's Hard Hitters)
 var temp_taken := 1.0  # knockback taken multiplier until the end of the next turn (Rally's Padded Ranks)
@@ -609,6 +612,8 @@ func _apply_dealt_bonus(other: Figure) -> void:
 	if knocked_off or other.knocked_off or other.team == team:
 		return
 	var bonus := ability.get_dealt_knockback_bonus(self, other) + temp_dealt + battle_bonus
+	if team == Team.PLAYER:
+		bonus += RunManager.team_knock_bonus  # Scaler's Team Player path (run-wide)
 	if bonus > 0.0:
 		ability.extra_hit_knockback(self, other, bonus)
 
@@ -653,6 +658,8 @@ func aura_flick_multiplier() -> float:
 		multiplier *= RunManager.enemy_relic_power(RunManager.combat, self)  # enemy relics (act 3 elites)
 	for source in _aura_sources():
 		multiplier *= source.ability.get_aura_flick_multiplier(source)
+	if team == Team.PLAYER:
+		multiplier *= 1.0 + RunManager.team_power_bonus  # Scaler's Team Player path (run-wide, flat)
 	multiplier *= shrunk_power * charge_power * shock_flick * (doused_flick if doused_rounds > 0 else 1.0)
 	multiplier *= enemy_aura_factor().y
 	for other in glue_partners():  # glued to an opposing figure: Glue Guy's Tar

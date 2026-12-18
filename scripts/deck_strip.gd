@@ -259,4 +259,7 @@ static func describe_slot(slot: int, replacing := true) -> String:
 			extras.append("Battle Hardened +%d%% knockback" % roundi(RunManager.hardened_bonus(slot) * 100.0))
 		if not extras.is_empty():
 			text += "\nHas " + ", ".join(extras)
+		var growth := RunManager.growth_text(RunManager.scaler_growth(slot))
+		if growth != "":
+			text += "\n" + growth
 	return text

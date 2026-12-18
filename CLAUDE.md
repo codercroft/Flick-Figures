@@ -357,3 +357,10 @@ Mobile game built in Godot 4 with GDScript.
 - Slime: `SlimeAbility.on_exploded` splits any Large/Medium piece. Slime grace uses the wall clock (`Time.get_ticks_msec`), so headless tests must wait real time.
 - `RunManager.last_fight_signature` / `_lineup_signature()`: a combat or elite never repeats the last fight's line-up (re-rolled in `_build_lineup`, saved in `RunSave`). New encounter pools must keep working with `_rejected_encounters`.
 - `FigureCard` draws its own wrapped text (never rely on Button autowrap inside containers).
+
+## Scaler, exact team copy, Compendium overlay (2026-12-18)
+
+- SCALER: `ScalerAbility` + `Figure.growth` {kills, power, mass, knock} + `RunManager.deck_scaler` (per slot, parallel arrays like `deck_hardened`: add new per-slot data to `_sync_flags`, `move_deck_slot`, `remove_deck_slot`, `replace_figure`, `RunSave`, Rewind snapshot and history). Kills come from `Main._count_kill` (only on the flicker's own side's turn) through the hooks `on_kill_made` / `on_team_kill`. Run-wide team bonuses: `RunManager.team_power_bonus` / `team_knock_bonus`.
+- Run History records every field of the final state (`exact: true`); `RunHistory.copy_quality` tells exact from partial copies; the sandbox shows `TeamBanner`. A new per-slot or per-run field must be added to `record_run`, `_test_team`, `SandboxSetup` / `Main.sandbox_spawn` and `tools/history_sandbox_test.gd`.
+- `RunInfo.open_compendium()`: the Compendium as an overlay (`MenuScreen.overlay`). Test scripts must call static helpers through the autoload instance (`run.growth_text`), never `RunManager.x` (does not compile in `-s` scripts).
+

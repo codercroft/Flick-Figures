@@ -2116,6 +2116,7 @@ func _spawn_players() -> void:
 				RunManager.deck_finish[i], RunManager.deck_upgrade[i], {"power": RunManager.config.minigames.bruised_power} if bruised else {})
 		figure.bruised = bruised
 		figure.battle_bonus = RunManager.hardened_bonus(i)  # Battle Hardened
+		figure.growth = RunManager.scaler_growth(i).duplicate()  # Scaler
 		figure.equipment_locked = RunManager.is_locked(i)
 		figure.deck_position = pos
 		figure.deck_slot = i
@@ -2132,9 +2133,16 @@ func _sandbox_spawn_entries() -> void:
 ## Sandbox: one placed figure. Player figures inside the deck strip start on deck; everything else on the board.
 func sandbox_spawn(entry: Dictionary) -> Figure:
 	var team: int = entry.team
-	var figure := _spawn_figure(team, entry.data, entry.pos, entry.equipment, entry.finish, entry.upgrade, entry.get("boost", {}))
+	var worn: EquipmentData = entry.equipment
+	var second: EquipmentData = entry.get("equipment2", null)
+	if worn != null and second != null and RunManager.equipment_slots() >= 2:
+		worn = EquipmentData.merged(worn, second)  # Two Handed: the exact team keeps both items
+	var figure := _spawn_figure(team, entry.data, entry.pos, worn, entry.finish, entry.upgrade, entry.get("boost", {}))
 	entry.node = figure
+	figure.growth = entry.get("growth", RunManager.new_growth()).duplicate()  # Scaler (an exact team copy keeps its growth)
 	if team == Figure.Team.PLAYER:
+		figure.battle_bonus = float(entry.get("hardened", 0.0))
+		figure.equipment_locked = bool(entry.get("locked", false))
 		figure.on_deck = board.deck_rect.has_point(entry.pos)
 		figure.deck_position = entry.pos
 		var slot: int = entry.get("slot", -1)
@@ -2150,6 +2158,10 @@ func sandbox_spawn(entry: Dictionary) -> Figure:
 			RunManager.deck_finish.append(entry.finish)
 			RunManager.deck_upgrade.append(entry.upgrade)
 		figure.deck_slot = slot
+		RunManager.commit_growth(slot, figure.growth)
+		RunManager.deck_equipment2[slot] = second
+		RunManager.deck_locked[slot] = figure.equipment_locked
+		RunManager.deck_hardened[slot] = figure.battle_bonus
 		_players.append(figure)
 	else:
 		_enemies.append(figure)
@@ -2430,6 +2442,11 @@ func _count_kill(fallen: Figure) -> void:
 		_nudge_kills[by] = int(_nudge_kills.get(by, 0)) + 1  # a Rally-nudged Bloodluster's kill
 	if is_instance_valid(_flicker) and fallen.team != _flicker.team:
 		_flick_kills += 1
+		if turret_side == _flicker.team and not fallen.data.decoy:  # Scaler: a kill only counts on the flicker's own side's turn
+			_flicker.ability.on_kill_made(_flicker, fallen)
+			for friend in (_players if _flicker.team == Figure.Team.PLAYER else _enemies):
+				if _is_alive(friend) and friend != _flicker:
+					friend.ability.on_team_kill(friend, _flicker, fallen)
 
 
 ## Eater: removes a figure outright, with the same bookkeeping as falling off the table (it counts as knocked off).
@@ -2561,6 +2578,7 @@ func _take_snapshot() -> void:
 			"shrunk": figure.shrunk, "shrunk_power": figure.shrunk_power, "frozen": figure.frozen_rounds, "bubble": figure.bubble_rounds,
 			"equipment": figure.equipment, "finish": figure.finish, "upgrade": figure.upgrade_state,
 			"scale": figure.scale_factors, "elite": figure.elite, "battle_bonus": figure.battle_bonus,
+			"growth": figure.growth.duplicate(), "deck_slot": figure.deck_slot,
 		})
 	var decoy_spots: Array[Vector2] = []
 	for decoy in _decoys:
@@ -2571,7 +2589,7 @@ func _take_snapshot() -> void:
 		for hand in _fat_man.hands:
 			if hand.is_alive() and hand.is_holding():
 				fat_held.append({"at": hand.global_position, "player": _players.find(hand.held)})
-	_snapshot = {"fat_held": fat_held, "decoys": decoy_spots, "fat_phase": _fat_man.phase if _fat_man != null else 0, "fat_hits": _fat_man.stomach.hits if _fat_man != null else 0, "player_flicks": player_flicks, "turns_done": player_turns_done, "figures": list, "boost": flick_boost, "extra": extra_turns, "enemy_flicks": _enemy_flicks}
+	_snapshot = {"team_power": RunManager.team_power_bonus, "team_knock": RunManager.team_knock_bonus, "fat_held": fat_held, "decoys": decoy_spots, "fat_phase": _fat_man.phase if _fat_man != null else 0, "fat_hits": _fat_man.stomach.hits if _fat_man != null else 0, "player_flicks": player_flicks, "turns_done": player_turns_done, "figures": list, "boost": flick_boost, "extra": extra_turns, "enemy_flicks": _enemy_flicks}
 
 
 ## Rewind: replaces every figure with a fresh copy from before the last flick (so knocked-off
@@ -2603,6 +2621,12 @@ func rewind() -> bool:
 		figure.shrunk_power = entry.get("shrunk_power", 1.0)
 		figure.deck_position = entry.deck_position
 		figure.battle_bonus = entry.get("battle_bonus", 0.0)
+		figure.growth = entry.get("growth", RunManager.new_growth()).duplicate()  # Scaler: the gains of the rewound turn are undone
+		figure.deck_slot = entry.get("deck_slot", -1)
+		if float(figure.growth.mass) > 0.0:
+			figure.mass = entry.mass / (1.0 + float(figure.growth.mass))  # (the ability multiplies the growth back in on its first frame)
+		if entry.team == Figure.Team.PLAYER and figure.deck_slot >= 0:
+			RunManager.commit_growth(figure.deck_slot, figure.growth)
 		figure.turn_flicks = entry.turn_flicks
 		if entry.team == Figure.Team.PLAYER:
 			figure.on_deck = entry.on_deck
@@ -2614,6 +2638,8 @@ func rewind() -> bool:
 			figure.freeze_for(entry.frozen)
 		if entry.bubble > 0:
 			figure.set_bubble(entry.bubble)
+	RunManager.team_power_bonus = _snapshot.get("team_power", RunManager.team_power_bonus)
+	RunManager.team_knock_bonus = _snapshot.get("team_knock", RunManager.team_knock_bonus)
 	player_flicks = _snapshot.player_flicks
 	player_turns_done = _snapshot.get("turns_done", player_turns_done)
 	flick_boost = _snapshot.boost

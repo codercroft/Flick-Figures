@@ -48,6 +48,9 @@ static func save(run, pending_node := -1) -> void:
 		"deck_equipment": _paths(run.deck_equipment),
 		"deck_equipment2": _paths(run.deck_equipment2),
 		"deck_hardened": run.deck_hardened.duplicate(),
+		"deck_scaler": run.deck_scaler.duplicate(true),
+		"team_power_bonus": run.team_power_bonus,
+		"team_knock_bonus": run.team_knock_bonus,
 		"deck_finish": _paths(run.deck_finish),
 		"deck_locked": run.deck_locked.duplicate(),
 		"deck_bruised": run.deck_bruised.duplicate(),
@@ -121,6 +124,16 @@ static func load_into(run) -> int:
 		run.deck_finish.append(_item(data, "deck_finish", i, FinishData))
 		# (a removed figure's replacement starts with no upgrades: the old tiers belonged to its old tree)
 		run.deck_upgrade.append(RunManager.NO_UPGRADE if removed else _upgrade_state(data, i, run.deck[i]))
+	run.deck_scaler.clear()
+	var growths: Array = data.get("deck_scaler", [])
+	for i in run.deck.size():
+		var growth := RunManager.new_growth()
+		if i < growths.size() and growths[i] is Dictionary:
+			growth = {"kills": int(growths[i].get("kills", 0)), "power": float(growths[i].get("power", 1.0)),
+					"mass": float(growths[i].get("mass", 0.0)), "knock": float(growths[i].get("knock", 0.0))}
+		run.deck_scaler.append(growth)
+	run.team_power_bonus = float(data.get("team_power_bonus", 0.0))
+	run.team_knock_bonus = float(data.get("team_knock_bonus", 0.0))
 	run.deck_locked.clear()
 	run.deck_bruised.clear()
 	for i in run.deck.size():

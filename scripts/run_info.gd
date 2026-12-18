@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## The overlay host (autoload "RunInfo"). Two overlays, both opened from the top bar:
 ##  - the MAP: this act's map as a view-only overlay showing where you are (Close returns to where you were);
-##  - the INVENTORY: a full screen (InventoryScreen) with the roster, equipment, powers and relics.
+##  - the INVENTORY: a full screen (InventoryScreen) with the roster, equipment, powers and relics;
+##  - the COMPENDIUM: the main menu's Compendium as an overlay (Back closes it).
 ## Opening either changes nothing by itself (the Inventory edits the deck only through its own controls, outside
 ## combat). Combat input is ignored while one is open (`is_open`, see main.gd).
 
@@ -16,6 +17,7 @@ var _map_panel := PanelContainer.new()
 var _map_mini := MapMini.new()
 var _map_detail := Label.new()
 var _inventory := InventoryScreen.new()
+var _compendium: Control  # the open Compendium overlay (built fresh each time it is opened)
 
 
 func _ready() -> void:
@@ -44,7 +46,19 @@ func open_inventory(tab := 0, selected = null) -> void:
 	_inventory.open(tab, selected)
 
 
+## Opens the Compendium (the same screen as the main menu's) on top of whatever is showing; Back closes it.
+func open_compendium() -> void:
+	close_overlay()
+	_compendium = load("res://scenes/compendium.tscn").instantiate()
+	_compendium.overlay = true
+	add_child(_compendium)
+	is_open = true
+
+
 func close_overlay() -> void:
+	if is_instance_valid(_compendium):
+		_compendium.queue_free()
+	_compendium = null
 	_map_root.visible = false
 	_inventory.visible = false
 	is_open = false

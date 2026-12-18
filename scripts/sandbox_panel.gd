@@ -46,6 +46,8 @@ func setup(combat: Node) -> void:
 	main.ui.skip_button.offset_top = _toolbar.offset_top - 80.0  # (the bonus-flick Skip button sits above the toolbar)
 	main.ui.skip_button.offset_bottom = _toolbar.offset_top - 10.0
 	_build_drawer()
+	if not SandboxSetup.team_info.is_empty():
+		add_child(TeamBanner.make(SandboxSetup.team_info, SandboxSetup.player_relics, RunManager.powers))
 	_refresh_buttons()
 	_update_status()
 	if SandboxSetup.pending_convert:
@@ -708,6 +710,8 @@ func _toggle_power(power: PowerData) -> void:
 	var list := SandboxSetup.player_powers
 	if list.has(power):
 		list.erase(power)
+	elif list.has(null):  # (an exact team copy keeps empty slots as nulls)
+		list[list.find(null)] = power
 	elif list.size() < RunManager.power_slot_count():
 		list.append(power)
 	_dirty = true

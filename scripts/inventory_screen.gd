@@ -164,6 +164,8 @@ func refresh() -> void:
 	_strip.drop_check = _equip_block_reason
 	_note.text = ("In combat: rearranging is locked, and equipping is locked until your turn (Costume Change)." if RunManager.relic_enables_combat_equip()
 			else "In combat: rearranging and equipping are locked. You can still look around and discard powers.") if in_combat else "Drag a figure to rearrange the deck. Drag an item onto a figure to equip it, or tap the item and then the figure. Tap an item's badge on a figure to unequip it."
+	if RunManager.team_bonus_text() != "":
+		_note.text += "\n" + RunManager.team_bonus_text()
 	_strip.refresh()
 	_fill_equipment(equip_locked)
 	_fill_powers()
@@ -471,6 +473,9 @@ func _figure_text(slot: int) -> String:
 		lines.append("Second item: %s - %s" % [item2.display_name, item2.description])
 	if RunManager.hardened_bonus(slot) > 0.0:
 		lines.append("Battle Hardened: +%d%% knockback dealt" % roundi(RunManager.hardened_bonus(slot) * 100.0))
+	var growth := RunManager.growth_text(RunManager.scaler_growth(slot))
+	if growth != "":
+		lines.append("Growth: " + growth)
 	if RunManager.is_bruised(slot):
 		lines.append("Bruised: -20% flick power in the next combat")
 	return "\n".join(lines)
