@@ -38,7 +38,19 @@ func on_round_ticked(_figure: Figure) -> void:
 
 
 func on_impact(figure: Figure, _other: Figure, speed: float, point: Vector2) -> void:
-	if _split or piece == null or speed < split_speed:
+	if speed < split_speed:
+		return
+	_do_split(figure, point)
+
+
+## Any explosion that reaches a Large or Medium slime splits it, whatever its force (Small ones have no `piece`).
+## The blast's center is stored on the figure by `Figure.blast` (`last_blast_center`).
+func on_exploded(figure: Figure, _source: Figure) -> void:
+	_do_split(figure, figure.last_blast_center)
+
+
+func _do_split(figure: Figure, point: Vector2) -> void:
+	if _split or piece == null or figure.knocked_off:
 		return
 	if Time.get_ticks_msec() - _created_ms < grace_ms:
 		return

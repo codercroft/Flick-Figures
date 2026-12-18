@@ -78,6 +78,10 @@ var flickable := true:
 		flickable = value
 		queue_redraw()
 var knocked_off := false
+## Center of the last explosion that reached this figure (Slime splits away from it).
+var last_blast_center := Vector2.ZERO
+## Frozen scenery that nothing moves (a limp Fat Man hand in phase 2): counts as resting, blasts skip it.
+var inert := false
 ## Fat Man's hand holds this figure: it cannot be flicked, hit or pushed, but still counts as alive.
 var held := false
 ## True from a Rally nudge until the figure stops: abilities treat the nudge like a flick (on_flicked ran), but it is not a real
@@ -638,10 +642,8 @@ func _on_body_entered(body: Node) -> void:
 			body.hit_by(self, wall_velocity)
 		elif body is GlassPanel and team == Team.PLAYER:  # glass panels: every separate player hit counts
 			(body as GlassPanel).hit_by(self, wall_velocity)
-		elif body is FatStomach and team == Team.PLAYER:  # Fat Man's stomach (counts a hit) and hands (drop what they hold)
+		elif body is FatStomach and team == Team.PLAYER:  # Fat Man's stomach (counts a hit)
 			(body as FatStomach).hit_by(self, wall_velocity)
-		elif body is FatHand and team == Team.PLAYER:
-			(body as FatHand).hit_by.call_deferred(self, wall_velocity)
 
 
 ## Flick power multiplier from teammates' auras (Crazy Man) that this figure stands inside.
@@ -788,6 +790,8 @@ func is_slow() -> bool:
 
 ## Settled: has been slow for several frames in a row (and is still slow).
 func is_resting() -> bool:
+	if inert:
+		return true  # a limp Fat Man hand: frozen scenery
 	if held:
 		return true  # in Fat Man's hand: not moving under physics (its slow-frame count is reset every frame by the carry)
 	return _slow_frames >= settle_frames and is_slow()
@@ -1042,13 +1046,14 @@ static func blast(tree: SceneTree, center: Vector2, blast_radius: float, force: 
 		rope.on_explosion(center, blast_radius, force, source_team)  # (a player explosion can snap a Nunchucks rope)
 	for node in tree.get_nodes_in_group("figures"):
 		var other := node as Figure
-		if other == source or other == spared or other.knocked_off or other.held:
+		if other == source or other == spared or other.knocked_off or other.held or other.inert:
 			continue
 		var offset := other.global_position - center
 		var distance := offset.length()
 		if distance >= blast_radius:
 			continue
 		var direction := offset.normalized() if distance > 0.01 else Vector2.UP
+		other.last_blast_center = center
 		if blast_immune(other, source_team):
 			other.ability.on_exploded.call_deferred(other, source)  # (it still reacts, e.g. a Bombo chain, but is not pushed)
 			continue

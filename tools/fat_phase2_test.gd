@@ -90,7 +90,7 @@ func _all() -> void:
 	print("The burst")
 	await _start([_entry(grunt, 0, Vector2(540, 1250)), _entry(grunt, 0, Vector2(700, 1250))], boss)
 	var fat = _main._fat_man
-	_check(fat != null and fat.phase == 1 and _main._enemies.is_empty(), "phase 1: no enemy figures")
+	_check(fat != null and fat.phase == 1 and _main._enemies.size() == 2 and fat.hands.size() == 2, "phase 1: the two hands are the only enemy figures")
 	var holder = fat.hands[0]
 	var held = _main._players[1]
 	fat._hold(held, holder)
@@ -106,13 +106,13 @@ func _all() -> void:
 	await _until(func(): return fat.phase == 2, 20.0)
 	await _frames(5)
 	_check(fat.phase == 2 and fat.stomach.bursting, "the stomach burst and phase 2 began")
-	_check(fat.slugger_pending and _main._enemies.is_empty() and not fat.defeated(), "Lil' Slugger waits for the end of the player's move (not defeated)")
+	_check(fat.slugger_pending and fat.slugger == null and not fat.defeated(), "Lil' Slugger waits for the end of the player's move (not defeated)")
 	await _until(func(): return fat.slugger != null and is_instance_valid(fat.slugger), 30.0)
-	_check(_main._enemies.size() == 1 and fat.slugger == _main._enemies[0], "Lil' Slugger is the only enemy")
+	_check(fat.slugger != null and _main._enemies.has(fat.slugger), "Lil' Slugger is an enemy (plus the two limp hands)")
 	_check(fat.hands[0].limp and fat.hands[1].limp and fat.held_figures().is_empty(), "the hands are limp and let go")
 	_check(not held.held and held.collision_layer != 0 and is_instance_valid(held), "the held figure dropped, free and solid")
 	_check(_main._enemy_flicks == 1, "1 enemy flick per turn")
-	_check(fat.hands[0].collision_layer != 0 and fat.stomach.collision_layer != 0, "limp hands and the burst stomach still block")
+	_check(fat.hands[0].figure.collision_layer != 0 and fat.stomach.collision_layer != 0, "limp hands and the burst stomach still block")
 	var sl = fat.slugger
 	_check(is_instance_valid(sl), "it is on the table")
 	_check(sl.global_position.y > fat.stomach.global_position.y + 250.0, "it burst out below the stomach toward the player's side")
@@ -189,7 +189,7 @@ func _all() -> void:
 	_check(_main.rewind(), "rewind works after the burst")
 	await _frames(5)
 	print("    phase ", fat.phase, " enemies ", _main._enemies.size(), " bursting ", fat.stomach.bursting, " hits ", fat.stomach.hits, "/", fat.stomach.hits_needed)
-	_check(fat.phase == 1 and _main._enemies.is_empty() and not fat.stomach.bursting and fat.stomach.hits == fat.stomach.hits_needed - 1, "back to phase 1 with the stomach whole")
+	_check(fat.phase == 1 and _main._enemies.size() == 2 and not fat.stomach.bursting and fat.stomach.hits == fat.stomach.hits_needed - 1, "back to phase 1 with the stomach whole")
 	_check(not fat.hands[0].limp, "the hands work again")
 
 	if is_instance_valid(_main):

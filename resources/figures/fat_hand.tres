@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FigureData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/abilities/fat_hand_ability.gd" id="2"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+display_name = "Fat Man's Hand"
+description = "A huge hand. Very heavy and hard to push, but it can be knocked off the table. Knock off both and Fat Man falls."
+label = ""
+color = Color(0.96, 0.76, 0.62, 1)
+radius = 62.0
+mass = 5.0
+bounce = 0.5
+damping_multiplier = 1.0
+flick_power_multiplier = 1.0
+knockback_taken_multiplier = 0.6
+accuracy = 0.8
+uneatable = true
+can_flick = false
+pays_income = false
+swap_immune = true
+ability = SubResource("Resource_1")
+boss_body = true

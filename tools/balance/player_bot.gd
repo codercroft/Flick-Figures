@@ -229,13 +229,23 @@ func _fallback_flick() -> void:
 func _fat_man_shot() -> void:
 	var fat = main._fat_man
 	var goal: Vector2 = fat.stomach.global_position
+	var target_hand = null  # a hand that holds a figure or sits near a side edge is worth a shot (knocking both off also wins phase 1)
+	var table: Rect2 = main.board.get_table_rect()
+	for hand in fat.alive_hands():
+		var edge := minf(hand.global_position.x - table.position.x, table.end.x - hand.global_position.x)
+		if hand.is_holding() or edge < 320.0:
+			target_hand = hand
+			goal = hand.global_position
+			break
 	var best = null
 	var best_clearance := -INF
 	for figure in main._flick_pool():
 		if not main._is_alive(figure) or not figure.flickable or figure.is_frozen() or figure.stunned_rounds != 0:
 			continue
 		var clearance := INF
-		for hand in fat.hands:
+		for hand in fat.alive_hands():
+			if hand == target_hand:
+				continue
 			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(hand.global_position, figure.global_position, goal)
 			clearance = minf(clearance, closest.distance_to(hand.global_position) - hand.radius - figure.radius)
 		if clearance > best_clearance:

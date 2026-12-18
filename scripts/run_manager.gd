@@ -66,6 +66,11 @@ var used_events: Array[EventData] = []
 ## gets compatible gear), then the flag clears. `penalty_text` says what happened (shown in the combat banner).
 ## The first combat of a run is always 4 Grunts (no encounter); this is set once it has been entered.
 var first_combat_played := false
+## Line-up signature of the last fight won (`_lineup_signature()`); the next combat or elite is never built with the same one.
+var last_fight_signature := ""
+## Encounters rejected while re-rolling a repeat (cleared when a node is entered), and the re-roll count.
+var _rejected_encounters: Array[EncounterData] = []
+var _lineup_retries := 0
 ## Regular combats started this run (the first act-1 ones are the easy start).
 var regular_combats_played := 0
 ## True while building the lineup of an easy-start combat (act 1, one of the first regular combats).
@@ -194,6 +199,7 @@ func start_new_run(ascension_level := 0) -> void:
 	fought_elites.clear()
 	used_events.clear()
 	first_combat_played = false
+	last_fight_signature = ""
 	regular_combats_played = 0
 	harder_fight = false
 	harder_note = ""
@@ -563,6 +569,8 @@ func enter_node(id: int) -> bool:
 	RunSave.set_pending(id)  # (quitting inside it: Continue enters it again from the start)
 	match node.type:
 		MapNode.Type.COMBAT, MapNode.Type.ELITE, MapNode.Type.BOSS:
+			_rejected_encounters.clear()
+			_lineup_retries = 0
 			_build_lineup()
 			RunHistory.mark_seen_all(enemies)  # (faced as an enemy: unlocks it in the Compendium)
 			if node.type == MapNode.Type.BOSS:
@@ -597,6 +605,8 @@ func finish_node() -> void:
 ## last act's boss (the run is won); the caller then shows the end screen instead of rewards.
 func combat_won() -> bool:
 	clear_bruises()  # (Bruised only lasts for one combat)
+	if not SandboxSetup.active:
+		last_fight_signature = _lineup_signature()
 	if node != null and node.type == MapNode.Type.ELITE and current_encounter != null and not SandboxSetup.active:
 		fought_elites.erase(current_encounter)  # (most recent goes to the back)
 		fought_elites.append(current_encounter)
@@ -1347,6 +1357,24 @@ func run_over_text(won: bool) -> String:
 
 ## Builds the enemies for the current node. Within an act the lineup ramps from all grunts at the
 ## first column to all non-grunts at the last; elites have stronger figures and an extra flick.
+## The fight's identity: the sorted enemy figures with their boosts and forced gear (names do not matter, so a Grunt-only encounter equals plain Grunts).
+func _lineup_signature() -> String:
+	var parts: Array[String] = []
+	for i in enemies.size():
+		var part: String = str(enemies[i].resource_path)
+		if i < enemy_boosts.size() and not enemy_boosts[i].is_empty():
+			part += str(enemy_boosts[i])
+		if i < enemy_forced_equipment.size() and enemy_forced_equipment[i] != null:
+			part += "e" + str(enemy_forced_equipment[i].resource_path)
+		if i < enemy_forced_finish.size() and enemy_forced_finish[i] != null:
+			part += "f" + str(enemy_forced_finish[i].resource_path)
+		if i < enemy_forced_upgrade.size() and enemy_forced_upgrade[i].x >= 0:
+			part += "u" + str(enemy_forced_upgrade[i])
+		parts.append(part)
+	parts.sort()
+	return "|".join(parts)
+
+
 func _build_lineup() -> void:
 	enemies.clear()
 	enemy_elite.clear()
@@ -1444,6 +1472,17 @@ func _build_lineup() -> void:
 		enemy_forced_finish.append(null)
 	while enemy_forced_upgrade.size() < enemies.size():
 		enemy_forced_upgrade.append(NO_UPGRADE)
+	# NEVER THE SAME FIGHT TWICE IN A ROW: an identical line-up to the last fight won is re-rolled (a few tries).
+	if (node.type == MapNode.Type.COMBAT or node.type == MapNode.Type.ELITE) and sandbox_encounter == null and not SandboxSetup.active \
+			and last_fight_signature != "" and _lineup_signature() == last_fight_signature and _lineup_retries < 12:
+		_lineup_retries += 1
+		if current_encounter != null:
+			_rejected_encounters.append(current_encounter)
+			used_encounters.erase(current_encounter)
+		if node.type == MapNode.Type.COMBAT:
+			regular_combats_played -= 1  # (the retry counts the combat again)
+		_build_lineup()
+		return
 	if node.type == MapNode.Type.BOSS:
 		_apply_boss_upgrades()
 	# Ascension 5 (Hardened Elites): every enemy of an elite carries a fitting item.
@@ -1682,6 +1721,9 @@ func _pick_encounter() -> EncounterData:
 	if choices.is_empty():
 		return null
 	var last: EncounterData = fought_elites.back() if not fought_elites.is_empty() else null
+	var open: Array[EncounterData] = choices.filter(func(e): return not _rejected_encounters.has(e))
+	if not open.is_empty():
+		choices = open
 	var pool: Array[EncounterData] = choices.filter(func(e): return e != last)
 	if pool.is_empty():
 		pool = choices  # (the act has a single elite)
@@ -1703,6 +1745,9 @@ func _pick_regular_encounter() -> EncounterData:
 		for encounter in all_here:
 			used_encounters.erase(encounter)
 		fresh = all_here
+	var open: Array[EncounterData] = fresh.filter(func(e): return not _rejected_encounters.has(e))
+	if not open.is_empty():
+		fresh = open
 	if fresh.is_empty():
 		return null
 	var chosen: EncounterData = fresh.pick_random()
@@ -2027,7 +2072,10 @@ func easy_start_active() -> bool:
 func _pick_easy_encounter() -> EncounterData:
 	var pool: Array[EncounterData] = []
 	for encounter in config.easy_encounters:
-		pool.append(encounter)
+		if not _rejected_encounters.has(encounter):
+			pool.append(encounter)
+	if pool.is_empty():
+		pool.assign(config.easy_encounters)
 	return pool.pick_random() if not pool.is_empty() else null
 
 

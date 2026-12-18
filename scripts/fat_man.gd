@@ -8,11 +8,14 @@ extends Node2D
 ## hand at >= `FatHand.drop_hit_speed` (it drops the figure there). main.gd calls take_turn() as the whole enemy action and
 ## waits for the board to settle afterwards.
 
+signal hand_lost(remaining: int)
+## Both hands are off the table: he loses his grip and falls (phase 2 starts, see Main._start_phase_two).
+signal hands_lost
+
 ## The stomach: radius, and how far its centre is below the top of the board (px).
 @export var stomach_radius := 290.0
 @export var stomach_center_y := 30.0
-## The hands: size, and where they rest (px sideways from the middle, px below the top of the board). They are solid there.
-@export var hand_radius := 62.0
+## The hands (very heavy enemy figures, data `fat_hand.tres`): where they start (px sideways from the middle, px below the top).
 @export var hand_home_dx := 260.0
 @export var hand_home_y := 410.0
 ## A grab only goes for a figure this close (px) to the hand's resting spot.
@@ -41,6 +44,7 @@ var slugger: Figure
 var slugger_pending := false  # phase 2 has begun but Lil' Slugger has not burst out yet (it does when the player's move is over)
 var stomach: FatStomach
 var hands: Array[FatHand] = []
+var hand_spots: Array[Vector2] = []  # where Main spawns the two hand figures
 var _thrown: Figure
 
 
@@ -50,12 +54,82 @@ func build(board_rect: Rect2, hits_needed: int) -> void:
 	add_child(stomach)
 	stomach.setup(stomach_radius, hits_needed)
 	stomach.global_position = Vector2(center_x, board_rect.position.y + stomach_center_y)
+	hand_spots.clear()
 	for side in [-1.0, 1.0]:
-		var hand := FatHand.new()
-		add_child(hand)
-		hand.setup(hand_radius, Vector2(center_x + side * hand_home_dx, board_rect.position.y + hand_home_y))
-		hand.dropped.connect(_on_dropped)
-		hands.append(hand)
+		hand_spots.append(Vector2(center_x + side * hand_home_dx, board_rect.position.y + hand_home_y))
+
+
+## Main spawned a hand figure: wrap it (the left hand first).
+func bind_hand(body: Figure) -> FatHand:
+	var hand := FatHand.new()
+	hand.bind(body)
+	hand.dropped.connect(_on_dropped)
+	hands.append(hand)
+	return hand
+
+
+## After a Rewind every figure is new: pick the hands up again (and re-hold what the snapshot says they held).
+func rebind_hands(bodies: Array, holds: Array) -> void:
+	hands.clear()
+	_thrown = null
+	var found: Array[Figure] = []
+	for body in bodies:
+		if body.ability is FatHandAbility:
+			found.append(body)
+	found.sort_custom(func(a: Figure, b: Figure) -> bool: return a.global_position.x < b.global_position.x)  # (left hand first)
+	for body in found:
+		var hand := bind_hand(body)
+		if phase == 2:
+			hand.go_limp()
+			continue
+		for hold in holds:  # (the hand that was at that spot held that figure)
+			if hold.at.distance_to(body.global_position) < 2.0 and is_instance_valid(hold.figure):
+				_hold(hold.figure, hand)
+
+
+func alive_hands() -> Array[FatHand]:
+	var list: Array[FatHand] = []
+	for hand in hands:
+		if hand.is_alive():
+			list.append(hand)
+	return list
+
+
+func _physics_process(_delta: float) -> void:
+	var combat = RunManager.combat
+	var table: Rect2 = combat.board.get_table_rect() if combat != null else Rect2()
+	for hand in hands.duplicate():
+		if hand.dead:
+			continue
+		if not is_instance_valid(hand.figure) or hand.figure.knocked_off:
+			_hand_died(hand)
+			continue
+		if table.has_point(hand.figure.global_position):
+			hand.last_inside = hand.figure.global_position
+		if hand.is_holding():
+			hand.held.teleport_to(hand.global_position)  # (the held figure rides in the palm)
+
+
+## A hand was knocked off the table: it is gone, and what it held drops where it was. With both gone he falls.
+func _hand_died(hand: FatHand) -> void:
+	hand.dead = true
+	if is_instance_valid(hand.held):
+		var figure: Figure = hand.held
+		hand.held = null
+		var table: Rect2 = RunManager.combat.board.get_table_rect()
+		var inset := figure.radius + 12.0
+		var spot := Vector2(clampf(hand.last_inside.x, table.position.x + inset, table.end.x - inset),
+				clampf(hand.last_inside.y, table.position.y + inset, table.end.y - inset))
+		figure.teleport_to(spot)
+		figure.on_deck = false
+		_release(figure)
+		figure.flickable = bool(figure.get_meta("fat_flickable", true))
+		figure.show_popup("Dropped!", Color(0.6, 1.0, 0.6))
+	if phase != 1:
+		return
+	hand_lost.emit(alive_hands().size())
+	if alive_hands().is_empty():
+		hands_lost.emit()
 
 
 ## The fight is won when phase 2 is on and Lil' Slugger is off the table.
@@ -64,13 +138,17 @@ func defeated() -> bool:
 
 
 ## The stomach burst: the hands go limp (a held figure is dropped safely on the spot) and phase 2 begins. Main spawns the Slugger.
-func start_phase_two() -> void:
+func start_phase_two(by_hands := false) -> void:
 	phase = 2
 	for hand in hands:
+		if hand.dead:
+			continue
 		if hand.is_holding():
 			_drop_safely(hand)
 		hand.go_limp()
 	_thrown = null
+	if by_hands:
+		stomach.fall_back()  # (both hands are gone: he loses his grip, falls back and is out of the fight)
 
 
 ## Rewind to before the burst: a working Fat Man again, the stomach with `hits` hits.
@@ -93,7 +171,7 @@ func held_figures() -> Array[Figure]:
 
 func _holder() -> FatHand:
 	for hand in hands:
-		if hand.is_holding():
+		if hand.is_alive() and hand.is_holding():
 			return hand
 	return null
 
@@ -116,7 +194,7 @@ func _grab(players: Array[Figure], table: Rect2) -> String:
 		if not is_instance_valid(figure) or figure.knocked_off or figure.held:
 			continue
 		var hand := _nearest_hand(figure.global_position)
-		if hand == null or hand.home.distance_to(figure.global_position) > grab_reach:
+		if hand == null or hand.global_position.distance_to(figure.global_position) > grab_reach:
 			continue
 		var score := grab_score(figure, table)
 		if score > best_score:
@@ -125,6 +203,7 @@ func _grab(players: Array[Figure], table: Rect2) -> String:
 			best_hand = hand
 	if best == null:
 		return "Fat Man has nothing in reach"
+	best_hand.home = best_hand.global_position
 	best_hand.set_solid(false)
 	var tween := create_tween()
 	tween.tween_property(best_hand, "global_position", best.global_position, reach_seconds).set_trans(Tween.TRANS_QUAD)
@@ -156,9 +235,9 @@ func _nearest_hand(point: Vector2) -> FatHand:
 	var best: FatHand = null
 	var best_distance := INF
 	for hand in hands:
-		if hand.is_holding():
+		if not hand.is_alive() or hand.is_holding():
 			continue
-		var distance := hand.home.distance_to(point)
+		var distance := hand.global_position.distance_to(point)
 		if distance < best_distance:
 			best_distance = distance
 			best = hand
@@ -199,6 +278,7 @@ func _throw(hand: FatHand, players: Array[Figure], table: Rect2, ai: EnemyAI) ->
 	var figure: Figure = hand.held
 	var choice := choose_throw(figure, hand.global_position, players, table, ai)
 	var direction: Vector2 = choice.direction
+	hand.home = hand.global_position
 	hand.set_solid(false)
 	var windup := create_tween()
 	windup.tween_property(hand, "global_position", hand.home - direction * 45.0, windup_seconds)
@@ -302,7 +382,7 @@ func _on_dropped(hand: FatHand) -> void:
 		return
 	var figure: Figure = hand.held
 	hand.held = null
-	var side := signf(hand.home.x - stomach.global_position.x)
+	var side := signf(hand.global_position.x - stomach.global_position.x)
 	figure.teleport_to(hand.global_position + Vector2(side * (hand.radius + figure.radius + 8.0), 0.0))
 	figure.on_deck = false
 	_release(figure)

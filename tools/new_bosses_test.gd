@@ -204,7 +204,7 @@ func _fat_man(grunt, fat_boss) -> void:
 	await _start([_entry(grunt, 0, Vector2(540, 1500)), _entry(grunt, 0, Vector2(300, 1500)), _entry(grunt, 0, Vector2(780, 1500))], fat_boss, false)
 	var fat = _main._fat_man
 	_check(fat != null and fat.stomach.remaining() == 7 and fat.hands.size() == 2, "stomach (7 hits) and two hands are built")
-	_check(_main._enemies.is_empty(), "no enemy figures")
+	_check(_main._enemies.size() == 2 and _main._enemies.all(func(e): return e.data.display_name.begins_with("Fat Man")), "the only enemy figures are the two hands")
 	var stomach = fat.stomach
 	var p0 = _main._players[0]
 	var stomach_pos: Vector2 = stomach.global_position
@@ -246,9 +246,9 @@ func _fat_man(grunt, fat_boss) -> void:
 	await _frames(2)
 	_check(held.held and held.collision_layer == 0, "a held figure cannot be hit")
 	_check(not _main._flick_pool().has(held), "a held figure cannot be flicked")
-	hand.hit_by(hitter, Vector2(0, -300))
+	hand.figure.ability.on_impact(hand.figure, hitter, 300.0, Vector2.ZERO)
 	_check(hand.is_holding(), "a soft hit does not make it drop the figure")
-	hand.hit_by(hitter, Vector2(0, -1500))
+	hand.figure.ability.on_impact(hand.figure, hitter, 1500.0, Vector2.ZERO)
 	await _frames(2)
 	_check(not held.held and not hand.is_holding(), "a hard hit makes the hand drop it")
 	_check(held.collision_layer != 0 and not held.freeze, "a dropped figure is a normal figure again")

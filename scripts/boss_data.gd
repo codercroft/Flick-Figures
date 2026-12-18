@@ -48,6 +48,8 @@ extends Resource
 ## Fat Man: no figure bodies, a fixed stomach with two hands (see FatMan). `fat_man_hits` = player hits on the stomach to win.
 @export var fat_man := false
 @export var fat_man_hits := 7
+## Fat Man's hands: a very heavy enemy figure each (knock both off the table and he falls).
+@export var fat_hand: FigureData
 ## The Expandler: the back and both side edges are walled with breakable glass panels (GlassPanel): `glass_across` along the
 ## back, `glass_down` along each side, each needing `glass_hits` separate player hits (+`AscensionConfig.glass_extra_hits` from
 ## Boss Upgrades). The player's bottom edge stays open.

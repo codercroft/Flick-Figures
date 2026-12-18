@@ -10,9 +10,8 @@ extends FigureAbility
 ## Shrapnel path: its explosion also sets off allied explosives.
 @export var sets_off_allies := false
 ## Growing Explosion (Shrapnel tier 3): each explosion makes the next one this much stronger (0.1 = +10%, stacking), for the
-## rest of the combat, up to `max_growth` times the base force. 0 = off.
+## rest of the combat, with no limit. 0 = off.
 @export var growth_per_explosion := 0.0
-@export var max_growth := 3.0
 
 var _exploded := false
 var _growth := 1.0  # the current force multiplier from Growing Explosion
@@ -39,7 +38,7 @@ func detonate(figure: Figure) -> void:
 func _blast(figure: Figure) -> void:
 	figure.explode(explosion_radius, explosion_force * _growth)
 	if growth_per_explosion > 0.0:
-		_growth = minf(_growth * (1.0 + growth_per_explosion), max_growth)
+		_growth *= 1.0 + growth_per_explosion
 
 
 func get_ai_blast(_figure: Figure) -> Dictionary:

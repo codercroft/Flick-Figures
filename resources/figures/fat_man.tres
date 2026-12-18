@@ -7,7 +7,7 @@
 script = ExtResource("1")
 sprite = ExtResource("9_sprite")
 display_name = "Fat Man"
-description = "A huge fixed stomach with two hands. Hit the stomach to win; his hands grab your figures and throw them."
+description = "A huge fixed stomach with two hands. Burst the stomach or knock off both hands; his hands grab your figures and throw them."
 label = "FM"
 icon = 39
 color = Color(0.95, 0.75, 0.62, 1)

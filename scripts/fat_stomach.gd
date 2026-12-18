@@ -21,6 +21,8 @@ var hits_needed := 4
 var hits := 0
 var _touching := {}  # instance id -> Figure in continuous contact (counts once until it separates)
 var bursting := false  # true from the burst on
+var _rest_position := Vector2.ZERO
+var _fall_tween: Tween
 var _burst_t := 0.0:
 	set(value):
 		_burst_t = value
@@ -116,8 +118,33 @@ func _burst_open() -> void:
 	burst.emit()
 
 
+## Both hands are gone: Fat Man loses his grip and falls back (it shrinks and fades away, nothing can touch it any more).
+func fall_back() -> void:
+	_rest_position = global_position
+	collision_layer = 0
+	remove_from_group("fat_stomach")  # (blasts no longer count)
+	_touching.clear()
+	_popup("HE FALLS!")
+	if _fall_tween != null:
+		_fall_tween.kill()
+	_fall_tween = create_tween().set_parallel(true)
+	_fall_tween.tween_property(self, "scale", Vector2(0.55, 0.55), 1.1).set_trans(Tween.TRANS_QUAD)
+	_fall_tween.tween_property(self, "global_position:y", _rest_position.y - 200.0, 1.1).set_trans(Tween.TRANS_QUAD)
+	_fall_tween.tween_property(self, "modulate:a", 0.0, 1.1)
+	_fall_tween.chain().tween_callback(func(): visible = false)
+
+
 ## Back to a whole stomach with `new_hits` hits counted (Rewind to before the burst).
 func restore(new_hits: int) -> void:
+	if _fall_tween != null:
+		_fall_tween.kill()
+		_fall_tween = null
+		global_position = _rest_position
+	scale = Vector2.ONE
+	modulate = Color.WHITE
+	visible = true
+	collision_layer = Figure.LAYER_ARENA
+	add_to_group("fat_stomach")
 	hits = clampi(new_hits, 0, hits_needed)
 	bursting = defeated()
 	_burst_t = 0.0

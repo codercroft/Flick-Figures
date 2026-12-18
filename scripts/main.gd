@@ -198,7 +198,7 @@ func _ready() -> void:
 	if RunManager.boss != null and RunManager.boss.glass_edges and RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS:
 		banner.append("Break the glass (%d hits a panel) to knock him off" % RunManager.glass_hits_needed)
 	if RunManager.boss != null and RunManager.boss.fat_man and RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS:
-		banner.append("Hit his stomach %d times (one hit per flick)" % RunManager.fat_man_hits_needed)
+		banner.append("Hit his stomach %d times, or knock both hands off the table" % RunManager.fat_man_hits_needed)
 	if not banner.is_empty():
 		ui.show_banner(banner, Color(1.0, 0.82, 0.25) if (RunManager.encounter_name != "" or boss_fight) else Color.WHITE)
 	_fit_world(TopBar.height(), BOTTOM_UI_HEIGHT + insets.bottom + (SandboxPanel.STRIP_RESERVE if SandboxSetup.active else 0.0))
@@ -217,6 +217,9 @@ func _ready() -> void:
 		arena.add_child(_fat_man)
 		_fat_man.build(board.board_rect, RunManager.fat_man_hits_needed)
 		_fat_man.stomach.burst.connect(func(): _start_phase_two.call_deferred())  # (a physics callback set it off)
+		_fat_man.hands_lost.connect(func(): _start_phase_two.call_deferred(true))  # (both hands knocked off: he falls)
+		_fat_man.hand_lost.connect(_on_fat_hand_lost)
+		_spawn_fat_hands()
 	_enemy_flicks = maxi(RunManager.enemy_flicks_per_turn, 1)
 	board.show_deck_line = _has_creeper()
 	_find_wizard()
@@ -1278,17 +1281,36 @@ func _fat_man_turn(serial: int) -> bool:
 ## the enemy turn: spawning it mid-flick let the very flick that burst the stomach knock it off). The burst turn is its entrance, so
 ## it does not flick that turn. The burst stomach and the limp hands stay as solid scenery. Without a phase 2 figure the burst ends
 ## the fight.
-func _start_phase_two() -> void:
+func _start_phase_two(by_hands := false) -> void:
 	if _fat_man == null or _fat_man.phase == 2:
 		return
-	_fat_man.start_phase_two()
+	_fat_man.start_phase_two(by_hands)
 	if RunManager.boss == null or RunManager.boss.phase_two_figure == null:
 		_fat_man.slugger_pending = false
 		_check_game_over()
 		return
 	_fat_man.slugger_pending = true
 	var lines: Array[String] = ["Phase 2!", "Knock Lil' Slugger off the table"]
+	if by_hands:
+		lines.insert(0, "Fat Man loses his grip and falls back!")
 	ui.show_banner(lines, Color(1.0, 0.6, 0.3))
+
+
+## Spawns Fat Man's two hands as very heavy enemy figures (they stay where they land; knock both off and he falls).
+func _spawn_fat_hands() -> void:
+	var data: FigureData = RunManager.boss.fat_hand
+	if data == null:
+		data = load("res://resources/figures/fat_hand.tres")
+	for spot in _fat_man.hand_spots:
+		var body := _spawn_figure(Figure.Team.ENEMY, data, spot, null, null, RunManager.NO_UPGRADE, {})
+		_enemies.append(body)
+		_fat_man.bind_hand(body)
+
+
+func _on_fat_hand_lost(remaining: int) -> void:
+	if remaining > 0:
+		var lines: Array[String] = ["A hand is knocked off!", "One more and he falls"]
+		ui.show_banner(lines, Color(1.0, 0.7, 0.4))
 
 
 ## Lil' Slugger bursts out below the stomach, toward the player's side, and becomes the only enemy.
@@ -2544,7 +2566,12 @@ func _take_snapshot() -> void:
 	for decoy in _decoys:
 		if _is_alive(decoy):
 			decoy_spots.append(decoy.global_position)
-	_snapshot = {"decoys": decoy_spots, "fat_phase": _fat_man.phase if _fat_man != null else 0, "fat_hits": _fat_man.stomach.hits if _fat_man != null else 0, "player_flicks": player_flicks, "turns_done": player_turns_done, "figures": list, "boost": flick_boost, "extra": extra_turns, "enemy_flicks": _enemy_flicks}
+	var fat_held: Array = []
+	if _fat_man != null:  # (which player figure each hand holds: where the hand was, and the index in `_players`)
+		for hand in _fat_man.hands:
+			if hand.is_alive() and hand.is_holding():
+				fat_held.append({"at": hand.global_position, "player": _players.find(hand.held)})
+	_snapshot = {"fat_held": fat_held, "decoys": decoy_spots, "fat_phase": _fat_man.phase if _fat_man != null else 0, "fat_hits": _fat_man.stomach.hits if _fat_man != null else 0, "player_flicks": player_flicks, "turns_done": player_turns_done, "figures": list, "boost": flick_boost, "extra": extra_turns, "enemy_flicks": _enemy_flicks}
 
 
 ## Rewind: replaces every figure with a fresh copy from before the last flick (so knocked-off
@@ -2599,12 +2626,19 @@ func rewind() -> bool:
 		if figure.turn_flicks > 0 and _has_flick_left(figure):
 			_bonus_figure = figure  # it was Speedo's extra flick: offer it again
 			figure.flickable = true
-	if _fat_man != null:  # Fat Man: back to the snapshot's phase (a burst can be rewound; Lil' Slugger is a new figure then)
+	if _fat_man != null:  # Fat Man: back to the snapshot's phase (a burst or a fall can be rewound; the hands and Lil' Slugger are new figures)
 		if _snapshot.get("fat_phase", 1) == 1:
 			if _fat_man.phase == 2 or _fat_man.stomach.hits != _snapshot.get("fat_hits", 0):
 				_fat_man.restore_phase_one(_snapshot.get("fat_hits", 0))
-		else:
-			_fat_man.slugger = _enemies[0] if not _enemies.is_empty() else null
+		_fat_man.slugger = null
+		for enemy in _enemies:
+			if enemy.data == RunManager.boss.phase_two_figure or enemy.base_data == RunManager.boss.phase_two_figure:
+				_fat_man.slugger = enemy
+		var holds: Array = []
+		for entry in _snapshot.get("fat_held", []):
+			if entry.player >= 0 and entry.player < _players.size():
+				holds.append({"at": entry.at, "figure": _players[entry.player]})
+		_fat_man.rebind_hands(_enemies, holds)
 	_snapshot = {}
 	_find_wizard()  # (the Wizard is a new figure now)
 	_downula = null

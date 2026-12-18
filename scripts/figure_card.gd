@@ -37,8 +37,10 @@ func setup(figure_data: FigureData, card_height: float, text_override := "", fon
 	_structured = text_override == "" and data != null
 	alignment = HORIZONTAL_ALIGNMENT_LEFT
 	vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	clip_text = false
+	# The text of every card is DRAWN BY HAND (wrapped to the card's width, see _draw_plain_text). The Button's own autowrap
+	# computes its minimum height from a width of about zero on the first layout pass, which stretched single cards huge.
+	autowrap_mode = TextServer.AUTOWRAP_OFF
+	clip_text = true
 	add_to_group("keep_case")
 	_desc_font = UiStyle.body_font()
 	if _structured:
@@ -48,9 +50,8 @@ func setup(figure_data: FigureData, card_height: float, text_override := "", fon
 		text = text_override
 	add_theme_font_size_override("font_size", font_size if font_size > 0 else (DESC_SIZE if _structured else 32))
 	add_theme_font_override("font", _desc_font)
-	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		add_theme_color_override(color_name, UiStyle.INK)
-	add_theme_color_override("font_disabled_color", UiStyle.INK_SOFT)
+	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
+		add_theme_color_override(color_name, Color(0, 0, 0, 0))  # (invisible: drawn by hand)
 	add_theme_stylebox_override("normal", _box(UiStyle.CARD, card_height))
 	add_theme_stylebox_override("hover", _box(UiStyle.CARD, card_height))
 	add_theme_stylebox_override("pressed", _box(UiStyle.SHADE, card_height, UiStyle.ORANGE))
@@ -77,6 +78,8 @@ func _box(background: Color, _card_height: float, border := UiStyle.INK) -> Styl
 
 
 func _text_x() -> float:
+	if data == null and glyph < 0 and equipment == null:
+		return 28.0  # (no picture: the text starts at the normal margin)
 	return _tile + 10.0 + 20.0
 
 
@@ -108,7 +111,21 @@ func _process(_delta: float) -> void:
 			queue_redraw()
 
 
+## The wrapped text of a plain card (shop, pickers, events), vertically centred; the card height always fits it.
+func _draw_plain_text() -> void:
+	if _structured or text == "":
+		return
+	var x := _text_x()
+	var width := size.x - x - 24.0
+	var font_size := get_theme_font_size("font_size")
+	var block := _desc_font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y
+	var top := maxf((size.y - block) * 0.5, 12.0)
+	draw_multiline_string(_desc_font, Vector2(x, top + _desc_font.get_ascent(font_size)), text, HORIZONTAL_ALIGNMENT_LEFT,
+			width, font_size, -1, UiStyle.INK_SOFT if disabled else UiStyle.INK)
+
+
 func _draw() -> void:
+	_draw_plain_text()
 	if data == null:
 		if equipment != null:
 			EquipmentIcon.smooth(self)

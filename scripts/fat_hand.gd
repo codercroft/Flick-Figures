@@ -1,47 +1,56 @@
 class_name FatHand
-extends AnimatableBody2D
-## One of Fat Man's hands: a solid ball that rests at `home` between turns (so it can block shots at the stomach), reaches out
-## to grab a player figure, carries it home and throws it. While it holds a figure, a hard enough hit from a player figure
-## makes it drop the figure where it is (counterplay).
+extends RefCounted
+## One of Fat Man's hands. The body is a real, very heavy ENEMY figure (`figure`, data `fat_hand.tres`, ability FatHandAbility):
+## it sits where it is between turns, so it can be pushed and, with enough force, KNOCKED OFF the table. FatMan moves it (kinematic,
+## not solid) to grab and throw. While it holds a figure, a hard enough hit from a player figure makes it drop the figure.
+## Knock both hands off and Fat Man falls (see FatMan).
 
 signal dropped(hand: FatHand)
 
-## A player figure's closing speed (px/s) that makes the hand drop what it holds.
-@export var drop_hit_speed := 800.0
-@export var bounce := 0.5
-@export var skin_color := Color(0.96, 0.76, 0.62)
-@export var outline_color := Color(0.62, 0.38, 0.3)
-
+var figure  # the hand's Figure (untyped on purpose: typed, the Figure <-> ability <-> hand scripts load each other)
 var radius := 62.0
+## Where it set off from for the current grab or throw (the hand carries the figure back here).
 var home := Vector2.ZERO
-var held: Figure
+var held  # the player Figure it holds (untyped, see above)
 var limp := false  # phase 2: it hangs there, does nothing, but stays solid
+var dead := false  # knocked off the table (gone for good)
+var last_inside := Vector2.ZERO  # the last place its center was on the table (a held figure is dropped there when it dies)
+
+## The hand's position (moving it also teleports the physics body).
+var global_position: Vector2:
+	get:
+		return figure.global_position if is_instance_valid(figure) else last_inside
+	set(value):
+		if is_instance_valid(figure):
+			figure.teleport_to(value)
 
 
-func setup(hand_radius: float, home_position: Vector2) -> void:
-	radius = hand_radius
-	home = home_position
-	global_position = home
-	sync_to_physics = true
-	set_solid(true)
-	collision_mask = 0
-	var material := PhysicsMaterial.new()
-	material.bounce = bounce
-	material.friction = 0.0
-	physics_material_override = material
-	var circle := CircleShape2D.new()
-	circle.radius = radius
-	var shape := CollisionShape2D.new()
-	shape.shape = circle
-	add_child(shape)
-	add_to_group("fat_hands")
-	z_index = 1
-	queue_redraw()
+func bind(body) -> void:
+	figure = body
+	radius = body.radius
+	last_inside = body.global_position
+	home = body.global_position
+	if "hand" in body.ability:  # (FatHandAbility; not typed here: the two scripts would load each other)
+		body.ability.hand = self
 
 
-## Solid = figures bounce off it (between turns); not solid while it moves, so it never shoves the figure it reaches for.
+func is_alive() -> bool:
+	return not dead and is_instance_valid(figure) and not figure.knocked_off
+
+
+## Solid = a normal heavy figure (bounces things, can be pushed). Not solid while it reaches out, so it never shoves the figure it
+## grabs: it is then a kinematic body that FatMan moves.
 func set_solid(solid: bool) -> void:
-	collision_layer = Figure.LAYER_ARENA if solid else 0
+	if not is_instance_valid(figure) or limp:
+		return
+	if solid:
+		figure.freeze = false
+		figure._update_collision()
+	else:
+		figure.freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+		figure.freeze = true
+		figure.collision_layer = 0
+		figure.collision_mask = 0
 
 
 func is_holding() -> bool:
@@ -51,41 +60,22 @@ func is_holding() -> bool:
 ## Phase 2: the hand goes limp for good (FatMan drops what it held first). It stays where it is as a solid, drooping piece of scenery.
 func go_limp() -> void:
 	limp = true
-	set_solid(true)
-	modulate = Color(0.78, 0.72, 0.78)
-	queue_redraw()
+	if is_instance_valid(figure):
+		figure.linear_velocity = Vector2.ZERO
+		figure.freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
+		figure.freeze = true
+		figure.inert = true
+		figure._update_collision()
+		figure.modulate = Color(0.78, 0.72, 0.78)
+		figure.queue_redraw()
 
 
 ## Back to a working hand (Rewind to before the burst).
 func restore_working() -> void:
 	limp = false
-	modulate = Color.WHITE
-	queue_redraw()
-
-
-func hit_by(figure: Figure, velocity: Vector2) -> void:
-	if limp or not is_holding() or figure.team != Figure.Team.PLAYER or collision_layer == 0:
-		return
-	var combat = RunManager.combat
-	if combat == null or combat.turret_side != Figure.Team.PLAYER:
-		return
-	var normal := (figure.global_position - global_position).normalized()
-	if absf(velocity.dot(normal)) >= drop_hit_speed:
-		dropped.emit(self)
-
-
-func _physics_process(_delta: float) -> void:
-	if is_holding():
-		held.teleport_to(global_position)  # (the held figure rides in the palm)
-	queue_redraw()
-
-
-func _draw() -> void:
-	draw_circle(Vector2.ZERO, radius, skin_color)
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, outline_color, 6.0, true)
-	var curl := 0.55 if is_holding() else (0.15 if limp else 1.0)
-	for i in 4:  # fingers on the far side from the stomach (down), curled round the figure when holding
-		var angle := deg_to_rad(40.0 + i * 33.0 + (25.0 if limp else 0.0))
-		var tip := Vector2.from_angle(angle) * radius * (0.9 + 0.5 * curl)
-		draw_circle(tip, radius * 0.26, skin_color)
-		draw_arc(tip, radius * 0.26, 0.0, TAU, 12, outline_color, 4.0, true)
+	if is_instance_valid(figure):
+		figure.freeze = false
+		figure.inert = false
+		figure.modulate = Color.WHITE
+		figure._update_collision()
+		figure.queue_redraw()

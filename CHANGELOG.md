@@ -4,6 +4,15 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-18: Slime blasts, uncapped Growing Explosion, killable Fat Man hands, no repeat fights, card fix
+
+- SLIME: any explosion that reaches a Large or Medium slime splits it, whatever its force (player, enemy, mines, rockets, Bomb Drop; implosions do not). Grace and half knockback unchanged. New `tools/slime_test.gd`.
+- BOMBO: Growing Explosion has no cap (upgrade text "Each explosion makes the next one 10% stronger; no limit."). The Compendium reads that text.
+- FAT MAN: the hands are heavy enemy figures (mass 5, radius 62, knockback taken x0.6) that can be knocked off. A dead hand drops what it held. Both off: he falls back and dies (banner, stomach falls away), phase 2 starts as before; the stomach burst still starts it too. Rewind restores hands. Balance bot shoots hands that hold a figure or sit near a side edge. Updated `new_bosses_test`, `fat_phase2_test`; new `tools/fat_hands_test.gd`; boss and figure descriptions changed. Deviations: hands count in `get_enemy_count()` in phase 1, a hand pays Cha-ching, hands are not act-scaled. `Main._on_fat_hand_lost` banner typed-array bug fixed.
+- NO FIGHT TWICE IN A ROW: `last_fight_signature` (saved) compares line-ups (not names); a repeat is re-rolled up to 12 times. New `tools/no_repeat_fight_test.gd` (300 runs x 42 fights: 0 repeats, 178 re-rolls).
+- CARD BUG: `FigureCard` draws its own wrapped text (the Button autowrap sized a card from a near-zero width). Checked power choice, power swap, equipment offer, relics and shop at 360x640 and 1080x2400.
+- No encounter files changed. Open: I could not reproduce the exact "one stretched option" screenshot; the fix removes the likely cause.
+
 ## 2026-12-17: Equipment icons, The Wall's boss music, real figure art everywhere
 
 - EQUIPMENT ICONS: the 13 strips are in `art/equipment/<name>_icon_sheet.png` (3 frames of 256, mipmaps on). New `EquipmentIcon` (`scripts/equipment_icon.gd`): solid #2E3238 square in night and day mode, art inset 4%, loops 3 frames at 0.4 s on one shared clock (nodes redraw only when the frame flips). New `EquipmentData.icon_name` (file basename) on all 13 items; no matching strip = plain letter-tile fallback. Used in: Inventory tiles, drag preview and details box, deck strip and Run History badges (`FigureBadge.item/item2` replace `item_label/item_label2`), combat badge on the figure (`Figure._draw`, replaces the coloured disc and letter), reward / shop / equip offer / Gear Man / Trader cards (`FigureCard.equipment`), Compendium equipment tab, sandbox equipment picker. Old procedural equipment icons are gone. Godot tooltips are text only, so the Inventory details box shows the icon instead.
