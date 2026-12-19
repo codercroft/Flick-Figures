@@ -460,6 +460,7 @@ func _start_player_turn(new_round := true) -> void:
 			if _is_alive(figure):
 				figure.tick_round()
 		arena.tick_round()
+		_tick_stabs(Figure.Team.PLAYER)
 	_expire_bonus_offer()
 	for figure in _players:
 		if _is_alive(figure):
@@ -586,7 +587,26 @@ func _update_aim(pos: Vector2) -> void:
 	var bounce := {}
 	if RunManager.relic_shows_aim_bounce():
 		bounce = _predict_bounce(_aim_figure, _aim_figure.global_position, direction, distance + _aim_figure.radius)
-	aim_line.show_aim(origin, direction, distance, bounce)
+	aim_line.show_aim(origin, direction, distance, bounce, _steer_preview(_aim_figure, origin, impulse / _aim_figure.mass))
+
+
+## Homing Homer: the curved path of a flick with `velocity` (empty for figures that fly straight).
+func _steer_preview(figure: Figure, origin: Vector2, velocity: Vector2) -> PackedVector2Array:
+	var path := PackedVector2Array()
+	if not figure.ability.steers_flight(figure):
+		return path
+	var step := 0.05
+	var damping := exp(-figure.linear_damp * step)
+	var pos := origin
+	var vel := velocity
+	path.append(pos)
+	for i in 120:
+		if vel.length() <= stop_speed:
+			break
+		vel = figure.ability.steer_velocity(figure, pos, vel, step) * damping
+		pos += vel * step
+		path.append(pos)
+	return path
 
 
 func _release_aim(pos: Vector2) -> void:
@@ -1109,6 +1129,14 @@ func _clear_temp_buffs(team: int) -> void:
 			figure.temp_taken_team = -1
 
 
+## Assassin: at the start of `team`'s turn its stabbed figures lose mass and size; below the minimum they bleed out.
+func _tick_stabs(team: int) -> void:
+	for figure in _all_figures():
+		if _is_alive(figure) and figure.team == team and figure.is_stabbed() and figure.tick_stab():
+			figure.show_popup("Bled out!", Color(0.95, 0.25, 0.25))
+			force_knock_off(figure, figure.stab_source)
+
+
 func _end_turn_for_all() -> void:
 	for figure in _all_figures():
 		if _is_alive(figure):
@@ -1121,6 +1149,7 @@ func _run_enemy_turn() -> void:
 	_end_turn_for_all()  # (the player's turn is over)
 	arena.remove_edge_walls()  # an enemy Safety Net only lasts through the player's turn
 	_clear_temp_buffs(Figure.Team.ENEMY)
+	_tick_stabs(Figure.Team.ENEMY)
 	var serial := _turn_serial
 	_state = State.ENEMY_TURN
 	turret_side = Figure.Team.ENEMY
@@ -1291,7 +1320,7 @@ func _fat_man_turn(serial: int) -> bool:
 	await get_tree().create_timer(enemy_think_time).timeout
 	if serial != _turn_serial:
 		return true
-	var message: String = await _fat_man.take_turn(_players, board.get_table_rect(), ai)
+	var message: String = await _fat_man.take_turn(aggro_filter(_players), board.get_table_rect(), ai)
 	if serial != _turn_serial:
 		return true
 	ui.show_enemy_turn(message)
@@ -1650,6 +1679,7 @@ func _wizard_curse_targets() -> Array[Figure]:
 	for figure in _players:
 		if _is_alive(figure) and not figure.held:
 			targets.append(figure)
+	targets = aggro_filter(targets)
 	targets.sort_custom(func(a: Figure, b: Figure) -> bool:
 		var a_fresh := not a.has_meta("demoted")
 		var b_fresh := not b.has_meta("demoted")
@@ -2361,7 +2391,17 @@ func _targets() -> Array[Figure]:
 	for decoy in _decoys:
 		if _is_alive(decoy):
 			all.append(decoy)
-	return all
+	return aggro_filter(all)
+
+
+## Pull Aggro: if any figure in `list` wears it (and is alive on the table), ONLY those figures stay in the list: every enemy
+## action (flicks, placements, Fat Man's grab, the Wizard's curse) then targets them. Otherwise the list is unchanged.
+func aggro_filter(list: Array[Figure]) -> Array[Figure]:
+	var pulled: Array[Figure] = []
+	for figure in list:
+		if _is_alive(figure) and figure.team == Figure.Team.PLAYER and figure.ability.pulls_aggro(figure):
+			pulled.append(figure)
+	return pulled if not pulled.is_empty() else list
 
 
 ## Enemy turns started this combat (1 during the first one). Smoke Screen counts it.
@@ -2535,7 +2575,14 @@ func _on_any_flick(figure: Figure, _impulse: Vector2) -> void:
 	_gate_window = false  # (Out the Gate: the second flick has been taken)
 
 
-func _count_kill(fallen: Figure) -> void:
+func _count_kill(fallen: Figure, credit: Figure = null) -> void:
+	if credit != null:  # a kill that is not a flick's (an Assassin's bleed-out): straight to its owner
+		if is_instance_valid(credit) and not credit.knocked_off and fallen.team != credit.team and not fallen.data.decoy:
+			credit.ability.on_kill_made(credit, fallen)
+			for friend in (_players if credit.team == Figure.Team.PLAYER else _enemies):
+				if _is_alive(friend) and friend != credit:
+					friend.ability.on_team_kill(friend, credit, fallen)
+		return
 	var by: Figure = fallen.last_touched_by
 	if is_instance_valid(by) and by.nudged_flick and by.team == Figure.Team.PLAYER and fallen.team != by.team:
 		_nudge_kills[by] = int(_nudge_kills.get(by, 0)) + 1  # a Rally-nudged Bloodluster's kill
@@ -2549,12 +2596,12 @@ func _count_kill(fallen: Figure) -> void:
 
 
 ## Eater: removes a figure outright, with the same bookkeeping as falling off the table (it counts as knocked off).
-func force_knock_off(figure: Figure) -> void:
+func force_knock_off(figure: Figure, credit: Figure = null) -> void:
 	if not _is_alive(figure):
 		return
 	if figure.team == Figure.Team.PLAYER and not figure.data.decoy:
 		_figures_lost += 1
-	_count_kill(figure)
+	_count_kill(figure, credit)
 	_players.erase(figure)
 	_enemies.erase(figure)
 	_decoys.erase(figure)

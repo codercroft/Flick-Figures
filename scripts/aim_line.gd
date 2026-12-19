@@ -10,11 +10,13 @@ var _active := false
 var _origin := Vector2.ZERO
 var _direction := Vector2.UP
 var _distance := 0.0
+var _path := PackedVector2Array()  # Homing Homer: the curved flight
 var _bounce := {}  # Aim Assist relic: {point, direction, length} of the first bounce
 
 
-func show_aim(origin: Vector2, direction: Vector2, distance: float, bounce := {}) -> void:
+func show_aim(origin: Vector2, direction: Vector2, distance: float, bounce := {}, path := PackedVector2Array()) -> void:
 	_active = true
+	_path = path
 	_origin = origin
 	_direction = direction
 	_distance = distance
@@ -31,6 +33,20 @@ func clear() -> void:
 
 func _draw() -> void:
 	if not _active:
+		return
+	if _path.size() > 1:  # a curved flight: dots along the polyline
+		var total := 0.0
+		for i in range(1, _path.size()):
+			total += _path[i].distance_to(_path[i - 1])
+		var walked := 0.0
+		var next_dot := dot_spacing
+		for i in range(1, _path.size()):
+			var seg := _path[i].distance_to(_path[i - 1])
+			while next_dot <= walked + seg and seg > 0.0:
+				var t := next_dot / maxf(total, 1.0)
+				draw_circle(_path[i - 1].lerp(_path[i], (next_dot - walked) / seg), dot_radius * lerpf(1.0, 0.5, t), Color(dot_color, dot_color.a * lerpf(1.0, 0.3, t)))
+				next_dot += dot_spacing
+			walked += seg
 		return
 	# Dots shrink and fade along the line; the last one marks where it should stop.
 	var along := dot_spacing

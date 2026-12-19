@@ -421,7 +421,7 @@ func _prepare() -> void:
 		var figure := node as Figure
 		if not figure.knocked_off and figure.ability.has_path_pull(figure):
 			_pull_sources.append(figure)
-	_bends = not _pull_sources.is_empty() or (_arena != null and _arena.has_bending_floor())
+	_bends = not _pull_sources.is_empty() or (_arena != null and _arena.has_bending_floor()) or _any_steering()
 	_floor_on = _bends or (_arena != null and _arena.has_floor_effects())
 
 
@@ -1294,9 +1294,20 @@ func _shot_path(shooter: Figure, shape: CircleShape2D, direction: Vector2, speed
 	return hit
 
 
+## True while a figure that steers its own flight (Homing Homer) is on the table: wide aim offsets then make sense.
+func _any_steering() -> bool:
+	for node in get_tree().get_nodes_in_group("figures"):
+		var figure := node as Figure
+		if figure != null and not figure.knocked_off and figure.ability.steers_flight(figure):
+			return true
+	return false
+
+
 ## True if the floor (patches, trails, magnets) could change a straight slide of `length` px from `from`.
 ## A path that never comes near any of it is exactly the straight line, which is much cheaper to check.
 func _path_affected(figure: Figure, from: Vector2, direction: Vector2, length: float) -> bool:
+	if figure.ability.steers_flight(figure):
+		return true  # Homing Homer: the path curves, follow it step by step
 	if not _floor_on:
 		return false
 	var to := from + direction * length
@@ -1329,6 +1340,7 @@ func _simulate_flight(figure: Figure, from: Vector2, velocity: Vector2) -> Dicti
 		for source in _pull_sources:
 			if source != figure:
 				vel += source.ability.get_path_pull(source, pos, figure.team) * sim_step
+		vel = figure.ability.steer_velocity(figure, pos, vel, sim_step)
 		vel *= damping
 		pos += vel * sim_step
 		length += vel.length() * sim_step

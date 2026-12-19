@@ -57,3 +57,6 @@ skull_o_tron: 15 (no roll, rest frame only)
 trangle: 1 (no roll, rest frame only)
 slippery_jim: 2
 hat_man: 13
+assassin: 3
+homing_homer: 4
+slippery_ball: 5

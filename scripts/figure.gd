@@ -57,6 +57,8 @@ func core_ability() -> FigureAbility:
 var _core_ability: FigureAbility  # the figure's own ability, without equipment / upgrade / finish effects
 var _equipment_effect: FigureAbility
 var _upgrade_effects: Array[FigureAbility] = []
+var _granted_effects: Array[FigureAbility] = []  # effects handed out during a combat (Sharing the Slip)
+var _granted_slip = null  # (untyped on purpose: a typed ability here makes a script load cycle)
 var _finish_effect: FigureAbility
 var radius := 60.0
 var stop_speed := 15.0  # below this speed (px/s) the figure counts as slow
@@ -259,11 +261,25 @@ func _copy_effect(effect: FigureAbility) -> FigureAbility:
 	return effect.duplicate() as FigureAbility if effect != null else null
 
 
+## Gives this figure `count` extra Slippery stacks for the rest of the combat (they stack onto earlier gifts).
+func grant_slippery(count := 1) -> void:
+	if _granted_slip == null:
+		_granted_slip = load("res://scripts/abilities/slippery_ability.gd").new()
+		_granted_slip.stacks = 0
+		_granted_slip.add_stacks(count)
+		_granted_effects.append(_granted_slip)
+		_rebuild_ability()
+	else:
+		_granted_slip.add_stacks(count)
+	queue_redraw()
+
+
 ## The figure's own ability plus the equipment / upgrade / finish effects (events go to all of them).
 func _rebuild_ability() -> void:
 	ability = _core_ability
 	var extras: Array = [_equipment_effect]
 	extras.append_array(_upgrade_effects)
+	extras.append_array(_granted_effects)
 	extras.append(_finish_effect)
 	for extra in extras:
 		if extra != null:
@@ -493,6 +509,7 @@ func _draw() -> void:
 	_draw_finish()
 	_draw_decoy()
 	_draw_doused()
+	_draw_stab()
 	_draw_sticky()
 	_draw_wrap_gift()
 	# A short label so you can tell figures apart (the first letter of the name by default).
@@ -603,8 +620,25 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not knocked_off:
 		ability.on_physics_process(self, delta)
+		if not stab_stacks.is_empty():
+			_drip_blood()
 		if has_meta("glue_locked") and not is_glued():
 			_release_glue_lock()
+
+
+## A stabbed figure leaves red drops behind while it moves (cosmetic).
+func _drip_blood() -> void:
+	if linear_velocity.length() < stop_speed:
+		return
+	_blood_travel += linear_velocity.length() * get_physics_process_delta_time()
+	if _blood_travel < 26.0 or get_parent() == null:
+		return
+	_blood_travel = 0.0
+	var spot := BloodSpot.new()
+	spot.size = maxf(radius * 0.12, 4.0)
+	spot.z_index = -1
+	spot.position = get_parent().to_local(global_position) + Vector2(randf_range(-6.0, 6.0), randf_range(-6.0, 6.0))
+	get_parent().add_child(spot)
 
 
 ## Upgrades and temporary buffs that make this figure's hits push harder.
@@ -663,7 +697,7 @@ func aura_flick_multiplier() -> float:
 		multiplier *= source.ability.get_aura_flick_multiplier(source)
 	if team == Team.PLAYER:
 		multiplier *= 1.0 + RunManager.team_power_bonus  # Scaler's Team Player path (run-wide, flat)
-	multiplier *= shrunk_power * charge_power * shock_flick * (doused_flick if doused_rounds > 0 else 1.0)
+	multiplier *= _stab_power * shrunk_power * charge_power * shock_flick * (doused_flick if doused_rounds > 0 else 1.0)
 	multiplier *= enemy_aura_factor().y
 	for other in glue_partners():  # glued to an opposing figure: Glue Guy's Tar
 		if other.team != team and not other.knocked_off:
@@ -692,7 +726,7 @@ func aura_knockback_multiplier() -> float:
 	var multiplier := 1.0
 	for source in _aura_sources():
 		multiplier *= source.ability.get_aura_knockback_multiplier(source)
-	return multiplier * charge_taken
+	return multiplier * charge_taken * stab_knock
 
 
 ## True if this figure standing at `point` would be inside a teammate's aura (Crazy Man).
@@ -1124,6 +1158,96 @@ func set_bubble(rounds: int) -> void:
 func shrink(size_factor: float, mass_factor: float) -> void:
 	shrunk = true
 	set_size(radius * size_factor, mass * mass_factor)
+
+
+# --- Assassin's stab -------------------------------------------------------------------------------------------------
+
+var stab_stacks: Array = []  # [{"rate": share lost per turn, "turns": turns left, -1 = no limit}]
+var stab_source: Figure
+var stab_min_radius := 15.0
+var stab_power_loss := 0.0
+var stab_knock := 1.0  # knockback taken multiplier while stabbed (Killing Frenzy)
+var _stab_power := 1.0
+var _blood_travel := 0.0
+
+
+func is_stabbed() -> bool:
+	return not stab_stacks.is_empty()
+
+
+## 0 = can be stabbed, 1 = elites and bosses (only with Big Game Hunter), 2 = never (Wall pieces, snipers, Slime pieces, Fat Man's
+## hands (`uneatable` non-bosses), custom-shaped bodies (Skull-o-tron, Trangle, Cluster), the Hat Man, Count Downula, Ultimate
+## Shieldon, held or inert figures, decoys).
+func stab_immunity() -> int:
+	if data.neutral or data.unique_enemy or data.decoy or inert or _circle == null or data.creep_distance > 0.0 \
+			or (data.uneatable and not data.boss_body):
+		return 2
+	if elite or boss_unit or data.boss_body:
+		return 1
+	return 0
+
+
+## Applies (or stacks) the stab of `assassin_ability` from `source`. Returns true if it took.
+func apply_stab(source: Figure, stabber) -> bool:  # (stabber: an AssassinAbility, untyped to avoid a load cycle)
+	var immunity := stab_immunity()
+	if immunity == 2 or (immunity == 1 and not stabber.hits_bosses):
+		return false
+	var rate: float = stabber.boss_rate if immunity == 1 else stabber.stab_rate
+	var turns: int = -1 if stabber.unlimited else stabber.stab_turns
+	if is_stabbed() and not stabber.stacking:
+		return false
+	if stabber.stacking:
+		for stack in stab_stacks:
+			stack.turns = turns  # every stack's duration is refreshed
+	stab_stacks.append({"rate": rate, "turns": turns})
+	stab_source = source
+	stab_min_radius = stabber.min_radius
+	stab_power_loss = maxf(stab_power_loss, stabber.power_loss)
+	stab_knock = maxf(stab_knock, stabber.victim_knockback)
+	show_popup("Stabbed!", Color(0.95, 0.25, 0.25))
+	queue_redraw()
+	return true
+
+
+## Start of this figure's side's turn: every stack takes its share of mass and size. Returns true if it bled out.
+func tick_stab() -> bool:
+	if stab_stacks.is_empty() or knocked_off:
+		return false
+	var factor := 1.0
+	for stack in stab_stacks:
+		factor *= 1.0 - float(stack.rate)
+		if stack.turns > 0:
+			stack.turns -= 1
+	stab_stacks = stab_stacks.filter(func(stack): return stack.turns != 0)
+	_stab_power *= 1.0 - stab_power_loss
+	if not is_stabbed():
+		stab_knock = 1.0
+	set_size(radius * factor, mass * factor)
+	queue_redraw()
+	return radius < stab_min_radius
+
+
+func _draw_stab() -> void:
+	if stab_stacks.is_empty():
+		return
+	var turns := 0
+	var unlimited := false
+	for stack in stab_stacks:
+		if stack.turns < 0:
+			unlimited = true
+		turns = maxi(turns, int(stack.turns))
+	draw_arc(Vector2.ZERO, radius + 3.0, 0.0, TAU, 40, Color(0.8, 0.05, 0.1, 0.55), 4.0, true)
+	var at := Vector2(radius * 0.75, -radius * 0.8)
+	draw_circle(at, 17.0, Color(0.12, 0.02, 0.03, 0.9))
+	# A dagger (blade up-left, handle down-right), drops of blood and the turns left.
+	draw_line(at + Vector2(-9, -9), at + Vector2(4, 4), Color(0.85, 0.88, 0.95), 4.0, true)
+	draw_line(at + Vector2(0, 8), at + Vector2(8, 0), Color(0.9, 0.7, 0.2), 3.0, true)
+	draw_line(at + Vector2(3, 3), at + Vector2(10, 10), Color(0.5, 0.25, 0.1), 4.0, true)
+	var font := ThemeDB.fallback_font
+	var text := "∞" if unlimited else str(turns)
+	if stab_stacks.size() > 1:
+		text += " x%d" % stab_stacks.size()
+	draw_string(font, at + Vector2(-8, 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.45, 0.45))
 
 
 ## Duwall's shell burst: this figure becomes `new_data` (a Grunt) for the rest of the combat: its stats and

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FigureData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/abilities/assassin_ability.gd" id="2"]
+
+[ext_resource type="Resource" path="res://resources/figure_sprites/assassin.tres" id="9_sprite"]
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+sprite = ExtResource("9_sprite")
+display_name = "Assassin"
+description = "Stabs the first opposing figure he touches each turn: it loses 10% mass and size at the start of each of its turns, for 3 turns, and bleeds. Too small and it bleeds out (his kill). Not elites or bosses."
+rarity = 0
+label = "AS"
+icon = 3
+color = Color(0.75, 0.12, 0.18, 1)
+radius = 60.0
+mass = 1.0
+bounce = 0.7
+damping_multiplier = 1.0
+flick_power_multiplier = 1.0
+knockback_taken_multiplier = 1.0
+accuracy = 0.8
+ability = SubResource("Resource_1")

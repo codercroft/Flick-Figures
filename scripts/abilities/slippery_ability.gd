@@ -6,6 +6,7 @@ extends FigureAbility
 ## separates); hits on its own side's turn are nullified for free.
 ## A Blastoid rocket PIERCES the coat: it strips one stack (its direct hit and blast together count once, only on the player's turn) and
 ## still pushes him with full force (a "Pierced!" starburst shows it).
+## Works for either side (a Slippery Ball on the player's side is hit by ENEMY figures on the enemy's turn).
 ## Stacks never come back. At 0 it is a normal figure. Pips show the stacks left.
 
 ## Stacks at the start of a fight (Boss Upgrades adds 2, see AscensionConfig).
@@ -17,9 +18,12 @@ extends FigureAbility
 ## How lively the bounce-off is (1 = a perfect rebound; 0.6 is about a wall).
 @export var rebound := 0.6
 @export var pip_color := Color(0.45, 0.9, 1.0)
+## Sharing the Slip (Slippery Ball): a teammate that touches this figure gains one Slippery stack, once per teammate per combat.
+@export var share_slip := false
 
 var _left := -1
 var _max := 0
+var _shared := {}  # teammates that already got their stack
 var _touching := {}  # figure instance id -> figure whose hit already counted and that is still in contact
 var _flash_ms := -100000
 var _pierce_ms := -100000
@@ -36,6 +40,12 @@ func _ensure() -> void:
 func stacks_left() -> int:
 	_ensure()
 	return _left
+
+
+func add_stacks(count: int) -> void:
+	_ensure()
+	_left += count
+	_max += count
 
 
 func is_slippery() -> bool:
@@ -63,7 +73,7 @@ func get_explosion_multiplier(_figure: Figure, _source: Figure) -> float:
 
 ## A rocket from the player's side on the player's turn pierces: one stack per rocket, full knockback.
 func on_pierced(figure: Figure, source: Figure, rocket_id: int) -> bool:
-	if not is_slippery() or figure.knocked_off or source == null or source.team != Figure.Team.PLAYER or not _player_turn():
+	if not is_slippery() or figure.knocked_off or source == null or not _foe_turn(figure, source):
 		return false
 	if rocket_id != _last_rocket:  # (its direct hit and its blast are one rocket)
 		_last_rocket = rocket_id
@@ -73,12 +83,18 @@ func on_pierced(figure: Figure, source: Figure, rocket_id: int) -> bool:
 	return true
 
 
-func _player_turn() -> bool:
+## True when `source` (a figure of the OTHER side) is hitting during its own side's turn: only those hits use a stack.
+func _foe_turn(figure: Figure, source: Figure) -> bool:
 	var combat = RunManager.combat
-	return combat != null and combat.turret_side == Figure.Team.PLAYER
+	return combat != null and source != null and source.team != figure.team and combat.turret_side == source.team
 
 
 func on_impact(figure: Figure, other: Figure, speed: float, _point: Vector2) -> void:
+	if share_slip and other != null and not other.knocked_off and other.team == figure.team and other != figure \
+			and not _shared.has(other.get_instance_id()):
+		_shared[other.get_instance_id()] = true
+		other.grant_slippery(1)
+		other.show_popup("Slippery +1", pip_color)
 	if figure.knocked_off or other.knocked_off or not is_slippery() or not _is_hit_by(figure, other):
 		return
 	# Bounce the hitter off like a wall (it was already pushed by the engine as if Jim were light).
@@ -87,7 +103,7 @@ func on_impact(figure: Figure, other: Figure, speed: float, _point: Vector2) -> 
 	var into := before.dot(normal)
 	if into < 0.0:
 		other.linear_velocity = before - (1.0 + rebound) * into * normal
-	if speed >= min_hit_speed and other.team == Figure.Team.PLAYER and _player_turn():
+	if speed >= min_hit_speed and _foe_turn(figure, other):
 		_lose_stack(figure, other)
 
 
@@ -96,7 +112,7 @@ func on_exploded(figure: Figure, source: Figure) -> void:
 		return
 	if Time.get_ticks_msec() < _skip_exploded_until:
 		return
-	if (source == null or source.team == Figure.Team.PLAYER) and _player_turn():
+	if source != null and _foe_turn(figure, source):
 		_lose_stack(figure, null)
 
 

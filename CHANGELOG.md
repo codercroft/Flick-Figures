@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-19 (3): Assassin, Homing Homer, Slippery Ball, Pull Aggro
+
+- NEW FIGURES: Assassin (Common; stab: -10% mass and size per victim turn for 3 turns, bleed trail, min radius 15 = bleeds out as his kill; trees Bleed / Hunter), Homing Homer (Common; steers toward the nearest enemy, 150 deg/s; trees Guided / Douse Hunter), Slippery Ball (Uncommon; 2 Slippery stacks; tree Slick only, path B left EMPTY on purpose, "Coming soon"). All in the draftable pools, so rewards, shop, Compendium, sandbox and the balance bot pick them up. Sprites wired (numbers 3, 4, 5).
+- NEW EQUIPMENT: Pull Aggro (Rare, player-only): while the wearer is on the table every enemy action targets it (`Main.aggro_filter`: flicks, placements, Fat Man's grab, the Wizard's curse). Placeholder letter tile until the hand-drawn icon arrives.
+- Changed: `SlipperyAbility` is team-agnostic (hits from the other side on that side's turn); Jim unchanged. New hooks `steers_flight` / `steer_velocity` / `pulls_aggro`; `Figure.grant_slippery`, `Figure.apply_stab` / `tick_stab`, `Main._tick_stabs`, `_count_kill(fallen, credit)`; aim line can draw a curve; enemy AI follows steering flights (`--update-ai-baseline` run: the registry change shifts the sampled positions).
+- Deviations / values chosen: min radius 15; boss/elite stab 5%; Bloodloss compounds on flick power for the rest of the stab; steering stops at the first opposing hit; Homer's marker clears when he stops; hard-immune list in STATE.md (Wall, snipers, Slime pieces, Fat Man hands, Skull-o-tron, Trangle, Cluster, Hat Man, Downula, Ultimate Shieldon). Without Repeated Assault a stabbed figure cannot be re-stabbed until the stab ends.
+- Test: `tools/new_figures_test.gd`. Open: Slippery Ball path B, Pull Aggro art.
+
 ## 2026-12-19 (2): Trade-in and The Hat Man events; Duelist and Recycler removed
 
 - REMOVED The Duelist and Recycler everywhere (event pool, scenes, scripts, data, config numbers, tests). Old saves still load (a missing event file is skipped); Bruised stays only as a saved flag.

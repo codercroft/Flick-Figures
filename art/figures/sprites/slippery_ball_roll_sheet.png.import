@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn0p22sdq6eq2"
-path="res://.godot/imported/homing_homer_roll_sheet.png-fb43dba410a3c74ea21f212f1224d155.ctex"
+uid="uid://dn1hch27gfiam"
+path="res://.godot/imported/slippery_ball_roll_sheet.png-6da202b8aa5c6e9a9a873249e937bd49.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/figures/sprites/variants/homing_homer_roll_sheet.png"
-dest_files=["res://.godot/imported/homing_homer_roll_sheet.png-fb43dba410a3c74ea21f212f1224d155.ctex"]
+source_file="res://art/figures/sprites/slippery_ball_roll_sheet.png"
+dest_files=["res://.godot/imported/slippery_ball_roll_sheet.png-6da202b8aa5c6e9a9a873249e937bd49.ctex"]
 
 [params]
 

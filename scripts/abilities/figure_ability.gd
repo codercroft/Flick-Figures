@@ -523,3 +523,19 @@ func on_became_flickable(_figure: Figure) -> void:
 ## Called on every figure at the start of each round (the player's turn start): short effects wear off.
 func on_round_ticked(_figure: Figure) -> void:
 	pass
+
+
+## Homing Homer: true if this ability bends the figure's flight (`steer_velocity`). The enemy AI then follows its shots step
+## by step (`EnemyAI._simulate_flight`) and the aim preview draws the curve.
+func steers_flight(_figure: Figure) -> bool:
+	return false
+
+
+## The velocity after one `delta` of steering from `pos` (speed kept by the Homer). Pure: used by physics, the AI and the preview.
+func steer_velocity(_figure: Figure, _pos: Vector2, velocity: Vector2, _delta: float) -> Vector2:
+	return velocity
+
+
+## Pull Aggro (equipment): while the wearer is on the table, every enemy action targets it (`Main.aggro_filter`).
+func pulls_aggro(_figure: Figure) -> bool:
+	return false

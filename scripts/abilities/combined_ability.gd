@@ -452,3 +452,15 @@ func get_hint(figure: Figure) -> String:
 func get_moving_hint(figure: Figure) -> String:
 	var hint := first.get_moving_hint(figure)
 	return hint if hint != "" else second.get_moving_hint(figure)
+
+
+func steers_flight(figure: Figure) -> bool:
+	return first.steers_flight(figure) or second.steers_flight(figure)
+
+
+func steer_velocity(figure: Figure, pos: Vector2, velocity: Vector2, delta: float) -> Vector2:
+	return second.steer_velocity(figure, pos, first.steer_velocity(figure, pos, velocity, delta), delta)
+
+
+func pulls_aggro(figure: Figure) -> bool:
+	return first.pulls_aggro(figure) or second.pulls_aggro(figure)

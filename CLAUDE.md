@@ -373,3 +373,9 @@ Mobile game built in Godot 4 with GDScript.
 
 - `FigureData.neutral` = an independent figure: kept in `Main._hat_man`, in neither `_players` nor `_enemies` (no win count, no flicks, never an AI target); `Main.hat_man_move()` is his one slow step per flick cycle; `RunManager.hat_man` (0 none / 1 hostile in act 2 regular fights / 2 ally in act 3 regular fights and elites, saved) and `hat_man_role()` decide where he appears. Never add him to a side's list. See STATE.md "The Hat Man".
 
+
+## Assassin, Homing Homer, Slippery Ball, Pull Aggro (2026-12-19)
+
+- Stab state lives on the victim (`Figure.apply_stab` / `tick_stab`, `stab_immunity()`), ticked per side by `Main._tick_stabs`; a bleed-out kill goes to the stabber via `Main.force_knock_off(figure, credit)`. Untyped `stabber` / `_granted_slip` on purpose: typing them makes a Figure <-> ability script load cycle (segfault in headless).
+- Steering flights: hooks `FigureAbility.steers_flight` / `steer_velocity` are used by the real physics (Homer's `on_physics_process`), `EnemyAI._simulate_flight` and `Main._steer_preview` (aim line). Any new bent-flight figure should use them.
+- `SlipperyAbility` works for either side (`_foe_turn`); `Figure.grant_slippery` hands out stacks. `Main.aggro_filter` (Pull Aggro, hook `pulls_aggro`) must wrap every list of player figures an enemy action chooses from. Test: `tools/new_figures_test.gd`.

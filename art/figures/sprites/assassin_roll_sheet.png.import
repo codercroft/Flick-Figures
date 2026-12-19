@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfnu2mdiwgg84"
-path="res://.godot/imported/assassin_roll_sheet.png-85a5e8a1985a1bf6af7441a2bf982792.ctex"
+uid="uid://blrm58c2qukx6"
+path="res://.godot/imported/assassin_roll_sheet.png-9bfbc7d3a7abb4c1eff98c2b1dc74f86.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/figures/sprites/variants/assassin_roll_sheet.png"
-dest_files=["res://.godot/imported/assassin_roll_sheet.png-85a5e8a1985a1bf6af7441a2bf982792.ctex"]
+source_file="res://art/figures/sprites/assassin_roll_sheet.png"
+dest_files=["res://.godot/imported/assassin_roll_sheet.png-9bfbc7d3a7abb4c1eff98c2b1dc74f86.ctex"]
 
 [params]
 
