@@ -83,7 +83,7 @@ func _all() -> void:
 	print("  message: ", msg)
 	var held = fat.held_figures()
 	_check(held.size() == 1 and fat._thrown == null, "turn 1 only GRABS: one figure is held, nothing thrown yet")
-	var grabbed: Figure = held[0]
+	var grabbed = held[0]
 	_check(grabbed.held and grabbed.collision_layer == 0, "the held figure cannot be hit or pushed")
 	_check(not _main._flick_pool().has(grabbed), "the held figure cannot be flicked")
 	fat.finish_throw()

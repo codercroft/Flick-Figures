@@ -641,6 +641,9 @@ func _on_body_entered(body: Node) -> void:
 		ability.on_hit_wall.call_deferred(self, body)
 		if body is ShieldWall:
 			(body as ShieldWall).on_figure_hit.call_deferred(self)
+			var shield := body as ShieldWall
+			if shield.health > 0.0 and is_instance_valid(shield.owner_figure) and shield.owner_figure.team != team:
+				shield.hit_by.call_deferred(self, _last_velocity if _last_velocity.length() >= _prev_velocity.length() else _prev_velocity)
 		AudioManager.play_wall(_last_velocity.length())
 		var wall_velocity := _last_velocity if _last_velocity.length() >= _prev_velocity.length() else _prev_velocity
 		if body is BreakableWall and team == Team.PLAYER:  # the Mad Creator's box: only the player's hits damage it
@@ -1045,6 +1048,8 @@ static func blast(tree: SceneTree, center: Vector2, blast_radius: float, force: 
 	AudioManager.play_boom(blast_radius)
 	for wall in tree.get_nodes_in_group("breakable_walls"):
 		wall.take_explosion(center, blast_radius, force)
+	for shield in tree.get_nodes_in_group("shield_walls"):
+		shield.take_explosion(center, blast_radius, force, source_team)
 	for panel in tree.get_nodes_in_group("glass_panels"):
 		panel.take_explosion(center, blast_radius, force, source_team)
 	for stomach in tree.get_nodes_in_group("fat_stomach"):

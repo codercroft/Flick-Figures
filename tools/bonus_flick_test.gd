@@ -204,10 +204,15 @@ func _all() -> void:
 	r = await _play_turn(_fig(0), func(_n, _f): return true)
 	_check(not r.stuck and r.flicks == 1 and r.offers == 0, "second turn: charge spent, 1 flick (got %s)" % r)
 
-	print("Jet Pack: skipping keeps the charge")
-	await _start([G], {0: "res://resources/equipment/jet_pack.tres"})
-	r = await _play_turn(_fig(0), func(_n, _f): return false)
+	print("Jet Pack: skipping uses the bonus up (it must not carry into the next turn)")
+	await _start([G, G], {0: "res://resources/equipment/jet_pack.tres"})
+	var jp = _fig(0)
+	r = await _play_turn(jp, func(_n, _f): return false)
 	_check(not r.stuck and r.flicks == 1 and r.offers == 1, "skipped (got %s)" % r)
+	await _until(func(): return _main._state == 0 and _main._bonus_figure == null)
+	_check(not jp.flickable, "next turn the skipped Jet Pack figure can NOT flick again (it already went this cycle)")
+	_check(jp.ability.get_flicks_per_turn(jp) == 1, "the skipped charge is spent for the combat")
+	_check(_fig(1).flickable, "the other figure is still flickable")
 
 	print("Extra Turn power")
 	await _start([G, G])

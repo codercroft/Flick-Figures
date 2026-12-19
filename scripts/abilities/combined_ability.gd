@@ -346,6 +346,11 @@ func get_ai_aggro(figure: Figure) -> Dictionary:
 
 
 
+func on_bonus_expired(figure: Figure) -> void:
+	first.on_bonus_expired(figure)
+	second.on_bonus_expired(figure)
+
+
 func on_bloodlust_bonus(figure: Figure) -> void:
 	first.on_bloodlust_bonus(figure)
 	second.on_bloodlust_bonus(figure)

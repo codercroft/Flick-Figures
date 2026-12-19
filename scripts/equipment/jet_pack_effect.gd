@@ -1,7 +1,7 @@
 class_name JetPackEffect
 extends FigureAbility
 ## One extra flick per combat, at reduced power. After the figure's normal flick settles you may
-## flick it again (or tap to skip; the charge is only spent when you do flick).
+## flick it again. The offer lasts only that turn: skipping it or ending the turn spends the charge too.
 
 ## Extra flicks per combat.
 @export var charges := 1
@@ -31,3 +31,8 @@ func on_flicked(figure: Figure, _impulse: Vector2) -> void:
 	if figure.turn_flicks >= 2:
 		_charges_left = _left() - 1
 		figure.show_popup("Whoosh!", Color(1.0, 0.8, 0.5))
+
+
+func on_bonus_expired(figure: Figure) -> void:
+	if _left() > 0 and figure.turn_flicks >= 1:
+		_charges_left = 0  # the unused extra flick is gone for the combat

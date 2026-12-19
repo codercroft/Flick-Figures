@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Momentum"
-description = "Each kill makes his flick power x1.07 instead of x1.05. Earlier gains stay."
-ability_overrides = {"growth_rate": 1.07}
+description = "Each kill makes his flick power x1.10 instead of x1.05. Earlier gains stay."
+ability_overrides = {"growth_rate": 1.10}

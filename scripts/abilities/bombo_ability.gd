@@ -12,9 +12,12 @@ extends FigureAbility
 ## Growing Explosion (Shrapnel tier 3): each explosion makes the next one this much stronger (0.1 = +10%, stacking), for the
 ## rest of the combat, with no limit. 0 = off.
 @export var growth_per_explosion := 0.0
+## Growing Explosion: each explosion also makes the next one's RADIUS this much bigger (0.05 = +5%, stacking, no limit).
+@export var radius_growth_per_explosion := 0.0
 
 var _exploded := false
 var _growth := 1.0  # the current force multiplier from Growing Explosion
+var _radius_growth := 1.0  # the current radius multiplier from Growing Explosion
 
 
 func on_flicked(_figure: Figure, _impulse: Vector2) -> void:
@@ -36,10 +39,11 @@ func detonate(figure: Figure) -> void:
 
 ## One explosion at the current strength, then it grows (Growing Explosion).
 func _blast(figure: Figure) -> void:
-	figure.explode(explosion_radius, explosion_force * _growth)
+	figure.explode(explosion_radius * _radius_growth, explosion_force * _growth)
+	_radius_growth *= 1.0 + radius_growth_per_explosion
 	if growth_per_explosion > 0.0:
 		_growth *= 1.0 + growth_per_explosion
 
 
 func get_ai_blast(_figure: Figure) -> Dictionary:
-	return {"radius": explosion_radius, "force": explosion_force * _growth, "when": "hit"}
+	return {"radius": explosion_radius * _radius_growth, "force": explosion_force * _growth, "when": "hit"}

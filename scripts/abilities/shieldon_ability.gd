@@ -12,6 +12,9 @@ extends FigureAbility
 ## than this (px/s).
 @export var move_tolerance := 6.0
 @export var move_speed := 30.0
+## Wall health: cumulative damage (hit = (1 + restitution) x mass x closing speed, explosion = push x 3) before it breaks;
+## about 5 full-power Grunt flicks. A broken wall stays gone until Shieldon sets one up after his next own flick.
+@export var wall_health := 18000.0
 ## Decoy path: the wall's bounce (x) (Bouncy Wall, tier 2).
 @export var wall_bounce_multiplier := 1.0
 ## Decoy tier 1: on the enemy's FIRST turn of the combat its AI prefers shots at this Shieldon and plans as if the wall were
@@ -67,7 +70,7 @@ func on_stopped(figure: Figure) -> void:
 
 
 func _wall_props() -> Dictionary:
-	return {"bounce": wall_bounce_multiplier, "launch": wall_launch, "douses": wall_douses}
+	return {"bounce": wall_bounce_multiplier, "launch": wall_launch, "douses": wall_douses, "health": wall_health}
 
 
 ## Wall Chain: the nearest teammate (on the board or still on the deck) props up a wall toward its own nearest opponent.
@@ -111,8 +114,11 @@ func on_knocked_off(figure: Figure) -> void:
 	_remove_wall(figure)
 
 
-func has_active_wall(_figure: Figure) -> bool:
-	return _spot != Vector2.INF
+func has_active_wall(figure: Figure) -> bool:
+	if _spot == Vector2.INF:
+		return false
+	var combat = RunManager.combat
+	return combat == null or combat.arena.shield_wall_of(figure) != null  # (a broken wall is not active)
 
 
 ## Enemy AI: {first_turn_target, hidden_wall} for a Decoy Shieldon, {} otherwise.

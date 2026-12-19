@@ -86,6 +86,26 @@ func _all() -> void:
 	print("    the hand moved ", moved, " px")
 	_check(moved > 30.0, "a full-power Grunt hit pushes the hand")
 
+	print("Pushing a hand toward the side edge (mass 15)")
+	for boost in [1.0, 3.0]:
+		await _start([_entry(grunt, 0, Vector2(300, 1250))], boss)
+		var fat_b = _main._fat_man
+		var hand_b = fat_b.hands[0]
+		var start_b: Vector2 = hand_b.global_position
+		var shooter = _main._players[0]
+		shooter.teleport_to(start_b + Vector2(300, 0))
+		_main.flick_boost = boost
+		_main._on_press(0, shooter.global_position)
+		_main._release_aim(shooter.global_position + Vector2(800, 0))  # (a full pull: toward the hand's outer side)
+		await _until(func(): return _main._state == 0 and _main._all_figures_resting(), 40.0)
+		var gone: bool = not hand_b.is_alive()
+		var travelled: float = 9999.0 if gone else hand_b.global_position.distance_to(start_b)
+		print("    flick boost ", boost, ": hand at ", start_b, " moved ", travelled, " px, gone ", gone)
+		if boost == 1.0:
+			_check(not gone and travelled > 60.0, "a plain full-power flick shoves a heavy hand about 130 px (%.0f)" % travelled)
+		else:
+			_check(gone, "a Super Flick (x3) knocks a hand off the table")
+
 	print("Knocking one hand off")
 	await _start([_entry(grunt, 0, Vector2(540, 1250)), _entry(grunt, 0, Vector2(700, 1250))], boss)
 	fat = _main._fat_man

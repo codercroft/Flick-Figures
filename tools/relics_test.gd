@@ -86,7 +86,7 @@ func _all() -> void:
 
 	print("Data")
 	_check(lucky.effect.get_income_bonus() == 2, "Lucky Coin pays +$2")
-	_check(wet != null and wet.rarity == 0 and rich != null and rich.rarity == 1 and rich.economy and net != null and net.rarity == 2 and gate != null and gate.rarity == 3, "rarities: Wet Common, Rich Boys Uncommon (economy), Safety Net Rare, Out the Gate Boss")
+	_check(wet != null and wet.rarity == 0 and rich != null and rich.rarity == 1 and rich.economy and net != null and net.rarity == 1 and gate != null and gate.rarity == 3, "rarities: Wet Common, Rich Boys Uncommon (economy), Safety Net Uncommon, Out the Gate Boss")
 	var enemy_pool: Array = cfg.elite_config.enemy_relic_pool
 	_check(enemy_pool.has(wet) and enemy_pool.has(net) and not enemy_pool.has(rich) and not enemy_pool.has(gate), "Wet Explosions and Safety Net can be enemy relics; Rich Boys and Out the Gate cannot")
 	var in_shop := false

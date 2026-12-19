@@ -450,6 +450,7 @@ func _start_player_turn(new_round := true) -> void:
 			if _is_alive(figure):
 				figure.tick_round()
 		arena.tick_round()
+	_expire_bonus_offer()
 	for figure in _players:
 		if _is_alive(figure):
 			figure.turn_flicks = 0
@@ -699,6 +700,16 @@ func _bonus_text(figure: Figure, bloodlust := false) -> String:
 	return "%sBonus flick! %s can flick again (drag, or Skip to end turn)" % ["Bloodlust! " if bloodlust else "", figure.data.display_name]
 
 
+## A flick bonus that is still on offer when the turn ends is gone: the figure is not flickable any more and the
+## charge (Jet Pack) is spent, so it cannot flick again next turn.
+func _expire_bonus_offer() -> void:
+	var figure = _bonus_figure
+	if _bonus_mode == "flick" and _is_alive(figure) and figure.team == Figure.Team.PLAYER:
+		figure.ability.on_bonus_expired(figure)
+		figure.flickable = false
+	_bonus_figure = null
+
+
 func _skip_bonus_flick() -> void:
 	if _gate_window and _bonus_figure == null:  # Out the Gate: no second flick, the enemy is next
 		_gate_window = false
@@ -718,7 +729,10 @@ func _skip_bonus_flick() -> void:
 	_flick_kills = 0  # (a skipped Bloodlust bonus is not offered again)
 	if is_instance_valid(figure):
 		if _bonus_mode == "flick":
+			if _is_alive(figure):
+				figure.ability.on_bonus_expired(figure)  # (Jet Pack spends its charge)
 			figure.turn_flicks = figure.ability.get_flicks_per_turn(figure)
+			figure.flickable = false  # the offer made it flickable: an unused bonus must not carry into the next turn
 		else:
 			figure.flickable = false  # (a spray / toss window: its action is done)
 	_bonus_mode = "flick"
@@ -1041,6 +1055,7 @@ func _finish_player_turn() -> void:
 
 
 func _to_enemy_turn() -> void:
+	_expire_bonus_offer()
 	player_turns_done += 1
 	if SandboxSetup.active and SandboxSetup.ai_off:
 		_begin_manual_enemy_turn()

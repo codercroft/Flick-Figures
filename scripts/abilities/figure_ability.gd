@@ -505,6 +505,11 @@ func get_hit_mass_multiplier(_figure: Figure) -> float:
 	return 1.0
 
 
+## A bonus flick that was offered to this figure ran out unused (skipped, or the turn ended): Jet Pack spends its charge.
+func on_bonus_expired(_figure: Figure) -> void:
+	pass
+
+
 ## Bloodluster: it was just granted a bonus flick (a kill earned it).
 func on_bloodlust_bonus(_figure: Figure) -> void:
 	pass

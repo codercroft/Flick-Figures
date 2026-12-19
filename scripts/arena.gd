@@ -527,6 +527,8 @@ func _make_shield_wall(owner_figure: Figure, center: Vector2, size: Vector2, wal
 	wall.physics_material_override = material
 	wall.launch = props.get("launch", 1.0)
 	wall.douses = props.get("douses", false)
+	wall.wall_bounce = wall_bounce * props.get("bounce", 1.0)
+	wall.make_breakable(props.get("health", 0.0))
 	var shape := CollisionShape2D.new()
 	shape.shape = rect
 	wall.add_child(shape)
@@ -538,7 +540,7 @@ func _make_shield_wall(owner_figure: Figure, center: Vector2, size: Vector2, wal
 
 func shield_wall_of(owner_figure: Figure) -> ShieldWall:
 	for wall in _shield_walls:
-		if is_instance_valid(wall) and wall.owner_figure == owner_figure:
+		if is_instance_valid(wall) and not wall.is_broken and wall.owner_figure == owner_figure:
 			return wall
 	return null
 
