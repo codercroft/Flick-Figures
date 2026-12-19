@@ -1,7 +1,7 @@
 class_name MinigameConfig
 extends Resource
-## Numbers for the map events: the Gamer's games, the Finisher, Gear Man, Vending Machine, Recycler and the
-## Cup Toss, Duelist, King of the Hill and Punching Bag minigames (and the old games' opponent strength).
+## Numbers for the map events: the Gamer's games, the Finisher, Gear Man, Vending Machine, Trade-in, The Hat Man and the
+## Cup Toss, King of the Hill and Punching Bag minigames (and the old games' opponent strength).
 ## Edit resources/minigame_config.tres.
 
 @export_group("The Gamer's games (Bocce, Curling, Bowling, Mini-Golf)")
@@ -41,10 +41,18 @@ extends Resource
 ## The kinds the machine can sell (equal odds).
 @export var vending_kinds: Array[String] = ["power", "equipment", "finish"]
 
-@export_group("Recycler")
-## Reward by the recycled figure's rarity (0 Common, 1 Uncommon, 2 Rare): kinds ("power", "equipment", "relic") and money.
-@export var recycler_kinds: Array[String] = ["power", "equipment", "relic"]
-@export var recycler_money: Array[int] = [0, 5, 0]
+@export_group("Trade-in")
+## The team never goes below this many figures through the Trade-in (it is not offered at this size), and the Upgrade steps it pays.
+@export var trade_in_min_deck := 3
+@export var trade_in_upgrades := 3
+
+@export_group("The Hat Man")
+## What taking the stranger's money pays.
+@export var hat_man_money := 5
+
+@export_group("Bruised")
+## A Bruised figure's flick power multiplier (it lasts for the next combat only; old saves can still hold the flag).
+@export var bruised_power := 0.8
 
 @export_group("Cup Toss")
 ## What the near, middle and far cup win ("power", "equipment", "relic"), and the money for a miss.
@@ -52,14 +60,6 @@ extends Resource
 @export var cup_miss_money := 3
 @export var cup_radius := 60.0
 @export var cup_ball_radius := 24.0
-
-@export_group("The Duelist")
-## Diameter of the round platform (px).
-@export var duel_platform_diameter := 500.0
-## A Bruised figure's flick power multiplier (it lasts for the next combat only).
-@export var bruised_power := 0.8
-## Flicks each side may take before the duel is called a draw.
-@export var duel_max_flicks := 8
 
 @export_group("King of the Hill")
 ## Grunts arriving on each of the three enemy turns.

@@ -1,5 +1,5 @@
 extends SceneTree
-## Event tests (The Gamer, Finisher, Gear Man, Vending, Recycler, Cup Toss, Duelist, King of the Hill, Punching Bag, permanent gear,
+## Event tests (The Gamer, Finisher, Gear Man, Vending, Trade-in, The Hat Man, Cup Toss, King of the Hill, Punching Bag, permanent gear,
 ## Bruised): godot --headless -s tools/events_test.gd --fixed-fps 60 (exit 1 on failure).
 
 var _fails: Array[String] = []
@@ -105,20 +105,78 @@ func _all() -> void:
 	vend.queue_free()
 	await _frames(2)
 
-	print("Recycler")
+	print("Trade-in")
 	_new_run()
-	var rec = await _scene("res://scenes/events/recycler.tscn")
-	run.deck[0] = cfg.registry.draftable.filter(func(f): return f.rarity == 1)[0]
-	var money: int = run.money
-	rec._recycle(0)
-	_check(run.deck.size() == 3 and run.money == money + 5 and rec.follow_up_steps == [{"kind": "equipment"}], "Uncommon: equipment + $5, the deck shrinks")
-	rec.queue_free()
-	_new_run(1)
-	rec = await _scene("res://scenes/events/recycler.tscn")
-	rec._recycle(0)
-	_check(run.deck.size() == 1, "the last figure cannot be recycled")
-	rec.queue_free()
+	var ti = await _scene("res://scenes/events/trade_in.tscn")
+	_check(run.deck.size() == 4, "(4 figures to start)")
+	ti._give_up(0)
+	_check(run.deck.size() == 3 and ti.follow_up_steps == [{"kind": "upgrade"}, {"kind": "upgrade"}, {"kind": "upgrade"}], "gives up a slot (4 -> 3) and pays 3 Upgrade steps with no figure fixed (%s)" % [ti.follow_up_steps])
+	ti.queue_free()
 	await _frames(2)
+	ti = await _scene("res://scenes/events/trade_in.tscn")
+	ti._give_up(0)
+	_check(run.deck.size() == 3 and ti.follow_up_steps.is_empty(), "at the floor of 3 figures nothing is given up")
+	var offered_disabled := false
+	for card in ti.frame.content.get_children():
+		if "disabled" in card and card.disabled:
+			offered_disabled = true
+	_check(offered_disabled, "the option is disabled at the floor")
+	ti.queue_free()
+	_new_run()
+	run.add_deck_slot()  # (Extra Pocket: 5 slots)
+	ti = await _scene("res://scenes/events/trade_in.tscn")
+	ti._give_up(1)
+	_check(run.deck.size() == 4, "with Extra Pocket it removes one from whatever the total is (5 -> 4)")
+	ti.queue_free()
+	await _frames(2)
+
+	print("The Hat Man event")
+	_new_run()
+	var hm = await _scene("res://scenes/events/hat_man.tscn")
+	var cash: int = run.money
+	hm._take_money(5)
+	_check(run.money == cash + 5 and run.hat_man == 0, "Take $5: money, the stranger is not met")
+	hm.queue_free()
+	hm = await _scene("res://scenes/events/hat_man.tscn")
+	hm._meet()
+	_check(run.hat_man == 1, "Meet him: hostile for the rest of act 2")
+	hm.queue_free()
+	await _frames(2)
+
+	print("Removed events and act filtering")
+	for event in cfg.event_pool:
+		_check(not event.display_name in ["Recycler", "The Duelist"], "%s is not Recycler or Duelist" % event.display_name)
+	_new_run()
+	run.act = 0
+	var rolled: Dictionary = {}
+	for i in 300:
+		run.used_events.clear()
+		var e = run._pick_event()
+		rolled[e.display_name] = true
+	_check(not rolled.has("Trade-in") and not rolled.has("The Hat Man"), "act 1 never rolls Trade-in or The Hat Man")
+	run.act = 1
+	rolled.clear()
+	for i in 600:
+		run.used_events.clear()
+		var e2 = run._pick_event()
+		rolled[e2.display_name] = true
+	_check(rolled.has("Trade-in") and rolled.has("The Hat Man"), "act 2 can roll both")
+	run.hat_man = 1
+	rolled.clear()
+	for i in 400:
+		run.used_events.clear()
+		var e3 = run._pick_event()
+		rolled[e3.display_name] = true
+	_check(not rolled.has("The Hat Man"), "once met, The Hat Man is not offered again")
+	run.act = 2
+	run.hat_man = 0
+	rolled.clear()
+	for i in 300:
+		run.used_events.clear()
+		var e4 = run._pick_event()
+		rolled[e4.display_name] = true
+	_check(not rolled.has("Trade-in") and not rolled.has("The Hat Man"), "act 3 never rolls them")
+	run.act = 0
 
 	print("Cup Toss")
 	_new_run()
@@ -151,33 +209,6 @@ func _all() -> void:
 	_check(absi(bag._score - 33) <= 3, "a full Grunt hit scores about 33 (%d)" % bag._score)
 	bag.queue_free()
 	await _frames(2)
-
-	print("Duelist")
-	_new_run()
-	var duel = await _scene("res://scenes/events/duelist.tscn")
-	duel._slot_picked.emit(0)
-	await _frames(5)
-	_check(duel._rival != null and duel._hero != null, "both duelists exist")
-	await create_timer(0.8).timeout  # (the duel waits half a second before the first flick)
-	duel._hero.global_position = duel.board_rect.get_center() + Vector2(0, 100)
-	duel._rival.global_position = duel.board_rect.get_center() + Vector2(0, -100)
-	duel._hero.launch(Vector2(0, -2400))
-	duel._flick_figure = null
-	duel.player_flicked.emit()
-	await _frames(10)
-	t = 0.0
-	while not (duel._finished or t > 40.0):
-		await create_timer(0.2).timeout
-		t += 0.2
-	print("  flick fig ", duel._flick_figure, " hero ", duel.alive(duel._hero), " rival ", duel.alive(duel._rival), " steps: ", run.reward_steps, " bruised: ", run.is_bruised(0), " finished ", duel._finished, " t ", t)
-	_check(duel._finished and run.reward_steps == [{"kind": "upgrade", "slot": 0}], "knocking the rival off wins an Upgrade for that figure")
-	duel.queue_free()
-	await _frames(2)
-	_new_run()
-	duel = await _scene("res://scenes/events/duelist.tscn")
-	duel._conclude(-1)
-	_check(run.is_bruised(0), "a lost duel bruises the figure")
-	duel.queue_free()
 
 	print("King of the Hill")
 	_new_run()

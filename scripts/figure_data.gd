@@ -36,6 +36,8 @@ extends Resource
 @export var unique_enemy := false
 ## Scapegoat's decoy: drawn as a target, never flicked, not counted as one of the player's figures.
 @export var decoy := false
+## The Hat Man: an independent figure on neither side's win condition (it sits in no side's list; enemies never target it).
+@export var neutral := false
 @export var can_flick := true
 ## After every enemy turn this figure slides this far (px) toward the player's deck. 0 = it never does.
 ## If it reaches the deck line, the player loses.

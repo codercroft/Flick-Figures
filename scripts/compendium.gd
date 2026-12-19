@@ -76,6 +76,13 @@ func _show_grid() -> void:
 		content.add_child(elite_grid)
 		for elite in elites:
 			elite_grid.add_child(_elite_cell(elite))
+	var stranger := load("res://resources/figures/hat_man.tres") as FigureData
+	if stranger != null:  # the Stranger: met through the act 2 event (RunHistory.mark_seen)
+		add_heading("Stranger (%s)" % ("met" if RunHistory.is_seen(stranger) else "not met"), 40).add_theme_color_override("font_color", UiStyle.INK)
+		var stranger_grid := GridContainer.new()
+		stranger_grid.columns = COLUMNS
+		content.add_child(stranger_grid)
+		stranger_grid.add_child(_cell(stranger))
 	add_action("Back", go_to_menu)
 
 

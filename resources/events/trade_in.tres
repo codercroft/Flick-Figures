@@ -1,10 +1,11 @@
 [gd_resource type="Resource" script_class="EventData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/events/duelist.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/events/trade_in.tscn" id="2"]
 
 [resource]
 script = ExtResource("1")
-display_name = "The Duelist"
-description = "A sumo duel against a copy of your figure. Win an Upgrade; lose and it is Bruised."
+display_name = "Trade-in"
+description = "Give up one deck slot for 3 Upgrades. Act 2 only."
 scene = ExtResource("2")
+acts = Array[int]([2])

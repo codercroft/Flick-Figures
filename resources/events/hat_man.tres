@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/events/hat_man.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "The Hat Man"
+description = "A stranger in a fedora: take $5, or meet him. Act 2 only."
+scene = ExtResource("2")
+acts = Array[int]([2])
+unless_hat_man_met = true

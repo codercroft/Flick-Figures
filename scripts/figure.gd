@@ -473,7 +473,7 @@ func _draw() -> void:
 	if not bummer.is_empty():
 		draw_circle(Vector2.ZERO, bummer.radius, Color(0.55, 0.25, 0.7, 0.09))
 		draw_arc(Vector2.ZERO, bummer.radius, 0.0, TAU, 72, Color(0.65, 0.35, 0.8, 0.35), 4.0, true)
-	var greyed := team == Team.PLAYER and not flickable and not data.decoy
+	var greyed := team == Team.PLAYER and not flickable and not data.decoy and not data.neutral
 	var fill := data.color.lerp(GREYED_OUT, 0.85) if greyed else data.color
 	# The body squashes/stretches along _squash_angle; the details on top only grow.
 	var stretch := maxf(1.0 + _squash_amount, 0.2)
@@ -609,7 +609,7 @@ func _physics_process(delta: float) -> void:
 
 ## Upgrades and temporary buffs that make this figure's hits push harder.
 func _apply_dealt_bonus(other: Figure) -> void:
-	if knocked_off or other.knocked_off or other.team == team:
+	if knocked_off or other.knocked_off or (other.team == team and not data.neutral):
 		return
 	var bonus := ability.get_dealt_knockback_bonus(self, other) + temp_dealt + battle_bonus
 	if team == Team.PLAYER:

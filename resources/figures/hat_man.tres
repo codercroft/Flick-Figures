@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="FigureData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/abilities/hat_man_ability.gd" id="2"]
+
+[ext_resource type="Resource" path="res://resources/figure_sprites/hat_man.tres" id="9_sprite"]
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+sprite = ExtResource("9_sprite")
+display_name = "The Hat Man"
+description = "A stranger in a fedora, on nobody's side. Once per round he slowly walks toward the nearest figure, and whatever he touches is launched (x3 knockback). Heavy, but he can be shoved. Knock him off the table and he is gone for that fight."
+label = "HM"
+icon = 3
+color = Color(0.35, 0.3, 0.4, 1)
+radius = 62.0
+mass = 8.0
+bounce = 0.5
+damping_multiplier = 1.0
+flick_power_multiplier = 1.0
+knockback_taken_multiplier = 0.5
+accuracy = 0.8
+uneatable = true
+swap_immune = true
+unique_enemy = true
+neutral = true
+can_flick = false
+pays_income = false
+ability = SubResource("Resource_1")

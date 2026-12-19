@@ -68,6 +68,9 @@ var _players: Array[Figure] = []
 var _enemies: Array[Figure] = []
 ## Scapegoat's decoys: player-side Figures that are targets for the enemy but not part of _players (no flicks, no income, no loss check).
 var _decoys: Array[Figure] = []
+## The Hat Man (an independent figure on neither side's win condition; in no side's list, never a target). null = none.
+var _hat_man: Figure
+var hat_man_moves := 0  # how many slow moves he has made this fight (the test reads it)
 const DECOY_DATA := preload("res://resources/figures/scapegoat_decoy.tres")
 var _last_player_flicker: Figure
 ## What the bonus offer is for: "flick" (a bonus flick), "spray" (a Spitter may spray after its flick) or "toss" (a Cluster may toss
@@ -180,6 +183,7 @@ func _ready() -> void:
 	if RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS and RunManager.boss != null and RunManager.boss.glass_edges:
 		arena.add_glass_edges(board.board_rect.size, RunManager.boss.glass_across, RunManager.boss.glass_down, RunManager.glass_hits_needed)
 	var banner: Array[String] = []
+	var hat_role := "" if SandboxSetup.active else RunManager.hat_man_role()
 	var boss_fight: bool = RunManager.boss != null and RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS
 	if boss_fight:
 		banner.append(RunManager.boss.display_name)  # the boss announces itself
@@ -189,6 +193,10 @@ func _ready() -> void:
 		banner.append("%s (%s)" % [RunManager.arena.display_name, RunManager.arena.difficulty_name()])
 	if RunManager.penalty_text != "":
 		banner.append(RunManager.penalty_text)
+	if hat_role == "hostile":
+		banner.append("The Hat Man is here.")
+	elif hat_role == "ally":
+		banner.append("The Hat Man fights at your side.")
 	if not RunManager.enemy_relics.is_empty():
 		var relic_names: Array[String] = []
 		for relic in RunManager.enemy_relics:
@@ -207,6 +215,8 @@ func _ready() -> void:
 	if SandboxSetup.active:
 		_sandbox_spawn_entries()
 	_spawn_decoys()
+	if hat_role != "":
+		_spawn_hat_man_for_fight(hat_role)
 	if RunManager.node != null and RunManager.node.type == MapNode.Type.BOSS and RunManager.boss != null \
 			and RunManager.boss.creator_box and not _enemies.is_empty():
 		_creator_box = CreatorBox.new()
@@ -485,6 +495,7 @@ func _start_player_turn(new_round := true) -> void:
 
 ## Everyone has gone: the whole squad can be flicked again from where they stand.
 func _make_all_flickable() -> void:
+	hat_man_move()  # a new flick cycle: the Hat Man takes his one slow step
 	arena.remove_team_pins(Figure.Team.PLAYER)  # the player side's flick cycle reset: its Pinhead pins go
 	for figure in _players:
 		if _is_alive(figure):
@@ -2152,6 +2163,10 @@ func sandbox_spawn(entry: Dictionary) -> Figure:
 	var second: EquipmentData = entry.get("equipment2", null)
 	if worn != null and second != null and RunManager.equipment_slots() >= 2:
 		worn = EquipmentData.merged(worn, second)  # Two Handed: the exact team keeps both items
+	if entry.data.neutral:  # the Hat Man: an independent figure (hostile = enemy side, ally = player side), in neither list
+		var stranger := _spawn_hat_man(team, entry.pos)
+		entry.node = stranger
+		return stranger
 	var figure := _spawn_figure(team, entry.data, entry.pos, worn, entry.finish, entry.upgrade, entry.get("boost", {}))
 	entry.node = figure
 	figure.growth = entry.get("growth", RunManager.new_growth()).duplicate()  # Scaler (an exact team copy keeps its growth)
@@ -2205,6 +2220,8 @@ func sandbox_remove(figure: Figure) -> void:
 		return
 	_players.erase(figure)
 	_enemies.erase(figure)
+	if figure == _hat_man:
+		_hat_man = null
 	if _selected == figure:
 		_selected = null
 	figure.queue_free()
@@ -2383,6 +2400,66 @@ func _spawn_decoy(spot: Vector2, mass: float) -> Figure:
 	return decoy
 
 
+## The Hat Man (a stranger, an independent figure): hostile in act 2 regular fights (enemy team physics, near the top), your ally
+## in act 3 regular fights and elites (player team physics, near the bottom). He is in NEITHER side's list, so he never counts
+## for the win, is never flicked or targeted by the AI, and a fall only removes him for this fight.
+func _spawn_hat_man_for_fight(role: String) -> void:
+	await get_tree().physics_frame  # (the others are in the physics space: the free-spot check sees them)
+	if not is_inside_tree() or _state == State.GAME_OVER:
+		return
+	_spawn_hat_man(Figure.Team.ENEMY if role == "hostile" else Figure.Team.PLAYER)
+	hat_man_move()  # (the fight starts a flick cycle)
+
+
+func _spawn_hat_man(team: int, pos := Vector2.INF) -> Figure:
+	var data := load("res://resources/figures/hat_man.tres") as FigureData
+	if is_instance_valid(_hat_man):
+		_hat_man.queue_free()
+	if pos == Vector2.INF:
+		pos = _hat_man_spot(team == Figure.Team.ENEMY, data.radius)
+	var figure := _spawn_figure(team, data, pos)
+	figure.on_deck = false  # (a normal board figure: everyone's flicks and shoves hit him)
+	figure.flickable = false
+	_hat_man = figure
+	if not SandboxSetup.active:
+		RunHistory.mark_seen(data)
+	return figure
+
+
+## A free spot along the top (hostile) or bottom (ally) edge of the board, middle first.
+func _hat_man_spot(top: bool, radius: float) -> Vector2:
+	var rect: Rect2 = board.board_rect
+	var y := rect.position.y + radius + 20.0 if top else rect.end.y - radius - 20.0
+	var space := get_world_2d().direct_space_state
+	for fraction in [0.5, 0.35, 0.65, 0.2, 0.8, 0.12, 0.88]:
+		var spot := Vector2(rect.position.x + rect.size.x * fraction, y)
+		if arena.is_spot_free(space, rect, spot, radius):
+			return spot
+	var fallback := _free_spot_nearest(Vector2(rect.get_center().x, y), radius)
+	return fallback if fallback != Vector2.INF else Vector2(rect.get_center().x, y)
+
+
+## The Hat Man's one slow move per player flick cycle: a gentle push toward the nearest opposing figure (hostile: a player
+## figure; ally: an enemy). Not a flick. Returns whether he moved.
+func hat_man_move() -> bool:
+	if not _is_alive(_hat_man):
+		return false
+	var foes: Array[Figure] = _players if _hat_man.team == Figure.Team.ENEMY else _enemies
+	var best: Figure = null
+	var best_distance := INF
+	for foe in foes:
+		if _is_alive(foe) and foe.global_position.distance_to(_hat_man.global_position) < best_distance:
+			best = foe
+			best_distance = foe.global_position.distance_to(_hat_man.global_position)
+	if best == null:
+		return false
+	var direction := (best.global_position - _hat_man.global_position).normalized()
+	var speed: float = _hat_man.ability.move_speed if "move_speed" in _hat_man.ability else 240.0
+	_hat_man.nudge(direction * speed)
+	hat_man_moves += 1
+	return true
+
+
 func _all_figures() -> Array[Figure]:
 	var all: Array[Figure] = []
 	all.append_array(_players)
@@ -2396,6 +2473,8 @@ func _knock_off_fallen_figures() -> void:
 	var fallen_players: Array[Figure] = []
 	var everyone := _all_figures()
 	everyone.append_array(_decoys)
+	if _is_alive(_hat_man):
+		everyone.append(_hat_man)
 	for figure in everyone:
 		if not table.has_point(figure.global_position) and not figure.held:
 			if figure.bubble_rounds > 0:
@@ -2411,6 +2490,11 @@ func _knock_off_fallen_figures() -> void:
 				continue
 			if figure.ability.on_left_table(figure, table):
 				continue  # saved (e.g. Ghost wrapped around)
+			if figure.data.neutral:  # the Hat Man: gone for this fight only, no kill, no loss, no reaction
+				if figure == _hat_man:
+					_hat_man = null
+				figure.knock_off(knock_off_fade_time)
+				continue
 			if figure.team == Figure.Team.PLAYER and not figure.data.decoy and RunManager.relic_saves_figure(self, figure):
 				continue  # saved by a relic (Second Wind)
 			if figure.team == Figure.Team.PLAYER and not figure.data.decoy:

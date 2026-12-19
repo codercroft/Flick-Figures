@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-19 (2): Trade-in and The Hat Man events; Duelist and Recycler removed
+
+- REMOVED The Duelist and Recycler everywhere (event pool, scenes, scripts, data, config numbers, tests). Old saves still load (a missing event file is skipped); Bruised stays only as a saved flag.
+- NEW EVENT Trade-in (act 2 only): give up one deck slot for 3 Upgrade steps you place yourself. Every slot holds a figure, so you always pick the figure to let go first (equipment to storage). Not offered at 3 figures or fewer (`trade_in_min_deck`); Extra Pocket works (removes one from the total).
+- NEW EVENT The Hat Man (act 2 only): take $5, or meet him. Met: he is an independent figure (neither side, not in the win condition, never targeted, knockback dealt x3, mass 8, one slow move per flick cycle toward the nearest opposing figure, a fall removes him for that fight only) in every REGULAR act 2 fight, with the banner "The Hat Man is here."; after act 2's boss he joins you for act 3 regular fights and elites (bottom, moves toward the nearest enemy, not flickable, not in your deck). Never in bosses, never in act 2 elites. State saved with the run. Compendium "Stranger" entry, sandbox Add tab (Player side = ally, Enemy side = hostile). Sprite: `hat_man_roll_sheet.png` (back number 13).
+- New: `EventData.acts` / `unless_hat_man_met`, `RunManager.hat_man` / `hat_man_role()`, `FigureData.neutral`, `Main.hat_man_move()`. Deviations: the Hat Man's first move happens as the fight starts (the start of the first flick cycle); the event is also skipped once he has been met.
+- Tests: `tools/hat_man_test.gd` (new), `tools/events_test.gd` (Recycler / Duelist replaced by Trade-in, Hat Man event and act filtering), `tools/compendium_test.gd` loads script classes at run time. No encounter files changed.
+
 ## 2026-12-19: Balance changes (hands, Jet Pack, Bombo, Scaler, Safety Net, Shieldon wall)
 
 - Fat Man's hands: mass 5 -> 15. A plain full-power Grunt flick shoves one ~130 px; a Super Flick (x3) knocks it off; grab / throw / drop tests still pass.

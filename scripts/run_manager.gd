@@ -71,6 +71,12 @@ var used_events: Array[EventData] = []
 ## gets compatible gear), then the flag clears. `penalty_text` says what happened (shown in the combat banner).
 ## The first combat of a run is always 4 Grunts (no encounter); this is set once it has been entered.
 var first_combat_played := false
+## THE HAT MAN (stranger event, act 2): 0 = not met, 1 = hostile for the rest of act 2 (an independent figure in every regular
+## fight), 2 = your ally in act 3 (regular fights and elites, never bosses). Saved with the run.
+const HAT_NONE := 0
+const HAT_HOSTILE := 1
+const HAT_ALLY := 2
+var hat_man := HAT_NONE
 ## Line-up signature of the last fight won (`_lineup_signature()`); the next combat or elite is never built with the same one.
 var last_fight_signature := ""
 ## Encounters rejected while re-rolling a repeat (cleared when a node is entered), and the re-roll count.
@@ -207,6 +213,7 @@ func start_new_run(ascension_level := 0) -> void:
 	fought_elites.clear()
 	used_events.clear()
 	first_combat_played = false
+	hat_man = HAT_NONE
 	last_fight_signature = ""
 	regular_combats_played = 0
 	harder_fight = false
@@ -719,6 +726,8 @@ func finish_rewards() -> void:
 	harder_note = ""
 	if node != null and node.type == MapNode.Type.BOSS:
 		act += 1
+		if hat_man == HAT_HOSTILE:
+			hat_man = HAT_ALLY  # act 2's boss is down: the stranger joins you
 		_start_act()
 	else:
 		finish_node()
@@ -1329,7 +1338,8 @@ func attach_permanent(item: EquipmentData, slot: int) -> bool:
 	return true
 
 
-## The Duelist's loss: this figure is Bruised for the next combat.
+## This figure is Bruised (less flick power) for the next combat. No event does this any more (The Duelist was removed);
+## old saves can still carry the flag.
 func bruise(slot: int) -> void:
 	_sync_flags()
 	if slot >= 0 and slot < deck.size():
@@ -1988,12 +1998,17 @@ func _add_penalty_grunt() -> void:
 ## A map event this run has not seen yet (all seen = they become available again), or null if there are none.
 func _pick_event() -> EventData:
 	var fresh: Array[EventData] = []
+	var allowed: Array[EventData] = []
 	for candidate in config.event_pool:
+		if (candidate.acts.is_empty() or candidate.acts.has(act + 1)) and not (candidate.unless_hat_man_met and hat_man != HAT_NONE):
+			allowed.append(candidate)
+	for candidate in allowed:
 		if not used_events.has(candidate):
 			fresh.append(candidate)
-	if fresh.is_empty() and not config.event_pool.is_empty():
-		used_events.clear()
-		fresh.append_array(config.event_pool)
+	if fresh.is_empty() and not allowed.is_empty():
+		for candidate in allowed:
+			used_events.erase(candidate)
+		fresh.append_array(allowed)
 	if fresh.is_empty():
 		return null
 	var chosen: EventData = fresh.pick_random()
@@ -2155,3 +2170,15 @@ func clear_lineup() -> void:
 	enemies_in_row = false
 	enemy_flicks_per_turn = 1
 	boss_summons.clear()
+
+
+## Which independent Hat Man (if any) joins the fight being played: "hostile" (act 2, regular combats only), "ally" (act 3,
+## regular combats and elites, never bosses) or "".
+func hat_man_role() -> String:
+	if node == null:
+		return ""
+	if hat_man == HAT_HOSTILE and act == 1 and node.type == MapNode.Type.COMBAT:
+		return "hostile"
+	if hat_man == HAT_ALLY and act == 2 and (node.type == MapNode.Type.COMBAT or node.type == MapNode.Type.ELITE):
+		return "ally"
+	return ""

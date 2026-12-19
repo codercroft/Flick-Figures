@@ -24,11 +24,11 @@ func _all() -> void:
 	RH.mark_item_seen(relic)
 	print("  seen after mark: ", RH.is_item_seen(relic), " (was ", before, ")")
 	var ph = load("res://resources/figures/powerhouse.tres")
-	var lines = FigurePage.knockback_lines(ph)
+	var lines = load("res://scripts/figure_page.gd").knockback_lines(ph)
 	print("  powerhouse: ", lines)
 	if lines.is_empty():
 		fails += 1
-	var page := FigurePage.new()
+	var page = load("res://scripts/figure_page.gd").new()
 	root.add_child(page)
 	page.show_figure(load("res://resources/figures/duwall.tres"))
 	await process_frame

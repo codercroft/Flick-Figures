@@ -56,3 +56,4 @@ fat_man: 14 (no roll, rest frame only)
 skull_o_tron: 15 (no roll, rest frame only)
 trangle: 1 (no roll, rest frame only)
 slippery_jim: 2
+hat_man: 13
