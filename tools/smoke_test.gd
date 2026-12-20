@@ -40,8 +40,10 @@ func _run() -> void:
 	_pool("equipment", config.equipment_pool, 10)
 	_pool("finishes", config.finish_pool, 5)
 	_pool("upgrade trees", config.upgrade_trees, 30)
-	for tree in config.upgrade_trees:  # every draftable figure: two paths of three tiers
-		_check(tree.figure != null and tree.path_a.size() == 3 and tree.path_b.size() == 3 and not tree.path_a.has(null) \
+	for tree in config.upgrade_trees:  # every draftable figure: two paths of three tiers (one-path figures: path B empty; Greedy Gus has one endless box)
+		var one_path: bool = tree.path_b.is_empty()
+		var tiers: int = 1 if (tree.figure != null and tree.figure.greed_factor > 0.0) else 3
+		_check(tree.figure != null and tree.path_a.size() == tiers and (tree.path_b.size() == 3 or one_path) and not tree.path_a.has(null) \
 				and not tree.path_b.has(null), "an upgrade tree is incomplete (%s)" % tree.resource_path)
 	_pool("relics", config.relic_pool, 10)
 	_pool("regular encounters", config.regular_encounters, 11)

@@ -60,3 +60,6 @@ hat_man: 13
 assassin: 3
 homing_homer: 4
 slippery_ball: 5
+tian_tian: 1
+upgradler: 6
+greedy_gus: 9

@@ -295,6 +295,7 @@ func _show_credits() -> void:
 	_label("Credits", 64, UiStyle.INK, true)
 	_label("Title font: Doto, Copyright 2024 The Doto Project Authors (github.com/oliverlalan/Doto), used under the SIL Open Font License 1.1 (openfontlicense.org).", 32, UiStyle.INK_SOFT)
 	_label("Body font: Space Grotesk, Copyright 2020 The Space Grotesk Project Authors (github.com/floriankarsten/space-grotesk), used under the SIL Open Font License 1.1 (full text in art/fonts/SpaceGrotesk-OFL.txt).", 32, UiStyle.INK_SOFT)
+	_label("Effect font: Noto Sans SC Black (a subset: the few Chinese characters in Tian Tian's effects), Copyright 2014-2021 Adobe, used under the SIL Open Font License 1.1 (full text in art/fonts/NotoSansSC-OFL.txt).", 32, UiStyle.INK_SOFT)
 	_button("Back", SECONDARY, _show_settings)
 
 

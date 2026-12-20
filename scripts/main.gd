@@ -653,7 +653,7 @@ func _release_aim(pos: Vector2) -> void:
 	_bonus_figure = null
 	var flicked_figure := _aim_figure
 	_take_snapshot()
-	player_flicks += 1
+	_count_player_flick()
 	flick_boost = 1.0
 	_update_status()
 	_aim_figure.launch(impulse)
@@ -700,7 +700,7 @@ func _takeover_player_flick(figure: Figure) -> void:
 	var impulse: Vector2 = shot.impulse if not shot.is_empty() else Vector2.from_angle(randf() * TAU) * figure.mass * 900.0
 	_bonus_figure = null
 	_take_snapshot()
-	player_flicks += 1
+	_count_player_flick()
 	flick_boost = 1.0
 	_update_status()
 	_on_takeover(figure)
@@ -803,7 +803,7 @@ func _has_flick_left(figure) -> bool:
 ## Blastoid fires at the tapped spot instead of moving. Like a flick, that is its action for the cycle.
 func _fire_shot(figure: Figure, pos: Vector2) -> void:
 	_take_snapshot()
-	player_flicks += 1
+	_count_player_flick()
 	flick_boost = 1.0
 	_update_status()
 	figure.shoot_at(pos)
@@ -2019,6 +2019,8 @@ func _wait_until_settled() -> void:
 
 ## True while something other than pellet nudges is moving (a flick, a slide, a projectile in flight).
 func _real_motion() -> bool:
+	if cinematic_busy > 0:
+		return true
 	if not get_tree().get_nodes_in_group("projectiles").is_empty():
 		return true
 	for figure in _all_figures():
@@ -2046,7 +2048,8 @@ func _wait_until_settled_inner() -> void:
 					print("[settle] waiting %.1fs, still moving: %s" % [waited, report])
 					next_print += 1.0
 			await get_tree().physics_frame
-			waited += get_physics_process_delta_time()
+			if cinematic_busy == 0:  # (the cinematic's own time does not count toward the forced settle)
+				waited += get_physics_process_delta_time()
 		# A figure's `on_stopped` runs deferred, right AFTER the physics frame in which it came to rest (Sneaky Bomber's
 		# blast, Absorber...). Look once more a frame later so that blast, and everything it moves, belongs to THIS turn.
 		await get_tree().physics_frame
@@ -2071,6 +2074,8 @@ func _moving_report() -> String:
 
 
 func _all_figures_resting() -> bool:
+	if cinematic_busy > 0:
+		return false  # Tian Tian's effects are playing
 	if not get_tree().get_nodes_in_group("projectiles").is_empty():
 		return false  # a Blastoid shot is still flying
 	for figure in _all_figures():
@@ -2177,11 +2182,12 @@ func _spawn_players() -> void:
 	var slot_width := deck.size.x / RunManager.deck.size()
 	RunManager.enforce_equipment_slots()  # (Two Handed: without it second items are in storage)
 	var lucky_dip := RunManager.roll_temporary_equipment()  # Lucky Dip: an item for this combat only
+	var gamble := RunManager.roll_xp_gamble()  # Upgradler's XP Gamble: {slot: upgrade state, "name": text} for this combat only
 	for i in RunManager.deck.size():
 		var pos := Vector2(deck.position.x + slot_width * (i + 0.5), deck.get_center().y)
 		var bruised := RunManager.is_bruised(i)
 		var figure := _spawn_figure(Figure.Team.PLAYER, RunManager.deck[i], pos, lucky_dip.get(i, RunManager.slot_equipment(i)),
-				RunManager.deck_finish[i], RunManager.deck_upgrade[i], {"power": RunManager.config.minigames.bruised_power} if bruised else {})
+				RunManager.deck_finish[i], gamble.get(i, RunManager.deck_upgrade[i]), {"power": RunManager.config.minigames.bruised_power} if bruised else {})
 		figure.bruised = bruised
 		figure.battle_bonus = RunManager.hardened_bonus(i)  # Battle Hardened
 		figure.growth = RunManager.scaler_growth(i).duplicate()  # Scaler
@@ -2189,6 +2195,8 @@ func _spawn_players() -> void:
 		figure.deck_position = pos
 		figure.deck_slot = i
 		_players.append(figure)
+		if gamble.has(i):
+			figure.show_popup("XP Gamble: %s" % gamble.name, Color(0.45, 0.95, 0.6))
 
 
 ## Sandbox: spawns the hand-placed figures (and records the live Figure in each entry).
@@ -2510,6 +2518,47 @@ func hat_man_move() -> bool:
 	_hat_man.nudge(direction * speed)
 	hat_man_moves += 1
 	return true
+
+
+## One more flick by the player's squad (the Upgradler counts them across the whole run).
+func _count_player_flick() -> void:
+	player_flicks += 1
+	if not SandboxSetup.active:
+		RunManager.note_squad_flick()
+
+
+## Upgradler: an upgrade was earned mid-fight (taken on the reward screen after the combat).
+func announce_upgrade_grant(text: String) -> void:
+	var holder: Figure = null
+	for figure in _players:
+		if _is_alive(figure) and figure.data.ability != null and "flicks_needed" in figure.data.ability:
+			holder = figure
+			break
+	if holder == null and not _players.is_empty() and _is_alive(_players[0]):
+		holder = _players[0]
+	if holder != null:
+		holder.show_popup(text, Color(0.45, 0.95, 0.6))
+
+
+## Tian Tian's effects (TianCinematic) are playing: the board counts as busy and the settle wait does not run out.
+var cinematic_busy := 0
+
+
+## Living figures of the side opposing `team` (the targets of Tian Tian's spirits).
+func opposing_figures(team: int) -> Array[Figure]:
+	var found: Array[Figure] = []
+	for figure in (_enemies if team == Figure.Team.PLAYER else _players):
+		if _is_alive(figure) and not figure.held and not figure.inert:
+			found.append(figure)
+	return found
+
+
+## Tian Tian hit `target` during his flick: plays the smash or the spirits (see tian_cinematic.gd). Not awaited: the settle
+## wait holds until `cinematic_busy` is back to 0.
+func play_tian(tian: Figure, target: Figure, ability) -> void:
+	var cinematic := TianCinematic.new()
+	add_child(cinematic)
+	cinematic.play(self, tian, target, ability)
 
 
 func _all_figures() -> Array[Figure]:

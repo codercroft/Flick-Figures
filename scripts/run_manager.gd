@@ -25,6 +25,12 @@ var deck_hardened: Array[float] = []
 ## Scaler growth per deck slot {kills, power, mass, knock} (see Figure.growth), parallel to `deck`, padded by _sync_flags.
 var deck_scaler: Array[Dictionary] = []
 ## Scaler's Team Player path: run-wide flat bonuses for EVERY player figure (flick power, knockback dealt), kept for the run.
+## Upgradler: squad flicks counted toward the next permanent upgrade, his own kills (Soul Harvest), squad kills (Collective Soul
+## Harvest) and the permanent upgrades earned but not yet taken (resolved on the reward screen after a combat). Saved with the run.
+var upgradler_flicks := 0
+var upgradler_kills := 0
+var upgradler_squad_kills := 0
+var upgrade_grants := 0
 var team_power_bonus := 0.0
 var team_knock_bonus := 0.0
 ## Clean Sheet: the next figure reward offers one extra choice, guaranteed Rare.
@@ -187,6 +193,10 @@ func start_new_run(ascension_level := 0) -> void:
 	deck_scaler.clear()
 	team_power_bonus = 0.0
 	team_knock_bonus = 0.0
+	upgradler_flicks = 0
+	upgradler_kills = 0
+	upgradler_squad_kills = 0
+	upgrade_grants = 0
 	clean_sheet_rare = false
 	power_drop_chance = config.rewards.drop_start_chance
 	equipment_drop_chance = config.rewards.drop_start_chance
@@ -639,6 +649,8 @@ func build_rewards() -> void:
 	var rewards := config.rewards
 	reward_steps.clear()
 	_add_harder_fight_bonus()
+	for i in upgrade_grants:  # Upgradler: permanent upgrades earned so far (each waits if nobody can take one)
+		reward_steps.append({"kind": "grant"})
 	match node.type:
 		MapNode.Type.ELITE:
 			var choices: int = config.elite_config.reward_choices(act) if config.elite_config != null else 1
@@ -963,6 +975,9 @@ func upgrade_boxes(figure: FigureData, state: Vector2i) -> Array[Dictionary]:
 	var tree := tree_for(figure)
 	if tree == null:
 		return boxes
+	if figure.greed_factor > 0.0 and not tree.path_a.is_empty():  # Greedy Gus: Greed is always on offer, never "owned"
+		boxes.append({"path": 0, "tier": 1, "upgrade": tree.path_a[0], "state": "available"})
+		return boxes
 	var both := relic_both_paths()
 	for path in 2:
 		var tiers := tree.tiers(path)
@@ -998,13 +1013,144 @@ func upgradable_slots() -> Array[int]:
 func take_upgrade(slot: int, path: int) -> bool:
 	for box in upgrade_boxes(deck[slot], deck_upgrade[slot]):
 		if box.path == path and box.state == "available":
-			var state := deck_upgrade[slot]
-			if state.x < 0 or state.x == path:
-				deck_upgrade[slot] = Vector2i(path, (maxi(state.y, 0) & ~3) | box.tier)  # (keeps Crossroads' other-path tiers)
+			if deck[slot].greed_factor > 0.0:
+				apply_greed(slot)
 			else:
-				deck_upgrade[slot] = Vector2i(state.x, (state.y & 3) | (box.tier << 2))
+				deck_upgrade[slot] = state_after(deck_upgrade[slot], box)
 			return true
 	return false
+
+
+## The (path, tier) state after taking `box` (a box of `upgrade_boxes`), without changing anything.
+static func state_after(state: Vector2i, box: Dictionary) -> Vector2i:
+	if state.x < 0 or state.x == box.path:
+		return Vector2i(box.path, (maxi(state.y, 0) & ~3) | box.tier)  # (keeps Crossroads' other-path tiers)
+	return Vector2i(state.x, (state.y & 3) | (int(box.tier) << 2))
+
+
+# --- Greedy Gus: the endless upgrade ---
+
+## Greed level of the figure in `slot` (0 for everything but a Greedy Gus that has taken it).
+func greed_level(slot: int) -> int:
+	_sync_flags()
+	if slot < 0 or slot >= deck.size() or deck[slot].greed_factor <= 0.0:
+		return 0
+	return int(deck_scaler[slot].kills)
+
+
+## One more Greed level: his mass, flick power and knockback dealt are x`greed_factor` again (compounding). Kept in the slot's growth.
+func apply_greed(slot: int) -> void:
+	_sync_flags()
+	var level := greed_level(slot) + 1
+	var total := pow(deck[slot].greed_factor, level)
+	deck_scaler[slot] = {"kills": level, "power": total, "mass": total - 1.0, "knock": total - 1.0}
+
+
+# --- Upgradler ---
+
+## Deck slots that hold an Upgradler (any figure whose ability has `flicks_needed`).
+func upgradler_slots() -> Array[int]:
+	var slots: Array[int] = []
+	for slot in deck.size():
+		if deck[slot].ability != null and "flicks_needed" in deck[slot].ability:
+			slots.append(slot)
+	return slots
+
+
+## True if the Upgradler in `slot` owns an upgrade whose ability override `key` is on (xp_gamble / soul_harvest / collective_harvest).
+func slot_has_override(slot: int, key: String) -> bool:
+	for upgrade in owned_upgrades(deck[slot], deck_upgrade[slot]):
+		if upgrade.ability_overrides.get(key, false):
+			return true
+	return false
+
+
+## The player's squad made a flick (combat only): every `flicks_needed` of them earn a permanent upgrade.
+func note_squad_flick() -> void:
+	var slots := upgradler_slots()
+	if slots.is_empty():
+		return
+	upgradler_flicks += 1
+	var needed: int = deck[slots[0]].ability.flicks_needed
+	if upgradler_flicks >= needed:
+		upgradler_flicks -= needed
+		_add_upgrade_grant("%d flicks: upgrade after the fight!" % needed)
+
+
+## Soul Harvest: one more kill by an Upgradler (`needed` per grant).
+func add_upgradler_kill(needed: int) -> void:
+	upgradler_kills += 1
+	if upgradler_kills >= needed:
+		upgradler_kills -= needed
+		_add_upgrade_grant("%d kills: upgrade after the fight!" % needed)
+
+
+## Collective Soul Harvest: one more kill by the squad (`needed` per grant).
+func add_squad_kill(needed: int) -> void:
+	upgradler_squad_kills += 1
+	if upgradler_squad_kills >= needed:
+		upgradler_squad_kills -= needed
+		_add_upgrade_grant("%d squad kills: upgrade after the fight!" % needed)
+
+
+func _add_upgrade_grant(text: String) -> void:
+	upgrade_grants += 1
+	if combat != null and combat.has_method("announce_upgrade_grant"):
+		combat.announce_upgrade_grant(text)
+
+
+## A random squad figure that can still take an upgrade (-1 = nobody: the grant stays saved for later).
+func pick_grant_slot() -> int:
+	var slots := upgradable_slots()
+	return slots.pick_random() if not slots.is_empty() else -1
+
+
+## XP Gamble (Upgradler tier 1), rolled when a combat starts: {slot: temporary upgrade state, "name": the upgrade} for one random
+## figure that can take an upgrade (Greedy Gus is skipped: Greed has no temporary form), or {}. Lasts for this combat only.
+func roll_xp_gamble() -> Dictionary:
+	var result := {}
+	if SandboxSetup.active:
+		return result
+	var held := false
+	for slot in upgradler_slots():
+		held = held or slot_has_override(slot, "xp_gamble")
+	if not held:
+		return result
+	var eligible: Array[int] = []
+	for slot in deck.size():
+		if deck[slot].greed_factor <= 0.0 and can_upgrade(slot):
+			eligible.append(slot)
+	if eligible.is_empty():
+		return result
+	var chosen: int = eligible.pick_random()
+	var boxes: Array[Dictionary] = []
+	for box in upgrade_boxes(deck[chosen], deck_upgrade[chosen]):
+		if box.state == "available":
+			boxes.append(box)
+	var box: Dictionary = boxes.pick_random()
+	result[chosen] = state_after(deck_upgrade[chosen], box)
+	result["name"] = box.upgrade.display_name
+	return result
+
+
+## One line (or more) of live counters for the figure in `slot` ("" for most figures): Upgradler's progress, Greedy Gus' level.
+func slot_progress_text(slot: int) -> String:
+	if slot < 0 or slot >= deck.size():
+		return ""
+	if deck[slot].greed_factor > 0.0:
+		var level := greed_level(slot)
+		return "Greed x%d (stats x%.2f)" % [level, pow(deck[slot].greed_factor, level)] if level > 0 else "Greed x0"
+	if deck[slot].ability == null or not "flicks_needed" in deck[slot].ability:
+		return ""
+	var ability = deck[slot].ability
+	var parts: PackedStringArray = ["%d/%d flicks" % [upgradler_flicks, ability.flicks_needed]]
+	if slot_has_override(slot, "soul_harvest"):
+		parts.append("%d/%d own kills" % [upgradler_kills, ability.kills_needed])
+	if slot_has_override(slot, "collective_harvest"):
+		parts.append("%d/%d squad kills" % [upgradler_squad_kills, ability.squad_kills_needed])
+	if upgrade_grants > 0:
+		parts.append("%d upgrade%s waiting" % [upgrade_grants, "" if upgrade_grants == 1 else "s"])
+	return ", ".join(parts)
 
 
 ## Sum of a run-wide modifier (UpgradeData.run_modifiers) over every upgrade the deck's figures own.
@@ -1034,6 +1180,8 @@ func upgradable_copies(figure: FigureData, excluding: Array[int] = []) -> Array[
 func upgrade_summary(slot: int) -> String:
 	var state := deck_upgrade[slot]
 	var tree := tree_for(deck[slot])
+	if deck[slot].greed_factor > 0.0:
+		return "Greed x%d" % greed_level(slot)
 	if tree == null or state.x < 0:
 		return ""
 	var text := "%s %d/3" % [tree.path_name(state.x), state_tiers(state, state.x)]

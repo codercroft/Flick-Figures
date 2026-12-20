@@ -69,6 +69,15 @@ func show_figure(data: FigureData) -> void:
 				add_child(_label(line, 32, UiStyle.INK_SOFT))
 		if RunManager.team_bonus_text() != "":
 			add_child(_label(RunManager.team_bonus_text(), 32, UiStyle.INK_SOFT))
+	if RunManager.in_run_screen() and (data.greed_factor > 0.0 or (data.ability != null and "flicks_needed" in data.ability)):
+		var progress_lines: Array[String] = []  # Upgradler's counters, Greedy Gus' Greed level
+		for slot in RunManager.deck.size():
+			if RunManager.deck[slot] == data:
+				progress_lines.append("Your %s #%d: %s" % [data.display_name, progress_lines.size() + 1, RunManager.slot_progress_text(slot)])
+		if not progress_lines.is_empty():
+			add_child(_label("This run", 38, UiStyle.INK))
+			for line in progress_lines:
+				add_child(_label(line, 32, UiStyle.INK_SOFT))
 	add_child(_label("Your stats", 38, UiStyle.INK))
 	var stats := RunHistory.stats_for(data)
 	add_child(_label("Times picked: %d" % stats.picked, 32, UiStyle.INK_SOFT))

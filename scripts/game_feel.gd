@@ -140,3 +140,8 @@ func _vibrate(duration_ms: int, amplitude: float) -> void:
 		return
 	_last_vibrate_ms = now
 	Input.vibrate_handheld(duration_ms, amplitude)
+
+
+## A screen shake from outside (Tian Tian's effects); stronger shakes win over weaker ones.
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)

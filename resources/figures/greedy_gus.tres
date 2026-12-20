@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FigureData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/figure_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/abilities/greedy_gus_ability.gd" id="2"]
+
+[ext_resource type="Resource" path="res://resources/figure_sprites/greedy_gus.tres" id="9_sprite"]
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+sprite = ExtResource("9_sprite")
+display_name = "Greedy Gus"
+description = "Grunt stats. His one upgrade, Greed, can be taken again and again: each time his mass, flick power and knockback dealt grow x1.25."
+rarity = 0
+label = "GG"
+icon = 12
+color = Color(0.95, 0.78, 0.2, 1)
+radius = 60.0
+mass = 1.0
+bounce = 0.7
+damping_multiplier = 1.0
+flick_power_multiplier = 1.0
+knockback_taken_multiplier = 1.0
+accuracy = 0.8
+greed_factor = 1.25
+ability = SubResource("Resource_1")

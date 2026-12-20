@@ -33,6 +33,7 @@ func _go() -> void:
 	Fight = load("res://tools/balance/fight_runner.gd")
 	Bot = load("res://tools/balance/player_bot.gd")
 	var scale := float(opts.get("scale", 1.0))
+	load("res://scripts/tian_cinematic.gd").set_speed(30.0)  # (Tian Tian's effects must not slow the sims down)
 	if scale > 1.0:
 		Engine.time_scale = scale
 		Engine.max_physics_steps_per_frame = maxi(8, int(ceil(scale)) * 2)

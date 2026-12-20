@@ -280,7 +280,7 @@ func _show_demo(slot: int) -> void:
 
 func _show_tree(slot: int) -> void:
 	_tree_view.show()
-	_tree_view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot])
+	_tree_view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot], RunManager.greed_level(slot))
 
 
 func _on_slot_pressed(slot: int) -> void:
@@ -473,9 +473,12 @@ func _figure_text(slot: int) -> String:
 		lines.append("Second item: %s - %s" % [item2.display_name, item2.description])
 	if RunManager.hardened_bonus(slot) > 0.0:
 		lines.append("Battle Hardened: +%d%% knockback dealt" % roundi(RunManager.hardened_bonus(slot) * 100.0))
-	var growth := RunManager.growth_text(RunManager.scaler_growth(slot))
+	var growth := RunManager.growth_text(RunManager.scaler_growth(slot)) if RunManager.deck[slot].greed_factor <= 0.0 else ""
 	if growth != "":
 		lines.append("Growth: " + growth)
+	var progress := RunManager.slot_progress_text(slot)  # Upgradler's counters, Greedy Gus' Greed level
+	if progress != "":
+		lines.append(progress)
 	if RunManager.is_bruised(slot):
 		lines.append("Bruised: -20% flick power in the next combat")
 	return "\n".join(lines)

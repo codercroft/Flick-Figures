@@ -127,7 +127,7 @@ func _show_upgrade_tree(offer: ShopOffer, slot: int) -> void:
 	title.text = "%s: choose an upgrade ($%d)" % [RunManager.deck[slot].display_name, offer.price]
 	var view := UpgradeTreeView.new()
 	column.add_child(view)
-	view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot])
+	view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot], RunManager.greed_level(slot))
 	frame.add_action("Take it", func() -> void:
 		if view.selected_state() != "available":
 			title.text = "Pick a gold (available) box first"

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "XP Gamble"
+description = "At the start of each combat one random figure with an open upgrade slot gets one random upgrade (next tier, either path) for that combat only."
+ability_overrides = {"xp_gamble": true}

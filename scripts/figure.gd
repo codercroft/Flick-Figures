@@ -1169,6 +1169,13 @@ func set_bubble(rounds: int) -> void:
 
 
 ## Power: smaller and lighter for the rest of the combat.
+## Can the Light God (or any shrink) shrink this figure? Not twice, and never boss bodies and pieces, unique elites,
+## custom-shaped bodies (Cluster, Skull-o-tron, Trangle), decoys, frozen scenery or a figure in Fat Man's hand.
+func shrinkable() -> bool:
+	return not shrunk and not knocked_off and not held and not inert and _circle != null and not data.unique_enemy \
+			and not data.boss_body and not data.uneatable and not boss_unit and not data.decoy and not data.neutral
+
+
 func shrink(size_factor: float, mass_factor: float) -> void:
 	shrunk = true
 	set_size(radius * size_factor, mass * mass_factor)

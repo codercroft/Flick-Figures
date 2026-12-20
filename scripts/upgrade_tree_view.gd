@@ -19,10 +19,12 @@ var _boxes: Array[Dictionary] = []
 var _buttons := {}
 var _tree: UpgradeTree
 var _description: Label
+var _greed := false  # Greedy Gus' endless upgrade
 
 
 ## `state` = (path, tier) the figure has now (RunManager.NO_UPGRADE for none).
-func setup(figure: FigureData, state: Vector2i) -> void:
+## `greed_level` = Greedy Gus' Greed level (shown on his one endless box).
+func setup(figure: FigureData, state: Vector2i, greed_level := 0) -> void:
 	for child in get_children():
 		child.queue_free()
 	_buttons.clear()
@@ -33,10 +35,15 @@ func setup(figure: FigureData, state: Vector2i) -> void:
 		add_child(none)
 		return
 	_boxes = RunManager.upgrade_boxes(figure, state)
+	_greed = figure.greed_factor > 0.0
 	add_theme_constant_override("separation", 6)
 	for path in 2:
+		if _tree.tiers(path).is_empty():
+			continue  # a one-path figure (Upgradler, Tian Tian, Greedy Gus): no second row
 		var title := Label.new()
 		title.text = "%s%s" % [_tree.path_name(path), "  (locked)" if state.x >= 0 and state.x != path and not RunManager.relic_both_paths() else ""]
+		if figure.greed_factor > 0.0:
+			title.text = "%s (endless): level %d" % [_tree.path_name(path), greed_level]
 		title.add_theme_font_size_override("font_size", font_size)
 		add_child(title)
 		var row := HBoxContainer.new()
@@ -47,6 +54,8 @@ func setup(figure: FigureData, state: Vector2i) -> void:
 				continue
 			var button := Button.new()
 			button.text = "%d\n%s" % [box.tier, box.upgrade.display_name]
+			if figure.greed_factor > 0.0:
+				button.text = "Greed x%d\nnext: x%d" % [greed_level, greed_level + 1]
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.custom_minimum_size = Vector2(0.0, box_height)
@@ -83,6 +92,8 @@ func _on_box(path: int, tier: int) -> void:
 		_style(_buttons[key], _box(key.x, key.y).state, key == selected)
 	var box := _box(path, tier)
 	_description.text = "%s (tier %d, %s)\n%s" % [box.upgrade.display_name, tier, box.state, box.upgrade.description]
+	if _greed:
+		_description.text = "%s (endless, always available)\n%s" % [box.upgrade.display_name, box.upgrade.description]
 	box_selected.emit(path, tier, box.state)
 
 

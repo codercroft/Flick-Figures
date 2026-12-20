@@ -79,6 +79,8 @@ func _next_step() -> void:
 			_show_upgrade()
 		"treasure":
 			_show_treasure()
+		"grant":
+			_show_grant()
 		_:
 			_next_step()
 
@@ -299,20 +301,35 @@ func _show_upgrade(show_list := false) -> void:
 
 
 ## Both paths as a tree: tap an available box, then Take it. Back returns to the figure choice.
-func _show_upgrade_tree(slot: int) -> void:
+## Upgradler: a random squad figure with an open upgrade slot earns a permanent upgrade of your choice. With nobody eligible the
+## grant stays saved (it is only used up when the upgrade is taken).
+func _show_grant() -> void:
+	var slot := RunManager.pick_grant_slot()
+	if slot < 0:
+		_next_step()
+		return
+	_show_upgrade_tree(slot, true)
+
+
+func _show_upgrade_tree(slot: int, grant := false) -> void:
 	_clear_cards()
 	title.text = "%s: choose an upgrade" % RunManager.deck[slot].display_name
+	if grant:
+		title.text = "Upgradler: %s earned an upgrade! Choose it" % RunManager.deck[slot].display_name
 	var view := UpgradeTreeView.new()
 	column.add_child(view)
-	view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot])
+	view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot], RunManager.greed_level(slot))
 	var take := func() -> void:
 		if view.selected_state() != "available":
 			title.text = "Pick a gold (available) box first"
 			return
 		RunManager.take_upgrade(slot, view.selected.x)
+		if grant:
+			RunManager.upgrade_grants = maxi(RunManager.upgrade_grants - 1, 0)
 		_show_message("%s upgraded!" % RunManager.deck[slot].display_name)
 	_add_button("Take it", take)
-	_add_button("Back", _show_upgrade.bind(true))
+	if not grant:
+		_add_button("Back", _show_upgrade.bind(true))
 
 
 ## Pick which figure gets a finish.

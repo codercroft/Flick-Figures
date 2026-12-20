@@ -189,6 +189,13 @@ func _resolve_rewards(picks: Array) -> void:
 				if slot >= 0:
 					run.set_finish(slot, finish)
 					picks.append({"kind": "finish", "name": finish.display_name})
+			"grant":  # Upgradler: a random figure with an open slot earns an upgrade (the bot picks which)
+				var grant_slot: int = run.pick_grant_slot()
+				if grant_slot >= 0:
+					var grant_pick: Dictionary = policy.choose_upgrade([grant_slot])
+					if not grant_pick.is_empty() and run.take_upgrade(grant_pick.slot, grant_pick.path):
+						run.upgrade_grants = maxi(run.upgrade_grants - 1, 0)
+						picks.append({"kind": "upgrade", "name": "%s (Upgradler)" % run.deck[grant_pick.slot].display_name})
 			"upgrade":
 				var copies: Array = []
 				if step.get("only_figure", null) != null:
