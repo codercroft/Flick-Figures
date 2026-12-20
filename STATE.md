@@ -102,7 +102,7 @@ Stats come from the .tres files: mass, radius (px), flick power (multiplier on 2
 | Uncommon | Slippery Ball | 1 | 60 | 1 | 0.7 | 1 | 1 | Slick / Heavy | - |
 | Uncommon | Upgradler | 1 | 60 | 1 | 0.7 | 1 | 1 | Upgrades (one path) | - |
 | Common | Greedy Gus | 1 | 60 | 1 | 0.7 | 1 | 1 | Greed (endless) | - |
-| Rare | Tian Tian | 1 | 60 | 1 | 0.7 | 1 | 1 | Spirits (one path) | - |
+| Rare (secret) | Tian Tian | 1 | 60 | 1 | 0.7 | 1 | 1 | Spirits (one path) | - |
 | Common | Glue Guy | 1 | 55 | 1 | 1 | 0.5 | 1 | Sticky / Tar | - |
 | Uncommon | Spitter | 1 | 55 | 1 | 1 | 0.7 | 1 | Firehose / Sprinkler | - |
 | Common | Juicer | 1 | 60 | 1 | 1 | 0.7 | 1 | Slick / Squeeze | - |
@@ -879,3 +879,10 @@ FIGURE ART: every figure picture goes through `FigureSprite.draw_display` (rest 
 - SKULL-O-TRON: combat picture = `FigureData.combat_sprite` (core only, turns with the body via `FigureSprite.follow_body_rotation`); `SkullotronAbility.draw_body` draws each attached arm (ink bar `arm_thickness` wide + stripe) and ball (Skull Ball sprite, `ball_radius`) in body space from the same numbers as the collision shapes. `FigureData.sprite` (full art with arms) is still what badges and the Compendium show.
 - ASSASSIN: the stab limit is once per FLICK (`on_flicked` clears the set unless `nudged_flick`), so bonus and Extra Turn flicks stab again; Multi Stab unchanged. (Replaces the once-per-turn note above.)
 
+
+## Shrine to Tian Tian, secret figure (2026-12-20)
+
+- Tian Tian is in `FigureRegistry.secret`, not `draftable`: never offered, sold, transfigured into, fought or rolled as a Wild Card source. Compendium and sandbox still list him; he unlocks there once owned.
+- EVENT "Shrine to Tian Tian" (any act, `scripts/events/tian_shrine_event.gd`). Sacrifices (one at a time): figure Common +15 / Uncommon +25 / Rare +50 (confirm screen, becomes a Grunt in the same slot, equipment to storage, finish and upgrades lost), power +10, equipment +5 (worn or stored, not permanently attached). No Grunts, no Tian Tian. Numbers: `MinigameConfig` "Shrine to Tian Tian".
+- METER: LOCKED part in the profile (`TianShrine`, `user://profile.json`), PENDING part `RunManager.shrine_pending` (run save). Locked + pending never passes 100 ("The shrine is full - win the act to awaken it"). Beating any act's boss (`combat_won` on a BOSS node) locks the pending part; a run that ends earlier loses it. The meter (`ShrineMeter`: locked solid, pending striped and lighter) is shown only inside the event.
+- AWAKENING: locked meter at 100 -> the next visit adds a base Tian Tian in a new deck slot (`ShrineReveal`: rays, 首领模式), meter back to 0, overflow discarded. Test: `tools/tian_shrine_test.gd`.

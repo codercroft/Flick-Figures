@@ -73,6 +73,8 @@ var current_encounter: EncounterData
 ## Map events: the one being played, and the ones already seen this run (no repeats where possible).
 var event: EventData
 var used_events: Array[EventData] = []
+## Shrine to Tian Tian progress added this run: PENDING until the act's boss is beaten (then it locks into the profile meter, TianShrine).
+var shrine_pending := 0
 ## Minigame penalty: set by an event or minigame. The NEXT combat entered is harder (+1 Grunt or one enemy
 ## gets compatible gear), then the flag clears. `penalty_text` says what happened (shown in the combat banner).
 ## The first combat of a run is always 4 Grunts (no encounter); this is set once it has been entered.
@@ -193,6 +195,7 @@ func start_new_run(ascension_level := 0) -> void:
 	deck_scaler.clear()
 	team_power_bonus = 0.0
 	team_knock_bonus = 0.0
+	shrine_pending = 0
 	upgradler_flicks = 0
 	upgradler_kills = 0
 	upgradler_squad_kills = 0
@@ -635,6 +638,9 @@ func combat_won() -> bool:
 	if node != null and node.type == MapNode.Type.ELITE and current_encounter != null and not SandboxSetup.active:
 		fought_elites.erase(current_encounter)  # (most recent goes to the back)
 		fought_elites.append(current_encounter)
+	if node != null and node.type == MapNode.Type.BOSS and shrine_pending > 0 and not SandboxSetup.active:
+		TianShrine.lock(shrine_pending)  # the act is won: the shrine's pending progress becomes permanent
+		shrine_pending = 0
 	if node.type == MapNode.Type.BOSS and is_last_act():
 		if asc(config.ascension.level_double) and not in_second_boss and _start_second_boss():
 			return false  # Double Boss: main reloads the fight instead of showing rewards (see second_boss_next)

@@ -46,6 +46,15 @@ extends Resource
 @export var trade_in_min_deck := 3
 @export var trade_in_upgrades := 3
 
+@export_group("Shrine to Tian Tian")
+## Meter points (0-100) a sacrifice adds: a figure by rarity, a power, an equipment item. The locked meter at `shrine_full` awakens Tian Tian.
+@export var shrine_common := 15
+@export var shrine_uncommon := 25
+@export var shrine_rare := 50
+@export var shrine_power := 10
+@export var shrine_equipment := 5
+@export var shrine_full := 100
+
 @export_group("The Hat Man")
 ## What taking the stranger's money pays.
 @export var hat_man_money := 5

@@ -91,7 +91,7 @@ func _all() -> void:
 		_check(f.sprite != null and f.mass == 1.0 and f.radius == 60.0 and f.flick_power_multiplier == 1.0, "%s: Grunt stats and a sprite" % f.display_name)
 	_check(upg.rarity == 1 and gus.rarity == 0 and tian.rarity == 2, "rarities Uncommon / Common / Rare")
 	var registry = run.config.registry
-	_check(registry.draftable.has(gus) and registry.draftable.has(upg) and registry.draftable.has(tian), "all three are draftable")
+	_check(registry.draftable.has(gus) and registry.draftable.has(upg) and registry.secret.has(tian) and not registry.draftable.has(tian), "Gus and Upgradler are draftable, Tian Tian is secret")
 	var tree_names := {}
 	for f in [upg, gus, tian]:
 		var tree = run.tree_for(f)

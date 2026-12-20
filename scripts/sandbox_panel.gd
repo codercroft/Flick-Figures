@@ -405,7 +405,7 @@ func placeable_figures() -> Array[FigureData]:
 	var list: Array[FigureData] = []
 	var registry := RunManager.config.registry
 	list.append_array(registry.grunts)
-	for data in registry.draftable:
+	for data in registry.draftable + registry.secret:
 		if not list.has(data):
 			list.append(data)
 	for file in EXTRA_FIGURES:

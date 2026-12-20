@@ -25,7 +25,7 @@ func _all() -> void:
 		only = arg
 	var fallbacks: Array[String] = []
 	var customs := 0
-	for figure in run.config.registry.draftable:
+	for figure in run.config.registry.draftable + run.config.registry.secret:
 		var file: String = figure.resource_path.get_file().get_basename()
 		if only != "" and file != only:
 			continue

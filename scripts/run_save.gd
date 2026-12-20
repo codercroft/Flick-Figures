@@ -38,6 +38,7 @@ static func save(run, pending_node := -1) -> void:
 		"money_spent": run.money_spent,
 		"first_combat_played": run.first_combat_played,
 		"hat_man": run.hat_man,
+		"shrine_pending": run.shrine_pending,
 		"power_drop_chance": run.power_drop_chance,
 		"equipment_drop_chance": run.equipment_drop_chance,
 		"regular_combats_played": run.regular_combats_played,
@@ -105,6 +106,7 @@ static func load_into(run) -> int:
 	run.money_spent = int(data.get("money_spent", 0))
 	run.first_combat_played = bool(data.get("first_combat_played", true))
 	run.hat_man = int(data.get("hat_man", 0))
+	run.shrine_pending = int(data.get("shrine_pending", 0))
 	run.power_drop_chance = float(data.get("power_drop_chance", run.config.rewards.drop_start_chance))
 	run.equipment_drop_chance = float(data.get("equipment_drop_chance", run.config.rewards.drop_start_chance))
 	run.regular_combats_played = int(data.get("regular_combats_played", 99))  # old saves: no easy start

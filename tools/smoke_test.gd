@@ -62,7 +62,7 @@ func _run() -> void:
 			glow = finish
 	_check(glow != null and not rules.fits(glow, grunt), "Glow-in-the-dark must not fit a figure without an ability")
 	for item in config.equipment_pool:
-		for figure in config.registry.draftable:
+		for figure in config.registry.draftable + config.registry.secret:
 			if item.effect != null and figure.ability != null and item.effect.get_script() == figure.ability.get_script():
 				_check(not rules.fits(item, figure), "%s must not fit %s" % [item.display_name, figure.display_name])
 			for script in item.incompatible_abilities:

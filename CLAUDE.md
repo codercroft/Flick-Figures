@@ -398,3 +398,7 @@ Mobile game built in Godot 4 with GDScript.
 
 - Any coroutine that outlives a physics callback (`TianCinematic`) must check `_gone()` after every `await` and end through `_finish()`; a script error inside it leaves `cinematic_busy` up and physics frozen. A boss body that draws from its collision shapes uses `draws_own_body` (no sprite layer in combat); a sprite that must spin with the body uses `FigureSprite.follow_body_rotation`; `FigureData.combat_sprite` overrides `sprite` in combat only.
 
+
+## Shrine to Tian Tian (2026-12-20)
+
+- Tian Tian is SECRET (`FigureRegistry.secret`, not `draftable`): any new "all figures" list that should include him (Compendium, sandbox, tests that loop figures) must use `draftable + secret`. The Shrine event's meter: locked in the profile (`TianShrine`), pending in `RunManager.shrine_pending`, locked when an act's boss is beaten. See STATE.md.

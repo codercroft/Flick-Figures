@@ -8,6 +8,9 @@ extends Resource
 @export var draftable: Array[FigureData] = []
 ## The "economy" tag: figures that only make sense for the player (like Cha-ching). They can be
 ## drafted or sold, but are never put in an enemy lineup.
+## SECRET figures: never offered, sold, transfigured into or fought; earned another way (Tian Tian: the Shrine event).
+## The Compendium and the sandbox still list them.
+@export var secret: Array[FigureData] = []
 @export var economy: Array[FigureData] = []
 
 

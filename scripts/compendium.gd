@@ -345,7 +345,7 @@ func _all_figures() -> Array[FigureData]:
 	var list: Array[FigureData] = []
 	for figure in registry.grunts:
 		list.append(figure)
-	for figure in registry.draftable:
+	for figure in registry.draftable + registry.secret:
 		if not list.has(figure):
 			list.append(figure)
 	return list
