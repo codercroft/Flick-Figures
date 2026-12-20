@@ -11,6 +11,9 @@ const DEER: Texture2D = preload("res://art/figures/sprites/spirit_deer.png")
 const TIGER: Texture2D = preload("res://art/figures/sprites/spirit_tiger.png")
 const LIGHT_GOD: Texture2D = preload("res://art/figures/sprites/spirit_light_god.png")
 
+## `Main.State.GAME_OVER` (Main has no class_name, so the number is repeated here).
+const GAME_OVER_STATE := 4
+
 const GOLD := Color(1.0, 0.85, 0.25)
 const ORANGE := Color(1.0, 0.55, 0.1)
 
@@ -18,6 +21,8 @@ const ORANGE := Color(1.0, 0.55, 0.1)
 @export var spirit_size := 760.0
 ## Smallest angle (degrees) between the deer's two lanes.
 @export var min_lane_gap_degrees := 40.0
+## Safety net (real seconds): an effect that is still running after this is cut off, so a turn can never hang.
+@export var watchdog_seconds := 45.0
 
 ## Speeds every cinematic up (the balance sims and tests set it through `set_speed`; 1 = as designed).
 static var speed_multiplier := 1.0
@@ -33,6 +38,12 @@ var _dim: ColorRect
 var _flash: ColorRect
 var _text: Label
 var _frozen := false
+var _counted := false  # `main.cinematic_busy` was raised by this effect and not yet lowered
+var _aborted := false  # the fight ended, Tian Tian is gone or the watchdog fired: every stage returns at once
+var _started_ms := 0
+var _vanished_layer := 0  # Tian Tian's collision layer / mask while he is hidden (the smash), restored by _finish
+var _vanished_mask := 0
+var _is_vanished := false
 var _hit_dir := Vector2.UP
 var _centre := Vector2.ZERO
 var _ray_alpha := 0.0
@@ -48,6 +59,9 @@ func play(main_node, tian_figure: Figure, target_figure: Figure, ability) -> voi
 	tian = tian_figure
 	target = target_figure
 	ab = ability
+	if not is_instance_valid(main) or not is_instance_valid(tian) or not is_instance_valid(target):
+		queue_free()
+		return
 	team = tian.team
 	z_index = 60
 	_centre = main.board.board_rect.get_center()
@@ -56,21 +70,55 @@ func play(main_node, tian_figure: Figure, target_figure: Figure, ability) -> voi
 		_hit_dir = Vector2.UP
 	_build_ui()
 	main.cinematic_busy += 1
+	_counted = true
+	_started_ms = Time.get_ticks_msec()
 	if ab.deer:
 		await _spirits()
 	else:
 		await _smash()
+	_finish()
+
+
+## Ends the effect whatever state it is in (done, aborted, cut off): the world runs again, `cinematic_busy` goes back down
+## exactly once, a hidden Tian Tian is put back, and the node removes itself.
+func _finish() -> void:
 	_freeze(false)
-	main.cinematic_busy -= 1
-	queue_free()
+	if _counted:
+		_counted = false
+		if is_instance_valid(main):
+			main.cinematic_busy = maxi(main.cinematic_busy - 1, 0)
+	if _is_vanished and is_instance_valid(tian) and not tian.knocked_off:
+		_is_vanished = false
+		_vanish(false, _vanished_layer, _vanished_mask)
+		tian.visible = true
+		tian.modulate.a = 1.0
+	if is_inside_tree():
+		queue_free()
+
+
+## True when the effect must stop: the fight ended or was freed, or Tian Tian is gone (knocked off, freed).
+func _gone() -> bool:
+	if _aborted:
+		return true
+	if not is_inside_tree() or not is_instance_valid(main) or main.is_queued_for_deletion() or int(main._state) == GAME_OVER_STATE \
+			or not is_instance_valid(tian) or tian.knocked_off or tian.is_queued_for_deletion():
+		_aborted = true
+	return _aborted
 
 
 func _exit_tree() -> void:
 	if _frozen:
+		_frozen = false
 		PhysicsServer2D.set_active(true)  # (never leave the world stopped)
+	if _counted and is_instance_valid(main):
+		_counted = false
+		main.cinematic_busy = maxi(main.cinematic_busy - 1, 0)
 
 
 func _process(delta: float) -> void:
+	if not _aborted and _started_ms > 0 and Time.get_ticks_msec() - _started_ms > int(watchdog_seconds * 1000.0):
+		push_warning("[tian] cut off by the watchdog after %.0fs" % watchdog_seconds)
+		_aborted = true
 	if _ray_alpha > 0.0 or not _beams.is_empty():
 		_ray_rot += delta * 0.6
 		queue_redraw()
@@ -96,12 +144,19 @@ func _smash() -> void:
 	_flash_screen(Color.WHITE, 0.8, 0.3)
 	_shake(26.0)
 	await _hit_stop(true, 0.3)
+	if _gone():
+		return
 	var spot := tian.global_position
 	var old_layer := tian.collision_layer
 	var old_mask := tian.collision_mask
+	_vanished_layer = old_layer
+	_vanished_mask = old_mask
+	_is_vanished = true
 	_vanish(true, old_layer, old_mask)
 	_freeze(false)
 	await _wait(ab.smash_delay)  # the first hit plays out: the target flies
+	if _gone():
+		return
 	if not is_instance_valid(target) or target.knocked_off:
 		_land(spot, old_layer, old_mask)
 		return
@@ -117,7 +172,9 @@ func _smash() -> void:
 	var time := 0.0
 	var here := start
 	while time < ab.smash_flight and is_instance_valid(target) and not target.knocked_off:
-		await get_tree().process_frame
+		await _frame()
+		if _gone():
+			return
 		time += get_process_delta_time() * _pace()
 		var ease_t := pow(clampf(time / ab.smash_flight, 0.0, 1.0), 2.0)
 		here = start.lerp(target.global_position, ease_t)
@@ -138,6 +195,8 @@ func _smash() -> void:
 		main.game_feel.burst_at(hit_at, GOLD, 34, 750.0, 34.0)
 		_flash_screen(Color.WHITE, 0.9, 0.3)
 		await _hit_stop(true, 0.09)
+		if _gone():
+			return
 		_freeze(false)
 		_land(hit_at - push * (target.radius + tian.radius + 4.0), old_layer, old_mask)
 	else:
@@ -161,6 +220,7 @@ func _land(at: Vector2, layer: int, mask: int) -> void:
 	var rect: Rect2 = main.board.get_table_rect().grow(-(tian.radius + 6.0))
 	at = Vector2(clampf(at.x, rect.position.x, rect.end.x), clampf(at.y, rect.position.y, rect.end.y))
 	tian.teleport_to(at)
+	_is_vanished = false
 	_vanish(false, layer, mask)
 	tian.visible = true
 	tian.modulate.a = 1.0
@@ -171,14 +231,24 @@ func _land(at: Vector2, layer: int, mask: int) -> void:
 
 func _spirits() -> void:
 	await _hit_stop(true)  # time stops
+	if _gone():
+		return
 	_flash_screen(Color.WHITE, 0.9, 0.35)
 	_shake(32.0)
 	await _pop_text("首领模式", GOLD, 220, 0.8)
+	if _gone():
+		return
 	if ab.light_god:
 		await _light_god()
+		if _gone():
+			return
 	await _deer()
+	if _gone():
+		return
 	if ab.tiger:
 		await _tiger()
+		if _gone():
+			return
 
 
 func _light_god() -> void:
@@ -191,38 +261,56 @@ func _light_god() -> void:
 	grow.tween_property(god, "scale", Vector2.ONE * spirit_size / 1024.0 * 1.1, 0.5 / _pace()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_flash_screen(Color(1.0, 0.95, 0.6), 0.8, 0.4)
 	await _pop_text("光神", Color(1.0, 0.95, 0.5), 260, 0.7)
+	if _gone():
+		return
 	# Every opposing figure shrinks (the ones that can be: see Figure.shrinkable).
 	var foes: Array[Figure] = main.opposing_figures(team)
 	for foe in foes:
 		if foe.shrinkable():
 			_beams.append(foe.global_position)
 	await _wait(0.25)
+	if _gone():
+		return
 	for foe in foes:
-		if foe.shrinkable():
+		if is_instance_valid(foe) and not foe.knocked_off and foe.shrinkable():
 			foe.shrink(ab.shrink_factor, ab.shrink_factor)
 			foe.show_popup("Shrunk!", Color(1.0, 0.95, 0.5))
 			SpellRing.spawn(foe.get_parent(), foe.global_position, foe.radius * 2.6, Color(1.0, 0.9, 0.4), 0.5)
 	_shake(16.0)
 	await _wait(0.6)
+	if _gone():
+		return
 	_beams.clear()
 	var out := create_tween().set_parallel()
 	out.tween_property(god, "modulate:a", 0.0, 0.4 / _pace())
 	out.tween_property(self, "_ray_alpha", 0.0, 0.4 / _pace())
 	await out.finished
+	if _gone():
+		return
 	god.queue_free()
 
 
 func _deer() -> void:
 	await _pop_text("鹿", Color(0.98, 0.93, 0.8), 300, 0.6)
+	if _gone():
+		return
 	_dim_screen(false)
 	_freeze(false)
 	var anchor := _hit_anchor()
 	var first := _best_lane(anchor, Vector2.ZERO)
 	await _charge(anchor, first)
+	if _gone():
+		return
 	await _wait(0.5)
+	if _gone():
+		return
 	anchor = _foe_centre()
 	await _charge(anchor, _best_lane(anchor, first))
+	if _gone():
+		return
 	await _wait(0.45)
+	if _gone():
+		return
 
 
 ## The direction of the lane through `anchor` that holds the most opposing figures. `avoid` (a direction, ZERO = none) keeps the
@@ -279,7 +367,9 @@ func _charge(anchor: Vector2, dir: Vector2) -> void:
 	var ghost_clock := 0.0
 	var before := start
 	while time < ab.deer_seconds:
-		await get_tree().process_frame
+		await _frame()
+		if _gone():
+			return
 		var dt: float = get_process_delta_time() * _pace()
 		time += dt
 		ghost_clock += dt
@@ -292,6 +382,8 @@ func _charge(anchor: Vector2, dir: Vector2) -> void:
 			_afterimage(deer)
 		for foe in main.opposing_figures(team):
 			if hit.has(foe.get_instance_id()):
+				continue
+			if not is_instance_valid(foe) or foe.knocked_off:
 				continue
 			if closest_to.call(foe.global_position) <= ab.deer_radius + foe.radius:
 				hit[foe.get_instance_id()] = true
@@ -311,18 +403,26 @@ func _tiger() -> void:
 	_flash_screen(ORANGE, 0.7, 0.3)
 	_shake(26.0)
 	await _pop_text("虎", ORANGE, 300, 0.6)
+	if _gone():
+		return
 	var cat := _spirit(TIGER, _centre, 0.2)
 	var grow := create_tween().set_parallel()
 	grow.tween_property(cat, "modulate:a", 1.0, 0.25 / _pace())
 	grow.tween_property(cat, "scale", Vector2.ONE * spirit_size / 1024.0, 0.35 / _pace()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await _wait(0.5)
+	if _gone():
+		return
 	# Claw slashes: three strokes, then the same the other way.
 	for angle_degrees in [35.0, 145.0]:
 		var dir := Vector2.from_angle(deg_to_rad(angle_degrees))
 		for i in 3:
 			_slash(_centre + dir.orthogonal() * (i - 1) * 70.0, dir)
 			await _wait(0.07)
+			if _gone():
+				return
 		await _wait(0.12)
+		if _gone():
+			return
 		_flash_screen(Color(1.0, 0.8, 0.5), 0.55, 0.2)
 		_shake(30.0)
 	_dim_screen(false)
@@ -339,9 +439,13 @@ func _tiger() -> void:
 		foe.show_popup("虎!", ORANGE)
 	SpellRing.spawn(main, _centre, 700.0, ORANGE, 0.6)
 	await _wait(0.5)
+	if _gone():
+		return
 	var out := create_tween()
 	out.tween_property(cat, "modulate:a", 0.0, 0.4 / _pace())
 	await out.finished
+	if _gone():
+		return
 	cat.queue_free()
 
 
@@ -456,7 +560,7 @@ func _hit_stop(on: bool, seconds := 0.0) -> void:
 		await _wait(seconds)
 		_dim_screen(false)
 	else:
-		await get_tree().process_frame
+		await _frame()
 
 
 func _freeze(on: bool) -> void:
@@ -466,7 +570,15 @@ func _freeze(on: bool) -> void:
 
 
 func _wait(seconds: float) -> void:
+	if not is_inside_tree():
+		return
 	await get_tree().create_timer(seconds / _pace()).timeout
+
+
+func _frame() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
 
 
 func _pace() -> float:

@@ -21,7 +21,7 @@ extends FigureAbility
 @export var hits_bosses := false
 ## Flick power lost per victim turn (compounding), 0 = none.
 @export var power_loss := 0.0
-## Stab every figure he touches this turn (otherwise only the first).
+## Stab every figure he touches in a flick (otherwise only the first).
 @export var multi_stab := false
 ## Knockback taken by stabbed figures (1.3 = +30%).
 @export var victim_knockback := 1.0
@@ -32,8 +32,13 @@ extends FigureAbility
 ## Enemy AI: bonus per figure already stabbed that the shot touches (stab pays off over time).
 @export var ai_stab_bonus := 25.0
 
-var _stabbed_this_turn := {}
-var _stab_serial := -1
+var _stabbed_this_flick := {}
+
+
+## A new flick (a bonus flick or an Extra Turn flick too, not a Rally nudge) starts a new stab allowance.
+func on_flicked(figure: Figure, _impulse: Vector2) -> void:
+	if not figure.nudged_flick:
+		_stabbed_this_flick.clear()
 
 
 func on_hit(figure: Figure, other: Figure) -> void:
@@ -42,14 +47,11 @@ func on_hit(figure: Figure, other: Figure) -> void:
 	var combat = RunManager.combat
 	if combat == null or combat.turret_side != figure.team:
 		return  # only on his own side's turn
-	if combat.side_turn_serial != _stab_serial:  # a new turn: the limit starts over (a bonus flick is the SAME turn)
-		_stab_serial = combat.side_turn_serial
-		_stabbed_this_turn.clear()
-	if not multi_stab and not _stabbed_this_turn.is_empty():
+	if not multi_stab and not _stabbed_this_flick.is_empty():
 		return
-	if _stabbed_this_turn.has(other.get_instance_id()):
+	if _stabbed_this_flick.has(other.get_instance_id()):
 		return
-	_stabbed_this_turn[other.get_instance_id()] = true
+	_stabbed_this_flick[other.get_instance_id()] = true
 	other.apply_stab(figure, self)
 
 

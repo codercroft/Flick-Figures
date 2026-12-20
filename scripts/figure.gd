@@ -477,8 +477,11 @@ func body_transform() -> Transform2D:
 
 ## Adds, updates or removes the sprite picture to match `data.sprite`.
 func _refresh_sprite() -> void:
-	var picture: FigureSprite = data.sprite if data != null else null
-	if picture == null or not picture.is_valid():
+	var picture: FigureSprite = null
+	if data != null:
+		picture = data.combat_sprite if data.combat_sprite != null else data.sprite
+	# A body that draws itself from its real collision shapes (Trangle) never shows the bitmap in combat.
+	if picture == null or not picture.is_valid() or (ability != null and ability.draws_own_body(self)):
 		if _sprite_layer != null:
 			_sprite_layer.queue_free()
 			_sprite_layer = null
@@ -527,7 +530,7 @@ func _draw() -> void:
 	_draw_sticky()
 	_draw_wrap_gift()
 	# A short label so you can tell figures apart (the first letter of the name by default).
-	if not ability.draws_own_label(self) and not (has_picture and data.sprite.hide_label):
+	if not ability.draws_own_label(self) and not (has_picture and _sprite_layer.sprite.hide_label):
 		var label := data.label if data.label != "" else data.display_name.left(1)
 		var font_size := int(radius * (1.0 if label.length() <= 1 else 0.75))
 		var ink := fill.darkened(0.5)

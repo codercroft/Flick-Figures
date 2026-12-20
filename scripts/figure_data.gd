@@ -13,6 +13,8 @@ extends Resource
 @export var color := Color.WHITE
 ## Optional picture (sprite sheet + animation settings). Empty = the placeholder circle, letter and icon. See SPRITES.md.
 @export var sprite: FigureSprite
+## Optional picture used in COMBAT instead of `sprite` (Skull-o-tron: the core only, its arms are drawn from the real body).
+@export var combat_sprite: FigureSprite
 @export var radius := 60.0
 @export var mass := 1.0
 @export_range(0.0, 1.0) var bounce := 0.7

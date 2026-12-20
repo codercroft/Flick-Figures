@@ -1,5 +1,5 @@
 extends SceneTree
-## 2026-12-20 batch: Heirloom / Lil Warrior with Two Handed (merged items), Assassin once per TURN (bonus flicks included),
+## 2026-12-20 batch: Heirloom / Lil Warrior with Two Handed (merged items), Assassin once per FLICK,
 ## Repeated Assault stack badge data, lone-target Shieldon AI hook, Compendium knockback line, Double Boss preview, shop counts.
 ## godot --headless --fixed-fps 60 -s tools/bugfix_batch_test.gd (XDG_DATA_HOME to a temp folder)
 var _fails: Array[String] = []
@@ -121,28 +121,30 @@ func _all() -> void:
 			_check(p.equipment != null and (p.equipment.effect is CombinedAbility) and p.equipment.effect.first != null and p.equipment.effect.second != null, "a mini keeps both halves of the merged item")
 	_check(pieces > 0, "the Splitter split (%d minis)" % pieces)
 
-	print("Assassin: once per TURN, bonus flicks included")
+	print("Assassin: once per FLICK (a bonus or Extra Turn flick can stab again)")
 	await _start([_entry(assassin, PLAYER, Vector2(540, 1100)), _entry(grunt, ENEMY, Vector2(300, 600)), _entry(grunt, ENEMY, Vector2(780, 600))])
 	var a = _main._players[0]
 	var e1 = _main._enemies[0]
 	var e2 = _main._enemies[1]
 	_main.turret_side = PLAYER
+	a.ability.on_flicked(a, Vector2.UP)
 	a.ability.on_hit(a, e1)
 	_check(e1.is_stabbed(), "first hit stabs")
-	_main._offer_bonus_flick(a)  # a bonus flick is still the same turn
 	a.ability.on_hit(a, e2)
-	_check(not e2.is_stabbed(), "a bonus flick in the same turn cannot stab again")
-	_main._start_player_turn(false)  # Extra Turn style restart: same turn
+	_check(not e2.is_stabbed(), "a second figure in the same flick is not stabbed")
+	a.nudged_flick = true
+	a.ability.on_flicked(a, Vector2.UP)  # a Rally nudge is not a flick
+	a.nudged_flick = false
 	a.ability.on_hit(a, e2)
-	_check(not e2.is_stabbed(), "an Extra Turn restart is still the same turn")
-	_main._run_enemy_turn_serial_test() if _main.has_method("_run_enemy_turn_serial_test") else null
-	_main.side_turn_serial += 1  # a real side change
-	_main.turret_side = PLAYER
+	_check(not e2.is_stabbed(), "a Rally nudge does not give a new stab")
+	a.ability.on_flicked(a, Vector2.UP)  # the bonus flick (Jet Pack / Speedo) or the Extra Turn flick
 	a.ability.on_hit(a, e2)
-	_check(e2.is_stabbed(), "next turn the stab is available again")
+	_check(e2.is_stabbed(), "the next flick (bonus or Extra Turn) can stab again")
 	a.ability.multi_stab = true
 	e1.stab_stacks.clear()
+	a.ability.on_flicked(a, Vector2.UP)
 	a.ability.on_hit(a, e1)
+	a.ability.on_hit(a, e2)
 	_check(e1.is_stabbed(), "Multi Stab: still no limit")
 
 	print("Lone target hunting (Shieldon AI hooks)")

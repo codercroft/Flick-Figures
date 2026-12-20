@@ -394,3 +394,7 @@ Mobile game built in Godot 4 with GDScript.
 
 - A Wild Card (event) is stored in the upgrade state: `Vector2i.y` bits 4+ = `WildCard.ENTRIES` number (append-only list in `scripts/wild_card.gd`); always use `RunManager.state_tiers/state_total/state_wild/with_wild`, never raw `state.y` as a tier. `owned_upgrades` appends it. Details in STATE.md.
 
+## Tian cinematic safety, boss drawing (2026-12-20)
+
+- Any coroutine that outlives a physics callback (`TianCinematic`) must check `_gone()` after every `await` and end through `_finish()`; a script error inside it leaves `cinematic_busy` up and physics frozen. A boss body that draws from its collision shapes uses `draws_own_body` (no sprite layer in combat); a sprite that must spin with the body uses `FigureSprite.follow_body_rotation`; `FigureData.combat_sprite` overrides `sprite` in combat only.
+

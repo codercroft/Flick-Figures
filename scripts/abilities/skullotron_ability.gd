@@ -130,15 +130,37 @@ func arms_left() -> int:
 	return left
 
 
+## Arms and balls from the REAL geometry (the same numbers as the collision shapes in `setup_body`), in body space so they turn
+## with the physics body: the arm is a thick ink bar `arm_thickness` wide (a lighter stripe on top), the ball is the Skull Ball
+## picture. The core is the figure's combat sprite (the skull face).
 func draw_body(figure: Figure) -> void:
-	var color := figure.data.color
+	var ink := Color("0d0d0f")
+	var stripe: Color = figure.data.color.darkened(0.25)
 	for arm in _arms:
 		if not arm.attached:
 			continue
 		var direction := Vector2.from_angle(arm.angle)
-		var start := direction * figure.radius * 0.6
+		var start := direction * (figure.radius - 4.0)
 		var end := direction * (figure.radius + arm_length)
-		figure.draw_line(start, end, color.darkened(0.4), arm_thickness)
-		figure.draw_circle(end, ball_radius, color.darkened(0.2))
-		figure.draw_arc(end, ball_radius - 3.0, 0.0, TAU, 24, Color(1, 1, 1, 0.8), 5.0, true)
-		figure.draw_circle(end + Vector2(-ball_radius, -ball_radius) * 0.3, ball_radius * 0.2, color.lightened(0.5))
+		figure.draw_line(start, end, ink, arm_thickness, false)
+		figure.draw_line(start, end, stripe, arm_thickness * 0.45, false)
+		_draw_ball(figure, end)
+
+
+func _draw_ball(figure: Figure, at: Vector2) -> void:
+	var picture: FigureSprite = null
+	if ball != null:
+		picture = ball.combat_sprite if ball.combat_sprite != null else ball.sprite
+	if picture != null and picture.is_valid():
+		var animation := picture.get_animation(picture.roll_animation)
+		var frame := animation.frames[animation.resolved_rest_index()] if animation != null and animation.frame_count() > 0 else 0
+		var rect := picture.dest_rect(ball_radius)
+		rect.position += at
+		figure.draw_texture_rect_region(picture.texture, rect, picture.frame_rect(frame))
+	else:
+		figure.draw_circle(at, ball_radius, figure.data.color.darkened(0.2))
+		figure.draw_arc(at, ball_radius - 3.0, 0.0, TAU, 24, ink_color(), 5.0, true)
+
+
+func ink_color() -> Color:
+	return Color("0d0d0f")

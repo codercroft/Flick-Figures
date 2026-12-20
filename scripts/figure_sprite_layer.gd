@@ -112,6 +112,9 @@ func _finish_roll(delta: float) -> void:
 
 
 func _turn(delta: float, velocity: Vector2, moving: bool) -> void:
+	if sprite.follow_body_rotation:
+		angle = 0.0  # (the body's own rotation is added when drawing)
+		return
 	var target := angle
 	if moving and sprite.rotate_to_motion:
 		target = velocity.angle() - deg_to_rad(sprite.travel_angle_degrees)
@@ -135,7 +138,7 @@ func _draw() -> void:
 	if figure.team == Figure.Team.PLAYER and not figure.flickable:
 		tint = Color.WHITE.lerp(Figure.GREYED_OUT, 0.55)  # unflickable player figures are greyed out, like the placeholder
 	# Same squash / pop as the placeholder body, then the sprite's own turn inside it.
-	draw_set_transform_matrix(figure.body_transform() * Transform2D(angle, Vector2.ZERO))
+	draw_set_transform_matrix(figure.body_transform() * Transform2D(angle + (figure.rotation if sprite.follow_body_rotation else 0.0), Vector2.ZERO))
 	var rect := sprite.dest_rect(figure.radius)
 	if _resting and sprite.has_state(state):
 		rect = sprite.state_dest_rect(figure.radius, state)

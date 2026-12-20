@@ -2048,6 +2048,8 @@ func _wait_until_settled_inner() -> void:
 					print("[settle] waiting %.1fs, still moving: %s" % [waited, report])
 					next_print += 1.0
 			await get_tree().physics_frame
+			if not is_inside_tree():
+				return
 			if cinematic_busy == 0:  # (the cinematic's own time does not count toward the forced settle)
 				waited += get_physics_process_delta_time()
 		# A figure's `on_stopped` runs deferred, right AFTER the physics frame in which it came to rest (Sneaky Bomber's
@@ -2074,6 +2076,8 @@ func _moving_report() -> String:
 
 
 func _all_figures_resting() -> bool:
+	if not is_inside_tree():
+		return true  # (the scene is being torn down)
 	if cinematic_busy > 0:
 		return false  # Tian Tian's effects are playing
 	if not get_tree().get_nodes_in_group("projectiles").is_empty():
@@ -2089,6 +2093,8 @@ func _check_game_over() -> bool:
 		return false  # the sandbox never ends: no rewards, no run end
 	if _state == State.GAME_OVER:
 		return true  # (already ended, e.g. the Mad Creator fell mid-turn: the turn loops that check later must not end it twice)
+	if cinematic_busy > 0:
+		return false  # Tian Tian's effects are playing: the fight ends only after they finish (the turn loop checks again then)
 	if _fat_man != null:
 		if _fat_man.defeated():  # (phase 2 and Lil' Slugger is off the table)
 			_end_game(true)

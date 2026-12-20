@@ -49,6 +49,8 @@ extends Resource
 @export var upright_at_rest := true
 ## How fast the picture turns (per second; higher = snappier).
 @export var turn_speed := 14.0
+## The picture turns WITH the physics body (a spinning boss like Skull-o-tron) instead of turning toward the travel direction.
+@export var follow_body_rotation := false
 ## Which animation shows at rest and rolls while moving.
 @export var roll_animation := "roll"
 
