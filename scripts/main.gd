@@ -2714,7 +2714,11 @@ func retire_figure(figure: Figure) -> void:
 func recharge_figure(figure: Figure) -> void:
 	if not _is_alive(figure):
 		return
-	figure.turn_flicks = 0
+	# The figure that is flicking RIGHT NOW (it hit an Energizer in flight) goes back in the cycle for the NEXT turn only:
+	# resetting its flick count would offer it an immediate flick (only Instant Recharge, via grant_bonus_flick, does that).
+	var flicking_now: bool = figure == _last_player_flicker and figure.team == Figure.Team.PLAYER and _state == State.SETTLING
+	if not flicking_now:
+		figure.turn_flicks = 0
 	figure.ability.on_became_flickable(figure)
 	if figure.team == Figure.Team.PLAYER:
 		figure.flickable = true

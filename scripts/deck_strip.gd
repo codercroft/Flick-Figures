@@ -69,6 +69,7 @@ func refresh() -> void:
 		badge.data = RunManager.deck[slot]
 		badge.upgraded = RunManager.state_total(RunManager.deck_upgrade[slot]) + (1 if RunManager.state_wild(RunManager.deck_upgrade[slot]) > 0 else 0)
 		badge.item_locked = RunManager.is_locked(slot)
+		badge.counters_slot = slot if not UpgradlerBadge.for_slot(slot).is_empty() else -1
 		badge.bruised = RunManager.is_bruised(slot)
 		badge.item = RunManager.deck_equipment[slot]
 		badge.second_hand = RunManager.equipment_slots() > 1

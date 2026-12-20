@@ -101,7 +101,7 @@ Stats come from the .tres files: mass, radius (px), flick power (multiplier on 2
 | Common | Homing Homer | 1 | 60 | 1 | 0.7 | 1 | 1 | Guided / Douse Hunter | - |
 | Uncommon | Slippery Ball | 1 | 60 | 1 | 0.7 | 1 | 1 | Slick / Heavy | - |
 | Uncommon | Upgradler | 1 | 60 | 1 | 0.7 | 1 | 1 | Upgrades (one path) | - |
-| Common | Greedy Gus | 1 | 60 | 1 | 0.7 | 1 | 1 | Greed (endless) | - |
+| Uncommon | Greedy Gus | 1 | 60 | 1 | 0.7 | 1 | 1 | Greed (endless) | - |
 | Rare (secret) | Tian Tian | 1 | 60 | 1 | 0.7 | 1 | 1 | Spirits (one path) | - |
 | Common | Glue Guy | 1 | 55 | 1 | 1 | 0.5 | 1 | Sticky / Tar | - |
 | Uncommon | Spitter | 1 | 55 | 1 | 1 | 0.7 | 1 | Firehose / Sprinkler | - |
@@ -886,3 +886,10 @@ FIGURE ART: every figure picture goes through `FigureSprite.draw_display` (rest 
 - EVENT "Shrine to Tian Tian" (any act, `scripts/events/tian_shrine_event.gd`). Sacrifices (one at a time): figure Common +15 / Uncommon +25 / Rare +50 (confirm screen, becomes a Grunt in the same slot, equipment to storage, finish and upgrades lost), power +10, equipment +5 (worn or stored, not permanently attached). No Grunts, no Tian Tian. Numbers: `MinigameConfig` "Shrine to Tian Tian".
 - METER: LOCKED part in the profile (`TianShrine`, `user://profile.json`), PENDING part `RunManager.shrine_pending` (run save). Locked + pending never passes 100 ("The shrine is full - win the act to awaken it"). Beating any act's boss (`combat_won` on a BOSS node) locks the pending part; a run that ends earlier loses it. The meter (`ShrineMeter`: locked solid, pending striped and lighter) is shown only inside the event.
 - AWAKENING: locked meter at 100 -> the next visit adds a base Tian Tian in a new deck slot (`ShrineReveal`: rays, 首领模式), meter back to 0, overflow discarded. Test: `tools/tian_shrine_test.gd`.
+
+## Brainrot arena, Energizer timing, Upgradler counters (2026-12-21)
+
+- `EncounterData.excluded_arenas`: layouts an encounter is never rolled on (Brainrot Bros: Side Rails).
+- `Main.recharge_figure`: the player figure that is flicking right now (settling) is made flickable for the next turn but keeps its flick count, so Always On never gives an immediate re-flick; only Instant Recharge does (`grant_bonus_flick`).
+- UPGRADLER COUNTERS: `UpgradlerBadge` draws flick / own-kill / squad-kill chips ("7/20") on the table figure and on roster badges (`FigureBadge.counters_slot`); pop on a tick, orange flash on a trigger (`RunManager.counter_pop/flash`). Kill and squad chips appear only once Soul Harvest / Collective Soul Harvest is owned.
+- Greedy Gus is Uncommon.

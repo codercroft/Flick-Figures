@@ -402,3 +402,7 @@ Mobile game built in Godot 4 with GDScript.
 ## Shrine to Tian Tian (2026-12-20)
 
 - Tian Tian is SECRET (`FigureRegistry.secret`, not `draftable`): any new "all figures" list that should include him (Compendium, sandbox, tests that loop figures) must use `draftable + secret`. The Shrine event's meter: locked in the profile (`TianShrine`), pending in `RunManager.shrine_pending`, locked when an act's boss is beaten. See STATE.md.
+
+## Counters, excluded arenas (2026-12-21)
+
+- Live per-figure counters: use `UpgradlerBadge.draw` (shared by the table overlay and `FigureBadge`); keep redrawing while `UpgradlerBadge.animating()`. An encounter that must avoid a layout lists it in `EncounterData.excluded_arenas`. `Main.recharge_figure` never resets the flick count of the figure flicking right now.

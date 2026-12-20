@@ -57,5 +57,24 @@ func _all() -> void:
 		main.queue_free()
 		await process_frame
 	_check(seen.size() == 1 and seen.has("Fortress Walls"), "always Fortress Walls: %s" % str(seen.keys()))
+	# Brainrot Bros never plays on Side Rails (random arena, Side Rails excluded), at several Ascension levels.
+	var brain = load("res://resources/encounters/brainrot_bros.tres")
+	var rails_seen := false
+	var other_arenas := {}
+	for level in [0, 5, 10]:
+		for i in 80:
+			run.start_new_run(level)
+			run.act = 2
+			seed(i + 1000 * level)
+			run.sandbox_encounter = brain
+			var bnode := MapNode.new()
+			bnode.type = MapNode.Type.ELITE
+			run.node = bnode
+			run._build_lineup()
+			if run.arena != null:
+				rails_seen = rails_seen or run.arena.display_name == "Side Rails"
+				other_arenas[run.arena.display_name] = true
+	_check(not rails_seen, "Brainrot Bros is never on Side Rails (%d other layouts seen)" % other_arenas.size())
+	_check(other_arenas.size() > 3, "and still rolls a variety of arenas")
 	print("elite_pools_test: ", "FAILED (%d)" % _fails.size() if not _fails.is_empty() else "all ok")
 	quit(1 if not _fails.is_empty() else 0)

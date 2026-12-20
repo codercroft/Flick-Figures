@@ -22,6 +22,8 @@ extends Resource
 @export var hard_arena: ArenaData
 ## With no fixed `arena`: only arenas of these difficulties (ArenaData.Difficulty values: 0 Easy, 1 Medium, 2 Hard) are rolled. Empty = the act's usual odds.
 @export var arena_difficulties: Array[int] = []
+## Layouts this fight must never be rolled on (Brainrot Bros: Side Rails). Only matters when no fixed `arena` is set.
+@export var excluded_arenas: Array[ArenaData] = []
 ## Regular encounters: if fewer figures are listed than the act's enemy count (4/5/6), the rest are
 ## Grunts placed in free spots. (Elite encounters leave this off.)
 @export var fill_with_grunts := false

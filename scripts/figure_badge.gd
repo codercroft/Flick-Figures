@@ -32,6 +32,10 @@ var bruised := false:  # Bruised for the next combat (a bandage)
 	set(value):
 		bruised = value
 		queue_redraw()
+var counters_slot := -1:  # a deck slot holding an Upgradler: its live counters are drawn along the bottom
+	set(value):
+		counters_slot = value
+		queue_redraw()
 var locked := false:
 	set(value):
 		locked = value
@@ -39,6 +43,7 @@ var locked := false:
 
 
 var _shown_frame := -1
+var _counts: Array = []
 
 
 func _init() -> void:
@@ -47,6 +52,11 @@ func _init() -> void:
 
 ## The equipment pictures boil (3 frames, 0.4 s each): redraw only when the frame flips.
 func _process(_delta: float) -> void:
+	if counters_slot >= 0 and not locked:
+		var now := [RunManager.upgradler_flicks, RunManager.upgradler_kills, RunManager.upgradler_squad_kills]
+		if UpgradlerBadge.animating() or now != _counts:
+			_counts = now
+			queue_redraw()
 	if (EquipmentIcon.texture_for(item) != null or EquipmentIcon.texture_for(item2) != null) and not locked:
 		var frame := EquipmentIcon.frame_now()
 		if frame != _shown_frame:
@@ -55,6 +65,13 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	_draw_figure()
+	if counters_slot >= 0 and not locked:  # (after the picture: its early returns must not skip the counters)
+		var h := clampf(size.y * 0.28, 24.0, 40.0)
+		UpgradlerBadge.draw(self, Vector2(size.x / 2.0, size.y - h * 0.55), size.x + 8.0, h, UpgradlerBadge.for_slot(counters_slot))
+
+
+func _draw_figure() -> void:
 	if data == null:
 		return
 	var radius := minf(size.x, size.y) * 0.4

@@ -30,6 +30,9 @@ var deck_scaler: Array[Dictionary] = []
 var upgradler_flicks := 0
 var upgradler_kills := 0
 var upgradler_squad_kills := 0
+## When each Upgradler counter last ticked / triggered (kind -> msec), for the pop and flash of UpgradlerBadge. Not saved.
+var counter_pop := {}
+var counter_flash := {}
 var upgrade_grants := 0
 var team_power_bonus := 0.0
 var team_knock_bonus := 0.0
@@ -140,6 +143,8 @@ var enemy_goes_first := false
 var encounter_fixed_order := false
 ## Only these arena difficulties may be rolled for this fight (empty = the act's odds).
 var encounter_arena_difficulties: Array[int] = []
+## Layouts the current encounter must never be rolled on (EncounterData.excluded_arenas).
+var encounter_excluded_arenas: Array[ArenaData] = []
 var encounter_back_wall := false
 ## True when the enemies start in one straight row (The Wall).
 var enemies_in_row := false
@@ -1090,6 +1095,7 @@ func note_squad_flick() -> void:
 		return
 	upgradler_flicks += 1
 	var needed: int = deck[slots[0]].ability.flicks_needed
+	_counter_ticked("flicks", upgradler_flicks >= needed)
 	if upgradler_flicks >= needed:
 		upgradler_flicks -= needed
 		_add_upgrade_grant("%d flicks: upgrade after the fight!" % needed)
@@ -1098,6 +1104,7 @@ func note_squad_flick() -> void:
 ## Soul Harvest: one more kill by an Upgradler (`needed` per grant).
 func add_upgradler_kill(needed: int) -> void:
 	upgradler_kills += 1
+	_counter_ticked("kills", upgradler_kills >= needed)
 	if upgradler_kills >= needed:
 		upgradler_kills -= needed
 		_add_upgrade_grant("%d kills: upgrade after the fight!" % needed)
@@ -1106,9 +1113,17 @@ func add_upgradler_kill(needed: int) -> void:
 ## Collective Soul Harvest: one more kill by the squad (`needed` per grant).
 func add_squad_kill(needed: int) -> void:
 	upgradler_squad_kills += 1
+	_counter_ticked("squad", upgradler_squad_kills >= needed)
 	if upgradler_squad_kills >= needed:
 		upgradler_squad_kills -= needed
 		_add_upgrade_grant("%d squad kills: upgrade after the fight!" % needed)
+
+
+## Remembers when a counter ticked (pop) and whether it triggered an upgrade (flash).
+func _counter_ticked(kind: String, triggered: bool) -> void:
+	counter_pop[kind] = Time.get_ticks_msec()
+	if triggered:
+		counter_flash[kind] = Time.get_ticks_msec()
 
 
 func _add_upgrade_grant(text: String) -> void:
@@ -1640,6 +1655,7 @@ func _build_lineup() -> void:
 	enemy_goes_first = false
 	encounter_fixed_order = false
 	encounter_arena_difficulties.clear()
+	encounter_excluded_arenas.clear()
 	encounter_back_wall = false
 	easy_start = false
 	enemy_flick_per_unit = false
@@ -2037,6 +2053,7 @@ func _build_encounter(encounter: EncounterData) -> void:
 	current_encounter = encounter
 	encounter_arena = encounter.pick_arena()
 	encounter_arena_difficulties.assign(encounter.arena_difficulties)
+	encounter_excluded_arenas.assign(encounter.excluded_arenas)
 	if encounter.hard_arena != null and asc(config.ascension.level_elites):
 		encounter_arena = encounter.hard_arena
 	enemy_goes_first = encounter.enemy_goes_first
@@ -2287,7 +2304,11 @@ func _pick_arena() -> void:
 			order.remove_at(index)
 			weights.remove_at(index)
 	if picked == null:
-		picked = config.arenas.pick_random() if not config.arenas.is_empty() else null
+		var any: Array[ArenaData] = []
+		for candidate in config.arenas:
+			if not encounter_excluded_arenas.has(candidate):
+				any.append(candidate)
+		picked = any.pick_random() if not any.is_empty() else null
 	arena = picked
 
 
@@ -2295,7 +2316,7 @@ func _pick_arena() -> void:
 func _arena_candidates(difficulty: int, has_creeper: bool) -> Array[ArenaData]:
 	var result: Array[ArenaData] = []
 	for candidate in config.arenas:
-		if candidate.difficulty == difficulty and candidate != arena and (candidate.creeper_safe or not has_creeper):
+		if candidate.difficulty == difficulty and candidate != arena and not encounter_excluded_arenas.has(candidate) and (candidate.creeper_safe or not has_creeper):
 			result.append(candidate)
 	return result
 

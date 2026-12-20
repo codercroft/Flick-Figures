@@ -32,3 +32,21 @@ func on_team_kill(figure: Figure, _killer: Figure, _victim: Figure) -> void:
 		return
 	if collective_harvest:
 		RunManager.add_squad_kill(squad_kills_needed)
+
+
+## Live counters under the figure on the table (his own side only): "7/20" flicks, then kills and squad kills once owned.
+func draw_overlay(figure: Figure) -> void:
+	if figure.team != Figure.Team.PLAYER:
+		return
+	var height := 34.0
+	UpgradlerBadge.draw(figure, Vector2(0.0, figure.radius + height * 0.6), maxf(figure.radius * 5.0, 240.0), height,
+			UpgradlerBadge.counters(self, soul_harvest, collective_harvest))
+
+
+func on_physics_process(figure: Figure, _delta: float) -> void:
+	if UpgradlerBadge.animating() or _shown != [RunManager.upgradler_flicks, RunManager.upgradler_kills, RunManager.upgradler_squad_kills]:
+		_shown = [RunManager.upgradler_flicks, RunManager.upgradler_kills, RunManager.upgradler_squad_kills]
+		figure.queue_redraw()
+
+
+var _shown: Array = []

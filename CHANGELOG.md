@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21: Brainrot Bros arena, Energizer recharge timing, Upgradler counters, Greedy Gus Uncommon
+
+- BRAINROT BROS ARENA: it rolls a random arena, so new `EncounterData.excluded_arenas` (-> `RunManager.encounter_excluded_arenas`, applied in `_arena_candidates` and the fallback pick) lists Side Rails for it. Check added to `tools/elite_pools_test.gd` (240 rolls at Ascension 0 / 5 / 10: never Side Rails, still a variety).
+- ENERGIZER (Always On): `Main.recharge_figure` reset `turn_flicks` even for the figure that was flicking right now, so an ally that flicked into Energizer got an immediate bonus flick. A recharge of the CURRENT flicker (player side, while settling) now only sets `flickable` (back in the cycle, flicks again NEXT turn); the count is no longer reset. Instant Recharge still gives the immediate flick (`grant_bonus_flick`). Test: `tools/energizer_flick_test.gd` (Energizer hits ally: base / Always On / Instant; ally hits Energizer: base / Always On; confirmed it fails with the old code).
+- UPGRADLER COUNTERS (`UpgradlerBadge`, `scripts/upgradler_badge.gd`): chips with an icon and numbers in Space Grotesk Bold: chevrons "7/20" flicks, skull "3/10" own kills (only with Soul Harvest), three dots "12/20" squad kills (only with Collective Soul Harvest). Shown under the Upgradler on the table (`UpgradlerAbility.draw_overlay`, own side only) and on its roster badge (`FigureBadge.counters_slot`, set by `DeckStrip`, which is the Inventory roster). A tick POPS the chip (`POP_MS` 350), a trigger FLASHES it orange (`FLASH_MS` 900); stamps in `RunManager.counter_pop` / `counter_flash` (not saved). Chips are as wide as their text and shrink together to fit. The Inventory details text still shows the same numbers. Test: `tools/upgradler_badge_test.gd`.
+- GREEDY GUS is now Uncommon (was Common): shop price and draft odds follow the rarity.
+- Deviation: the Inventory "card" is the roster badge (the details box keeps the text line); no separate big counter widget.
+
 ## 2026-12-20 (6): Tian Tian is a secret figure, earned at the Shrine
 
 - SECRET: new `FigureRegistry.secret` list holds Tian Tian; he is no longer in `draftable`, so no reward, shop, Trophy Case / Clean Sheet, Trader, Transfigure / Wizard or enemy pool can give him (the Wild Card pool never had his upgrades, now tested). His upgrade tree stays (an owned Tian Tian can still upgrade). The sandbox palette and the Compendium list `draftable + secret`; the entry unlocks through `RunHistory.mark_seen` when he is owned.
