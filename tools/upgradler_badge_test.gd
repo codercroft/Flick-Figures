@@ -23,27 +23,27 @@ func _all() -> void:
 	var upg = load("res://resources/figures/upgradler.tres")
 	run.replace_figure(1, upg)
 	var kinds := func(): return Badge.for_slot(1).map(func(c): return c.kind)
-	_check(kinds.call() == ["flicks"], "tier 0: only the flicks counter")
+	_check(kinds.call() == ["deaths"], "tier 0: only the ally-deaths counter")
 	run.deck_upgrade[1] = Vector2i(0, 2)
-	_check(kinds.call() == ["flicks", "kills"], "Soul Harvest adds the own-kills counter")
+	_check(kinds.call() == ["deaths", "kills"], "Soul Harvest adds the own-kills counter")
 	run.deck_upgrade[1] = Vector2i(0, 3)
-	_check(kinds.call() == ["flicks", "kills", "squad"], "Collective Soul Harvest adds the squad counter")
+	_check(kinds.call() == ["deaths", "kills", "squad"], "Collective Soul Harvest adds the squad counter")
 	_check(Badge.for_slot(0).is_empty(), "a Grunt shows no counters")
-	_check(Badge.for_slot(1)[0].max == 20 and Badge.for_slot(1)[1].max == 10 and Badge.for_slot(1)[2].max == 20, "20 / 10 / 20 needed")
+	_check(Badge.for_slot(1)[0].max == 10 and Badge.for_slot(1)[1].max == 5 and Badge.for_slot(1)[2].max == 20, "10 / 5 / 20 needed")
 	# ticks
-	run.upgradler_flicks = 6
-	run.note_squad_flick()
-	_check(Badge.for_slot(1)[0].value == 7, "flicks 7/20")
-	_check(run.counter_pop.has("flicks") and not run.counter_flash.has("flicks"), "a tick pops but does not flash")
+	run.upgradler_deaths = 3
+	run.note_ally_death()
+	_check(Badge.for_slot(1)[0].value == 4, "deaths 4/10")
+	_check(run.counter_pop.has("deaths") and not run.counter_flash.has("deaths"), "a tick pops but does not flash")
 	_check(Badge.animating(), "animating right after a tick")
-	run.upgradler_flicks = 19
-	run.note_squad_flick()
-	_check(run.counter_flash.has("flicks") and run.upgradler_flicks == 0 and run.upgrade_grants == 1, "reaching 20 flashes, wraps to 0 and grants an upgrade")
-	run.add_upgradler_kill(10)
+	run.upgradler_deaths = 9
+	run.note_ally_death()
+	_check(run.counter_flash.has("deaths") and run.upgradler_deaths == 0 and run.upgrade_grants == 1, "reaching 10 flashes, wraps to 0 and grants an upgrade")
+	run.add_upgradler_kill(5)
 	run.add_squad_kill(20)
 	_check(run.counter_pop.has("kills") and run.counter_pop.has("squad") and Badge.for_slot(1)[1].value == 1, "kill counters pop too")
 	run.upgradler_kills = 9
-	run.add_upgradler_kill(10)
+	run.add_upgradler_kill(5)
 	_check(run.counter_flash.has("kills"), "kills flash on trigger")
 	var t0 := Time.get_ticks_msec()
 	while Badge.animating() and Time.get_ticks_msec() - t0 < 3000:
@@ -56,7 +56,7 @@ func _all() -> void:
 	root.add_child(strip)
 	await process_frame
 	_check(strip._badges[1].counters_slot == 1 and strip._badges[0].counters_slot == -1, "roster: only the Upgradler badge carries counters")
-	run.note_squad_flick()
+	run.note_ally_death()
 	await process_frame
 	await process_frame
 	strip.queue_free()
@@ -72,7 +72,7 @@ func _all() -> void:
 	current_scene = main
 	for i in 20:
 		await physics_frame
-	run.note_squad_flick()
+	run.note_ally_death()
 	for i in 10:
 		await physics_frame
 	_check(is_instance_valid(main._players[0]), "the table figure draws its counters without errors")

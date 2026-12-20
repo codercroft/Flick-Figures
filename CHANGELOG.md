@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21 (2): Upgradler counts ally deaths, Soul Harvest every 5, Greedy Gus starts at x0.7
+
+- UPGRADLER: the "every 20 squad flicks" trigger is replaced by "every 10 ALLY DEATHS" (`deaths_needed` 10): every figure of yours knocked off for good, in any combat, counts (`RunManager.upgradler_deaths`, saved, `note_ally_death()` from `Main._knock_off_fallen_figures` and `force_knock_off`; saves, decoys, retired figures and the sandbox do not count). Grants work as before (picker after the fight, saved if nobody is eligible). The flick counter, `note_squad_flick` and `flicks_needed` are gone (old `upgradler_flicks` saves are ignored).
+- Soul Harvest (T2): every 5 of Upgradler's kills (was 10; `kills_needed` 5, upgrade text updated). Collective Soul Harvest unchanged (20).
+- Counters on the figure, deck strip and Inventory card: "4/10" ally deaths (new cross-ring icon), "2/5" Soul Harvest kills, "12/20" squad kills; progress text "4/10 ally deaths".
+- GREEDY GUS: starts at x0.7 mass (0.7), flick power (0.7) and knockback dealt (`GreedyGusAbility.base_knockback` 0.7); size, bounce, damping unchanged; Greed still x1.25 per level on top of that base. `Figure._apply_dealt_bonus` now accepts negative bonuses (a weaker hitter). Figure and upgrade text updated.
+- Tests: `tools/upgradler_badge_test.gd`, `tools/tian_upgradler_test.gd`.
+
 ## 2026-12-21: Brainrot Bros arena, Energizer recharge timing, Upgradler counters, Greedy Gus Uncommon
 
 - BRAINROT BROS ARENA: it rolls a random arena, so new `EncounterData.excluded_arenas` (-> `RunManager.encounter_excluded_arenas`, applied in `_arena_candidates` and the fallback pick) lists Side Rails for it. Check added to `tools/elite_pools_test.gd` (240 rolls at Ascension 0 / 5 / 10: never Side Rails, still a variety).

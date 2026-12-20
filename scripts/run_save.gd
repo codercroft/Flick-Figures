@@ -52,7 +52,7 @@ static func save(run, pending_node := -1) -> void:
 		"deck_hardened": run.deck_hardened.duplicate(),
 		"deck_scaler": run.deck_scaler.duplicate(true),
 		"team_power_bonus": run.team_power_bonus,
-		"upgradler_flicks": run.upgradler_flicks,
+		"upgradler_deaths": run.upgradler_deaths,
 		"upgradler_kills": run.upgradler_kills,
 		"upgradler_squad_kills": run.upgradler_squad_kills,
 		"upgrade_grants": run.upgrade_grants,
@@ -141,7 +141,7 @@ static func load_into(run) -> int:
 					"mass": float(growths[i].get("mass", 0.0)), "knock": float(growths[i].get("knock", 0.0))}
 		run.deck_scaler.append(growth)
 	run.team_power_bonus = float(data.get("team_power_bonus", 0.0))
-	run.upgradler_flicks = int(data.get("upgradler_flicks", 0))
+	run.upgradler_deaths = int(data.get("upgradler_deaths", 0))  # (the old "upgradler_flicks" key is ignored)
 	run.upgradler_kills = int(data.get("upgradler_kills", 0))
 	run.upgradler_squad_kills = int(data.get("upgradler_squad_kills", 0))
 	run.upgrade_grants = int(data.get("upgrade_grants", 0))

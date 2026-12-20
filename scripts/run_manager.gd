@@ -27,7 +27,7 @@ var deck_scaler: Array[Dictionary] = []
 ## Scaler's Team Player path: run-wide flat bonuses for EVERY player figure (flick power, knockback dealt), kept for the run.
 ## Upgradler: squad flicks counted toward the next permanent upgrade, his own kills (Soul Harvest), squad kills (Collective Soul
 ## Harvest) and the permanent upgrades earned but not yet taken (resolved on the reward screen after a combat). Saved with the run.
-var upgradler_flicks := 0
+var upgradler_deaths := 0
 var upgradler_kills := 0
 var upgradler_squad_kills := 0
 ## When each Upgradler counter last ticked / triggered (kind -> msec), for the pop and flash of UpgradlerBadge. Not saved.
@@ -130,7 +130,7 @@ var fat_man_hits_needed := 7
 ## The Expandler's glass: hits each panel needs this fight (BossData.glass_hits, +1 from Boss Upgrades).
 var glass_hits_needed := 3
 ## Fat Man's phase 2: Lil' Slugger's flicks per turn this fight.
-var phase_two_flicks_needed := 1
+var phase_two_deaths_needed := 1
 ## What the player is being offered after a win: a list of steps like {"kind": "figures"}.
 var reward_steps: Array[Dictionary] = []
 ## How many flicks the enemy side takes each turn in the current combat.
@@ -201,7 +201,7 @@ func start_new_run(ascension_level := 0) -> void:
 	team_power_bonus = 0.0
 	team_knock_bonus = 0.0
 	shrine_pending = 0
-	upgradler_flicks = 0
+	upgradler_deaths = 0
 	upgradler_kills = 0
 	upgradler_squad_kills = 0
 	upgrade_grants = 0
@@ -1071,11 +1071,11 @@ func apply_greed(slot: int) -> void:
 
 # --- Upgradler ---
 
-## Deck slots that hold an Upgradler (any figure whose ability has `flicks_needed`).
+## Deck slots that hold an Upgradler (any figure whose ability has `deaths_needed`).
 func upgradler_slots() -> Array[int]:
 	var slots: Array[int] = []
 	for slot in deck.size():
-		if deck[slot].ability != null and "flicks_needed" in deck[slot].ability:
+		if deck[slot].ability != null and "deaths_needed" in deck[slot].ability:
 			slots.append(slot)
 	return slots
 
@@ -1088,17 +1088,18 @@ func slot_has_override(slot: int, key: String) -> bool:
 	return false
 
 
-## The player's squad made a flick (combat only): every `flicks_needed` of them earn a permanent upgrade.
-func note_squad_flick() -> void:
+## One of your figures was knocked off for good (any figure on your side, any combat): every `deaths_needed` of them earn a
+## permanent upgrade. Only counts while an Upgradler is in the deck.
+func note_ally_death() -> void:
 	var slots := upgradler_slots()
 	if slots.is_empty():
 		return
-	upgradler_flicks += 1
-	var needed: int = deck[slots[0]].ability.flicks_needed
-	_counter_ticked("flicks", upgradler_flicks >= needed)
-	if upgradler_flicks >= needed:
-		upgradler_flicks -= needed
-		_add_upgrade_grant("%d flicks: upgrade after the fight!" % needed)
+	upgradler_deaths += 1
+	var needed: int = deck[slots[0]].ability.deaths_needed
+	_counter_ticked("deaths", upgradler_deaths >= needed)
+	if upgradler_deaths >= needed:
+		upgradler_deaths -= needed
+		_add_upgrade_grant("%d ally deaths: upgrade after the fight!" % needed)
 
 
 ## Soul Harvest: one more kill by an Upgradler (`needed` per grant).
@@ -1173,10 +1174,10 @@ func slot_progress_text(slot: int) -> String:
 	if deck[slot].greed_factor > 0.0:
 		var level := greed_level(slot)
 		return "Greed x%d (stats x%.2f)" % [level, pow(deck[slot].greed_factor, level)] if level > 0 else "Greed x0"
-	if deck[slot].ability == null or not "flicks_needed" in deck[slot].ability:
+	if deck[slot].ability == null or not "deaths_needed" in deck[slot].ability:
 		return ""
 	var ability = deck[slot].ability
-	var parts: PackedStringArray = ["%d/%d flicks" % [upgradler_flicks, ability.flicks_needed]]
+	var parts: PackedStringArray = ["%d/%d ally deaths" % [upgradler_deaths, ability.deaths_needed]]
 	if slot_has_override(slot, "soul_harvest"):
 		parts.append("%d/%d own kills" % [upgradler_kills, ability.kills_needed])
 	if slot_has_override(slot, "collective_harvest"):
@@ -1698,7 +1699,7 @@ func _build_lineup() -> void:
 		enemies_in_row = boss.straight_row
 		_apply_boss_bodies()
 		_apply_boss_ascension()
-		phase_two_flicks_needed = boss.phase_two_flicks + (config.ascension.slugger_extra_flicks if asc(config.ascension.level_bosses) else 0)
+		phase_two_deaths_needed = boss.phase_two_flicks + (config.ascension.slugger_extra_flicks if asc(config.ascension.level_bosses) else 0)
 		glass_hits_needed = boss.glass_hits + (config.ascension.glass_extra_hits if asc(config.ascension.level_bosses) else 0)
 		fat_man_hits_needed = boss.fat_man_hits + (config.ascension.fat_man_extra_hits if asc(config.ascension.level_bosses) else 0)
 	else:

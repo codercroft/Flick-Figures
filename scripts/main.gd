@@ -1393,7 +1393,7 @@ func _spawn_slugger() -> void:
 	game_feel.burst_at(slugger.global_position, Color(0.95, 0.55, 0.35), 24, 600.0, 12.0)
 	_enemies.append(slugger)
 	_fat_man.slugger = slugger
-	_enemy_flicks = maxi(RunManager.phase_two_flicks_needed, 1)
+	_enemy_flicks = maxi(RunManager.phase_two_deaths_needed, 1)
 
 
 ## Every living player figure is in Fat Man's hands: there is nothing to flick, so the turn passes after a moment.
@@ -2526,18 +2526,15 @@ func hat_man_move() -> bool:
 	return true
 
 
-## One more flick by the player's squad (the Upgradler counts them across the whole run).
 func _count_player_flick() -> void:
 	player_flicks += 1
-	if not SandboxSetup.active:
-		RunManager.note_squad_flick()
 
 
 ## Upgradler: an upgrade was earned mid-fight (taken on the reward screen after the combat).
 func announce_upgrade_grant(text: String) -> void:
 	var holder: Figure = null
 	for figure in _players:
-		if _is_alive(figure) and figure.data.ability != null and "flicks_needed" in figure.data.ability:
+		if _is_alive(figure) and figure.data.ability != null and "deaths_needed" in figure.data.ability:
 			holder = figure
 			break
 	if holder == null and not _players.is_empty() and _is_alive(_players[0]):
@@ -2606,6 +2603,8 @@ func _knock_off_fallen_figures() -> void:
 				continue  # saved by a relic (Second Wind)
 			if figure.team == Figure.Team.PLAYER and not figure.data.decoy:
 				_figures_lost += 1  # (a decoy is not one of your figures)
+				if not SandboxSetup.active:
+					RunManager.note_ally_death()  # Upgradler: counts every figure of yours knocked off for good
 			_count_kill(figure)
 			_players.erase(figure)
 			_enemies.erase(figure)
@@ -2668,6 +2667,8 @@ func force_knock_off(figure: Figure, credit: Figure = null) -> void:
 		return
 	if figure.team == Figure.Team.PLAYER and not figure.data.decoy:
 		_figures_lost += 1
+		if not SandboxSetup.active:
+			RunManager.note_ally_death()
 	_count_kill(figure, credit)
 	_players.erase(figure)
 	_enemies.erase(figure)

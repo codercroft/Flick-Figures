@@ -53,7 +53,7 @@ func _init() -> void:
 ## The equipment pictures boil (3 frames, 0.4 s each): redraw only when the frame flips.
 func _process(_delta: float) -> void:
 	if counters_slot >= 0 and not locked:
-		var now := [RunManager.upgradler_flicks, RunManager.upgradler_kills, RunManager.upgradler_squad_kills]
+		var now := [RunManager.upgradler_deaths, RunManager.upgradler_kills, RunManager.upgradler_squad_kills]
 		if UpgradlerBadge.animating() or now != _counts:
 			_counts = now
 			queue_redraw()

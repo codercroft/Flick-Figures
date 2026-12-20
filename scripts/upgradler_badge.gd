@@ -1,18 +1,18 @@
 class_name UpgradlerBadge
 extends RefCounted
-## The Upgradler's live counters drawn as little chips (icon + "7/20"): flicks toward the next squad upgrade, his own kills (Soul
+## The Upgradler's live counters drawn as little chips (icon + "4/10"): ally deaths toward the next squad upgrade, his own kills (Soul
 ## Harvest) and squad kills (Collective Soul Harvest, the last two only once owned). Shared by the figure in combat
 ## (`UpgradlerAbility.draw_overlay`) and the roster badges (`FigureBadge.counters_slot`). A counter POPS (grows a little) when it
 ## ticks up and FLASHES orange when it triggers an upgrade: the timestamps live in `RunManager.counter_pop` / `counter_flash`.
 
 const POP_MS := 350.0
 const FLASH_MS := 900.0
-const KINDS := ["flicks", "kills", "squad"]
+const KINDS := ["deaths", "kills", "squad"]
 
 
 ## The counters to show for an Upgradler ability (the upgrade flags may come from a combat copy or from a deck slot).
 static func counters(ability, soul_harvest: bool, collective: bool) -> Array[Dictionary]:
-	var list: Array[Dictionary] = [{"kind": "flicks", "value": RunManager.upgradler_flicks, "max": ability.flicks_needed}]
+	var list: Array[Dictionary] = [{"kind": "deaths", "value": RunManager.upgradler_deaths, "max": ability.deaths_needed}]
 	if soul_harvest:
 		list.append({"kind": "kills", "value": RunManager.upgradler_kills, "max": ability.kills_needed})
 	if collective:
@@ -25,7 +25,7 @@ static func for_slot(slot: int) -> Array[Dictionary]:
 	if slot < 0 or slot >= RunManager.deck.size():
 		return []
 	var ability = RunManager.deck[slot].ability
-	if ability == null or not "flicks_needed" in ability:
+	if ability == null or not "deaths_needed" in ability:
 		return []
 	return counters(ability, RunManager.slot_has_override(slot, "soul_harvest"), RunManager.slot_has_override(slot, "collective_harvest"))
 
@@ -90,9 +90,10 @@ static func draw(canvas: CanvasItem, center: Vector2, max_width: float, height: 
 static func _icon(canvas: CanvasItem, kind: String, c: Vector2, r: float, color: Color) -> void:
 	var w := maxf(r * 0.35, 1.5)
 	match kind:
-		"flicks":  # two chevrons pointing up (the flick)
-			for dy in [-0.45, 0.35]:
-				canvas.draw_polyline(PackedVector2Array([c + Vector2(-r, r * (dy + 0.55)), c + Vector2(0.0, r * (dy - 0.25)), c + Vector2(r, r * (dy + 0.55))]), color, w)
+		"deaths":  # a ring with a cross through it (an ally lost)
+			canvas.draw_arc(c, r * 0.8, 0.0, TAU, 20, color, w)
+			canvas.draw_line(c + Vector2(-r, -r), c + Vector2(r, r), color, w)
+			canvas.draw_line(c + Vector2(-r, r), c + Vector2(r, -r), color, w)
 		"kills":  # a skull
 			canvas.draw_circle(c + Vector2(0.0, -r * 0.15), r * 0.9, color)
 			canvas.draw_rect(Rect2(c + Vector2(-r * 0.5, r * 0.5), Vector2(r, r * 0.6)), color)

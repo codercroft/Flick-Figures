@@ -37,7 +37,7 @@ extends Resource
 ## A unique enemy (Ultimate Shieldon): the Transfigure power cannot target it.
 @export var unique_enemy := false
 ## Greedy Gus: > 0 = this figure takes ONE endless upgrade, "Greed", any number of times; each time its mass, flick power and
-## knockback dealt are multiplied by this (1.25, compounding). The level is kept in the deck slot's growth ({kills} = Greed level).
+## knockback dealt are multiplied by this (1.25, compounding; they start at x0.7). The level is kept in the deck slot's growth ({kills} = Greed level).
 @export var greed_factor := 0.0
 ## Scapegoat's decoy: drawn as a target, never flicked, not counted as one of the player's figures.
 @export var decoy := false

@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 display_name = "Greed"
-description = "Mass, flick power and knockback dealt x1.25, compounding. Take it as often as you like; his size stays the same."
+description = "Mass, flick power and knockback dealt x1.25, compounding (from his x0.7 start). Take it as often as you like; his size stays the same."

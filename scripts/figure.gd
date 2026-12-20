@@ -665,7 +665,7 @@ func _apply_dealt_bonus(other: Figure) -> void:
 	var bonus := ability.get_dealt_knockback_bonus(self, other) + temp_dealt + battle_bonus
 	if team == Team.PLAYER:
 		bonus += RunManager.team_knock_bonus  # Scaler's Team Player path (run-wide)
-	if bonus > 0.0:
+	if not is_zero_approx(bonus):  # (negative = a weaker hitter, e.g. Greedy Gus before Greed)
 		ability.extra_hit_knockback(self, other, bonus)
 
 

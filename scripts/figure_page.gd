@@ -75,7 +75,7 @@ func show_figure(data: FigureData) -> void:
 				add_child(_label(line, 32, UiStyle.INK_SOFT))
 		if RunManager.team_bonus_text() != "":
 			add_child(_label(RunManager.team_bonus_text(), 32, UiStyle.INK_SOFT))
-	if RunManager.in_run_screen() and (data.greed_factor > 0.0 or (data.ability != null and "flicks_needed" in data.ability)):
+	if RunManager.in_run_screen() and (data.greed_factor > 0.0 or (data.ability != null and "deaths_needed" in data.ability)):
 		var progress_lines: Array[String] = []  # Upgradler's counters, Greedy Gus' Greed level
 		for slot in RunManager.deck.size():
 			if RunManager.deck[slot] == data:

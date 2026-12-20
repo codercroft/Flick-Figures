@@ -88,7 +88,7 @@ func _all() -> void:
 
 	print("Data")
 	for f in [gus, upg, tian]:
-		_check(f.sprite != null and f.mass == 1.0 and f.radius == 60.0 and f.flick_power_multiplier == 1.0, "%s: Grunt stats and a sprite" % f.display_name)
+		_check(f.sprite != null and (f.mass == 1.0 or f == gus) and f.radius == 60.0 and (f.flick_power_multiplier == 1.0 or f == gus), "%s: Grunt stats (Gus 0.7x) and a sprite" % f.display_name)
 	_check(upg.rarity == 1 and gus.rarity == 1 and tian.rarity == 2, "rarities Uncommon / Uncommon / Rare")
 	var registry = run.config.registry
 	_check(registry.draftable.has(gus) and registry.draftable.has(upg) and registry.secret.has(tian) and not registry.draftable.has(tian), "Gus and Upgradler are draftable, Tian Tian is secret")
@@ -100,6 +100,7 @@ func _all() -> void:
 	_check(run.tree_for(upg).path_a.map(func(u): return u.display_name) == ["XP Gamble", "Soul Harvest", "Collective Soul Harvest"], "Upgradler tiers")
 	_check(run.tree_for(tian).path_a.map(func(u): return u.display_name) == ["Spirit of the Deer", "Tiger Spirit", "Light God"], "Tian Tian tiers")
 
+	_check(gus.mass == 0.7 and gus.flick_power_multiplier == 0.7 and gus.ability.base_knockback == 0.7 and gus.bounce == 0.7 and gus.damping_multiplier == 1.0, "Gus starts at x0.7 mass / power / knockback; size, bounce, damping unchanged")
 	print("Greedy Gus: Greed compounds")
 	run.start_new_run(0)
 	run.deck.assign([gus, grunt])
@@ -127,13 +128,13 @@ func _all() -> void:
 	run.deck_upgrade.assign([run.NO_UPGRADE, run.NO_UPGRADE, run.NO_UPGRADE])
 	run.deck_scaler.clear()
 	run._sync_flags()
-	run.upgradler_flicks = 0
+	run.upgradler_deaths = 0
 	run.upgrade_grants = 0
-	for i in 19:
-		run.note_squad_flick()
-	_check(run.upgradler_flicks == 19 and run.upgrade_grants == 0 and "19/20 flicks" in run.slot_progress_text(0), "19 flicks: no grant yet (%s)" % run.slot_progress_text(0))
-	run.note_squad_flick()
-	_check(run.upgrade_grants == 1 and run.upgradler_flicks == 0, "the 20th flick earns one grant")
+	for i in 9:
+		run.note_ally_death()
+	_check(run.upgradler_deaths == 9 and run.upgrade_grants == 0 and "9/10 ally deaths" in run.slot_progress_text(0), "9 ally deaths: no grant yet (%s)" % run.slot_progress_text(0))
+	run.note_ally_death()
+	_check(run.upgrade_grants == 1 and run.upgradler_deaths == 0, "the 10th ally death earns one grant")
 	_check("1 upgrade waiting" in run.slot_progress_text(0), "the card shows the waiting upgrade")
 	var picks := {}
 	for i in 60:
@@ -142,18 +143,18 @@ func _all() -> void:
 	run.upgradler_kills = 4
 	run.upgradler_squad_kills = 7
 	RunSave_save_load()
-	_check(run.upgradler_flicks == 0 and run.upgrade_grants == 1 and run.upgradler_kills == 4 and run.upgradler_squad_kills == 7, "counters and the waiting grant survive save / load")
+	_check(run.upgradler_deaths == 0 and run.upgrade_grants == 1 and run.upgradler_kills == 4 and run.upgradler_squad_kills == 7, "counters and the waiting grant survive save / load")
 	# Soul Harvest (tier 2) and Collective (tier 3) counters
 	run.deck_upgrade[0] = Vector2i(0, 3)
 	_check(run.slot_has_override(0, "xp_gamble") and run.slot_has_override(0, "soul_harvest") and run.slot_has_override(0, "collective_harvest"), "tiers 1-3 switch the three features on")
-	_check("4/10 own kills" in run.slot_progress_text(0) and "7/20 squad kills" in run.slot_progress_text(0), "counter text: %s" % run.slot_progress_text(0))
+	_check("4/5 own kills" in run.slot_progress_text(0) and "7/20 squad kills" in run.slot_progress_text(0), "counter text: %s" % run.slot_progress_text(0))
 	run.upgrade_grants = 0
-	for i in 10:
-		run.add_upgradler_kill(10)
-	_check(run.upgrade_grants == 1 and run.upgradler_kills == 4, "10 own kills earn a grant (4 + 10 = 14 -> 4 left)")
+	for i in 6:
+		run.add_upgradler_kill(5)
+	_check(run.upgrade_grants == 2 and run.upgradler_kills == 0, "every 5 own kills earn a grant (4 + 6 = 10 -> 2 grants)")
 	for i in 13:
 		run.add_squad_kill(20)
-	_check(run.upgrade_grants == 2 and run.upgradler_squad_kills == 0, "20 squad kills earn a grant (7 + 13)")
+	_check(run.upgrade_grants == 3 and run.upgradler_squad_kills == 0, "20 squad kills earn a grant (7 + 13)")
 	# the grant waits when nobody can take an upgrade
 	run.deck.assign([upg, grunt])
 	run.deck_equipment.assign([null, null])
@@ -161,13 +162,13 @@ func _all() -> void:
 	run.deck_upgrade.assign([Vector2i(0, 3), run.NO_UPGRADE])
 	run.deck_scaler.clear()
 	run._sync_flags()
-	_check(run.pick_grant_slot() == -1 and run.upgrade_grants == 2, "nobody eligible: the grants stay saved")
+	_check(run.pick_grant_slot() == -1 and run.upgrade_grants == 3, "nobody eligible: the grants stay saved")
 	var node := MapNode.new()
 	node.type = MapNode.Type.COMBAT
 	run.node = node
 	run.build_rewards()
 	var kinds: Array = run.reward_steps.map(func(s): return s.kind)
-	_check(kinds.slice(0, 2) == ["grant", "grant"], "after a combat: one grant step per waiting upgrade, first (%s)" % str(kinds))
+	_check(kinds.slice(0, 3) == ["grant", "grant", "grant"], "after a combat: one grant step per waiting upgrade, first (%s)" % str(kinds))
 	run.node = null
 	# XP Gamble
 	run.deck.assign([upg, grunt, _fig("homing_homer")])
@@ -196,9 +197,9 @@ func _all() -> void:
 	await _start([_entry(gus, P, Vector2(540, 1200), run.NO_UPGRADE, {"growth": {"kills": 2, "power": 1.5625, "mass": 0.5625, "knock": 0.5625}}), _entry(grunt, E, Vector2(540, 600))])
 	var gus_fig = _main._players[0]
 	await _frames(6)
-	_check(absf(gus_fig.mass - 1.5625) < 0.01, "mass x1.5625 (%.3f)" % gus_fig.mass)
+	_check(absf(gus_fig.mass - 0.7 * 1.5625) < 0.01, "mass 0.7 x 1.5625 (%.3f)" % gus_fig.mass)
 	_check(absf(gus_fig.radius - 60.0) < 0.1, "size unchanged (%.1f)" % gus_fig.radius)
-	_check(absf(gus_fig.ability.get_flick_power_multiplier(gus_fig) - 1.5625) < 0.001 and absf(gus_fig.ability.get_dealt_knockback_bonus(gus_fig, null) - 0.5625) < 0.001, "flick power and knockback dealt x1.5625")
+	_check(absf(gus_fig.ability.get_flick_power_multiplier(gus_fig) - 1.5625) < 0.001 and absf(gus_fig.ability.get_dealt_knockback_bonus(gus_fig, null) - (0.7 * 1.5625 - 1.0)) < 0.001, "flick power x1.5625 (on the 0.7 base), knockback dealt 0.7 x 1.5625")
 
 	print("Tian Tian: the smash goes through walls")
 	# A wall across the whole approach line, below the table (the smash starts 1800 px behind the target).
@@ -359,8 +360,8 @@ func _all() -> void:
 func RunSave_save_load() -> void:
 	var Save = load("res://scripts/run_save.gd")
 	Save.save(run)
-	var flicks: int = run.upgradler_flicks
-	run.upgradler_flicks = 99
+	var flicks: int = run.upgradler_deaths
+	run.upgradler_deaths = 99
 	run.upgradler_kills = 99
 	run.upgradler_squad_kills = 99
 	run.upgrade_grants = 99
