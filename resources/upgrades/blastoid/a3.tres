@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Rocket Ring"
-description = "Firing a rocket fires rockets all around him."
-ability_overrides = {"ring_rockets": 6}
+display_name = "Rapid Fire"
+description = "Can shoot twice in one turn: after a rocket shot, tap to fire a second one."
+ability_overrides = {"rapid_fire": true}

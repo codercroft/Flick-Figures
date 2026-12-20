@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Instant Recharge"
-description = "Recharged allies can flick immediately."
-ability_overrides = {"instant_recharge": true}
+display_name = "Self Powered"
+description = "The first time each turn it hits an ally, it gets a bonus flick that turn."
+ability_overrides = {"self_bonus_flick": true}

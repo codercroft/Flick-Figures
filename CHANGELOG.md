@@ -4,6 +4,13 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-20 (2): Upgrade reworks
+
+- Blastoid Artillery: Chain Rockets, Big Rockets (+50%), Rapid Fire (a second rocket shot in the same turn, offered as a "shot" window with Skip). Homing Homer: paths around obstacles in the base; Guided = Advanced Homing, Super Advanced Homing (two targets 1 and 2), Trick Shot; Unstoppable removed. Slippery Ball: Slick = Dousing Armor / More Slippery (4) / Sharing the Slip; new Heavy path = Armor Slam / Heavy Slip / Bouncy. Eater: Big Eater, Insatiable, Full of Energy, Cannibal (Bigger Belly, Equal Eater, Slow Digest, Meal Muscle removed; growth cap stays 110). Energizer: base recharges every ally it hits; Charge = Always On / Overcharge (x2, stacking) / Self Powered; Support = Power Up (Glow-in-the-dark boost, separate from the finish) / Fortify / Instant Recharge; the Shock path is gone.
+- Values chosen: Dousing Armor douse = 2 rounds at x1.2; Homer reach radius 55 px, avoids with 6 x 30 degree probes of 260 px; Insatiable decay 0.5 per bonus flick; Power Up strength 1.5; Fortify lasts until the ally's side's next turn start.
+- Deviations: Energizer's base used to recharge only the FIRST ally per flick; it now recharges every ally (my reading of "any ally"). Rapid Fire is a tap-only second action after a rocket SHOT (not after a plain flick). Compendium text comes from the upgrade `.tres` descriptions (all updated). Old saves holding removed tiers just get the new tier at the same slot.
+- Test `tools/upgrade_rework_test.gd`; `tools/field_changes_test.gd` still fails the two Ghost Haunt checks (expect +20%, data is 15%; pre-existing).
+
 ## 2026-12-20: Bugs and small changes
 
 - BUG FIXED: tossed clustlings (and Lil Warrior minis) wearing equipment broke (`spawned.ability` is a CombinedAbility): they now use `core_ability()`; `EquipmentData.copy_for_piece()` copies merged Two Handed items correctly. Test with Heirloom + Two Handed and Lil Warrior in `tools/bugfix_batch_test.gd`.

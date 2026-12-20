@@ -164,6 +164,11 @@ func get_stuck_enemy_flick_multiplier(_figure: Figure) -> float:
 	return 1.0
 
 
+## Blastoid: one of this figure's rockets exploded (Chain Rockets).
+func on_rocket_exploded(_figure: Figure) -> void:
+	pass
+
+
 ## Helper: sets off every other explosive teammate on the table (the registry's "explosive" tag).
 func detonate_allies(figure: Figure) -> void:
 	var registry := RunManager.config.registry if RunManager.config != null else null
@@ -527,6 +532,11 @@ func on_became_flickable(_figure: Figure) -> void:
 
 ## Called on every figure at the start of each round (the player's turn start): short effects wear off.
 func on_round_ticked(_figure: Figure) -> void:
+	pass
+
+
+## Homing Homer: called before and after the aim preview simulates a flight, so its state starts from the beginning.
+func steer_reset(_figure: Figure) -> void:
 	pass
 
 

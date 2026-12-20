@@ -132,24 +132,18 @@ func _all() -> void:
 	ga.on_turn_ended(null)
 	_check(ga._opponent_wraps_used == 1 and ga.get_wrap_count_for_test() == 0 if ga.has_method("get_wrap_count_for_test") else ga._opponent_wraps_used == 1, "the opponent-turn wrap is not reset between turns (once per combat)")
 
-	print("Energizer")
+	print("Energizer (see also tools/upgrade_rework_test.gd)")
 	await _start([_entry(energizer, 0, Vector2(540, 1300), Vector2i(0, 2)), _entry(grunt, 0, Vector2(540, 1000)), _entry(grunt, 1, Vector2(300, 600))])
 	var en = _main._players[0]
 	var ally = _main._players[1]
-	_check(is_equal_approx(en.ability.ally_knockback_reduction, 0.3) and is_equal_approx(en.ability.ally_power_bonus, 0.25), "Overcharge: +25% power and 30% less knockback")
+	_check(is_equal_approx(en.ability.ally_power_multiplier, 2.0), "Overcharge: x2 power")
 	en.ability.on_flicked(en, Vector2.ZERO)
 	en.ability.on_hit(en, ally)
-	_check(is_equal_approx(ally.charge_taken, 0.7) and is_equal_approx(ally.charge_power, 1.25), "the recharged ally got both")
-	_check(ally.aura_knockback_multiplier() < 0.71, "the ally takes 30% less knockback")
+	_check(is_equal_approx(ally.charge_power, 2.0), "the recharged ally got x2")
+	en.ability.on_hit(en, ally)
+	_check(is_equal_approx(ally.charge_power, 4.0), "it stacks: hit twice = x4")
 	ally.launch(Vector2.ZERO)
-	_check(is_equal_approx(ally.charge_taken, 1.0), "until its next flick")
-	await _start([_entry(energizer, 0, Vector2(540, 1300), Vector2i(1, 3)), _entry(grunt, 1, Vector2(300, 600))])
-	en = _main._players[0]
-	var victim = _main._enemies[0]
-	en.ability.on_flicked(en, Vector2.ZERO)
-	en.ability.on_hit(en, victim)
-	_check(is_equal_approx(victim.shock_flick, 0.4), "Stun: the hit enemy's next flick is -60 percent (x%.2f)" % victim.shock_flick)
-	_check(victim.stunned_rounds == 0, "it no longer loses its turn")
+	_check(is_equal_approx(ally.charge_power, 1.0), "until its next flick")
 
 	print("Wrap Gift badge")
 	await _start([_entry(grunt, 0, Vector2(540, 1000))])

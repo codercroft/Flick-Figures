@@ -21,6 +21,17 @@ extends FigureAbility
 ## Sharing the Slip (Slippery Ball): a teammate that touches this figure gains one Slippery stack, once per teammate per combat.
 @export var share_slip := false
 
+## Dousing Armor (Slick tier 1): an opposing figure that touches it is Doused (+`douse_knockback` knockback taken for `douse_rounds` rounds).
+@export var douse_touchers := false
+@export var douse_rounds := 2
+@export var douse_knockback := 1.2
+## Heavy path, all only while it still has stacks. Armor Slam: mass and flick power x this (1 = off). Heavy Slip: knockback taken
+## from hits it is not nullifying x this (1 = off). Bouncy: extra knockback dealt (0.5 = +50%).
+@export var armor_mass := 1.0
+@export var heavy_slip := 1.0
+@export var bouncy := 0.0
+
+var _heavy_on := false  # the mass bonus is applied right now
 var _left := -1
 var _max := 0
 var _shared := {}  # teammates that already got their stack
@@ -64,7 +75,17 @@ func get_field_immunity(_figure: Figure) -> bool:
 
 
 func get_knockback_multiplier(figure: Figure, source: Figure) -> float:
-	return 0.0 if is_slippery() and _is_hit_by(figure, source) else 1.0
+	if not is_slippery():
+		return 1.0
+	return 0.0 if _is_hit_by(figure, source) else heavy_slip
+
+
+func get_flick_power_multiplier(_figure: Figure) -> float:
+	return armor_mass if is_slippery() else 1.0
+
+
+func get_dealt_knockback_bonus(_figure: Figure, _other: Figure) -> float:
+	return bouncy if is_slippery() else 0.0
 
 
 func get_explosion_multiplier(_figure: Figure, _source: Figure) -> float:
@@ -90,6 +111,8 @@ func _foe_turn(figure: Figure, source: Figure) -> bool:
 
 
 func on_impact(figure: Figure, other: Figure, speed: float, _point: Vector2) -> void:
+	if douse_touchers and other != null and not other.knocked_off and other.team != figure.team:
+		other.douse(douse_rounds, douse_knockback)
 	if share_slip and other != null and not other.knocked_off and other.team == figure.team and other != figure \
 			and not _shared.has(other.get_instance_id()):
 		_shared[other.get_instance_id()] = true
@@ -118,6 +141,10 @@ func on_exploded(figure: Figure, source: Figure) -> void:
 
 ## Frees the debounce for figures that have separated from him.
 func on_physics_process(figure: Figure, _delta: float) -> void:
+	var heavy := armor_mass != 1.0 and is_slippery()  # Armor Slam: heavier while it has stacks
+	if heavy != _heavy_on:
+		figure.mass *= armor_mass if heavy else 1.0 / armor_mass
+		_heavy_on = heavy
 	for id in _touching.keys():
 		var other = _touching[id]
 		if not is_instance_valid(other) or other.knocked_off \

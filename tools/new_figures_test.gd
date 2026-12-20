@@ -74,7 +74,7 @@ func _all() -> void:
 	_check(assassin.rarity == 0 and homer.rarity == 0 and ball.rarity == 1, "rarities Common / Common / Uncommon")
 	_check(ball.mass == 1.0 and ball.flick_power_multiplier == 1.0, "Slippery Ball is Grunt-sized")
 	_check(run.tree_for(assassin) != null and run.tree_for(homer) != null and run.tree_for(ball) != null, "all have upgrade trees")
-	_check(run.tree_for(ball).path_a.size() == 3 and run.tree_for(ball).path_b.is_empty(), "Slippery Ball: path A only")
+	_check(run.tree_for(ball).path_a.size() == 3 and run.tree_for(ball).path_b.size() == 3, "Slippery Ball: two paths (Slick, Heavy)")
 	_check(run.config.equipment_pool.any(func(e): return e.display_name == "Pull Aggro"), "Pull Aggro is in the equipment pool")
 
 	print("Assassin: stab on contact (own turn only)")
@@ -217,11 +217,6 @@ func _all() -> void:
 	var d = _main._enemies[0]
 	d.doused_rounds = 2
 	_check(is_equal_approx(hb.get_dealt_knockback_bonus(null, d), 0.8), "Dousing Hater: +50%% vs doused on top (%.2f)" % hb.get_dealt_knockback_bonus(null, d))
-	hb.own_turn_knockback_taken = 0.5
-	_main.turret_side = PLAYER
-	_check(is_equal_approx(hb.get_knockback_multiplier(h, null), 0.5), "Unstoppable: x0.5 on his own turn")
-	_main.turret_side = ENEMY
-	_check(is_equal_approx(hb.get_knockback_multiplier(h, null), 1.0), "and normal on the other side's turn")
 
 	print("Homing Homer: enemy AI follows the curve")
 	await _start([_entry(homer, ENEMY, Vector2(540, 400)), _entry(grunt, PLAYER, Vector2(850, 1000)), _entry(grunt, PLAYER, Vector2(200, 1480))])
@@ -286,7 +281,7 @@ func _all() -> void:
 	var shot: Dictionary = _main.ai.choose_flick([enemy], _main._targets(), _main.board.get_table_rect(), _main.max_flick_force)
 	var to_wearer: Vector2 = (wearer.global_position - enemy.global_position).normalized()
 	var to_other: Vector2 = (other.global_position - enemy.global_position).normalized()
-	_check(not shot.is_empty() and shot.impulse.normalized().dot(to_wearer) > shot.impulse.normalized().dot(to_other), "the AI shoots toward the wearer, not the figure in front")
+	_check(not shot.is_empty() and shot.impulse.normalized().dot(to_wearer) > 0.9, "the AI shoots roughly toward the wearer (aim error is random)")
 	_main.force_knock_off(wearer)
 	await _frames(3)
 	_check(_main._targets() == [other], "once the wearer is gone enemies go back to normal")

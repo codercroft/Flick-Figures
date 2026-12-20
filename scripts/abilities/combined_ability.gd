@@ -458,6 +458,11 @@ func get_moving_hint(figure: Figure) -> String:
 	return hint if hint != "" else second.get_moving_hint(figure)
 
 
+func steer_reset(figure: Figure) -> void:
+	first.steer_reset(figure)
+	second.steer_reset(figure)
+
+
 func steers_flight(figure: Figure) -> bool:
 	return first.steers_flight(figure) or second.steers_flight(figure)
 

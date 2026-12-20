@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Trick Shot"
-description = "The farther he flew before his first hit, the more knockback: up to +30%."
-ability_overrides = {"distance_bonus": 0.3}
+display_name = "Super Advanced Homing"
+description = "Place TWO targets, labelled 1 and 2: he homes to 1 first, then 2."
+ability_overrides = {"max_markers": 2}

@@ -136,6 +136,7 @@ var temp_taken := 1.0  # knockback taken multiplier until the end of the next tu
 var temp_taken_team := -1  # whose turn start clears the two above (-1 = none)
 var charge_power := 1.0  # x flick power on the next flick (Energizer's Overcharge)
 var charge_taken := 1.0  # x knockback taken until the next flick (Energizer's Overcharge)
+var powered_up := false  # Energizer's Power Up: the Glow in the Dark boost, kept for the combat (separate from the finish)
 var shock_flick := 1.0  # x flick power until this figure's next flick (Energizer's Shock)
 var doused_flick := 1.0  # x flick power while Doused by a weakening zone (Alchemist's Weakening Brew)
 var stunned_rounds := 0  # can't flick for this many rounds (Energizer's Stun)
@@ -259,6 +260,17 @@ func _copy_effect(effect: FigureAbility) -> FigureAbility:
 	if effect is CombinedAbility:  # (two equipment items at once, Two Handed: copy both halves)
 		return CombinedAbility.new(_copy_effect(effect.first), _copy_effect(effect.second))
 	return effect.duplicate() as FigureAbility if effect != null else null
+
+
+## Energizer's Power Up: scales the figure's own ability numbers like the Glow in the Dark finish does (once per figure).
+func apply_power_up(strength: float) -> void:
+	if powered_up or _core_ability == null:
+		return
+	powered_up = true
+	for key in STRENGTH_PROPERTIES:
+		if key in _core_ability:
+			_core_ability.set(key, _core_ability.get(key) * strength)
+	queue_redraw()
 
 
 ## Gives this figure `count` extra Slippery stacks for the rest of the combat (they stack onto earlier gifts).
@@ -510,6 +522,8 @@ func _draw() -> void:
 	_draw_decoy()
 	_draw_doused()
 	_draw_stab()
+	if powered_up:
+		draw_arc(Vector2.ZERO, radius + 10.0, 0.0, TAU, 40, Color(1.0, 0.95, 0.4, 0.45), 3.0, true)
 	_draw_sticky()
 	_draw_wrap_gift()
 	# A short label so you can tell figures apart (the first letter of the name by default).

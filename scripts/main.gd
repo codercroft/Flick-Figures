@@ -606,12 +606,14 @@ func _steer_preview(figure: Figure, origin: Vector2, velocity: Vector2) -> Packe
 	var pos := origin
 	var vel := velocity
 	path.append(pos)
+	figure.ability.steer_reset(figure)
 	for i in 120:
 		if vel.length() <= stop_speed:
 			break
 		vel = figure.ability.steer_velocity(figure, pos, vel, step) * damping
 		pos += vel * step
 		path.append(pos)
+	figure.ability.steer_reset(figure)
 	return path
 
 
@@ -630,7 +632,7 @@ func _release_aim(pos: Vector2) -> void:
 		# A spray / toss window: no flicking. A tap on empty board tosses (Cluster); everything else just waits for Skip.
 		var was_empty := _press_was_empty
 		_cancel_aim()
-		if impulse == Vector2.ZERO and was_empty and _bonus_mode == "toss":
+		if impulse == Vector2.ZERO and was_empty and (_bonus_mode == "toss" or _bonus_mode == "shot"):
 			_tap_empty_board(pos)
 		return
 	if impulse == Vector2.ZERO:
@@ -713,7 +715,7 @@ func _takeover_player_flick(figure: Figure) -> void:
 func _offer_bonus_flick(figure: Figure, mode := "flick") -> void:
 	_bonus_figure = figure
 	_bonus_mode = mode
-	ui.skip_button.text = {"flick": "Skip bonus flick", "spray": "Done spraying", "toss": "Done tossing"}[mode]
+	ui.skip_button.text = {"flick": "Skip bonus flick", "spray": "Done spraying", "toss": "Done tossing", "shot": "Done shooting"}[mode]
 	var bloodlust := mode == "flick" and _bloodlust_ready(figure)
 	if bloodlust:
 		figure.bonus_flicks_used += 1
@@ -732,6 +734,8 @@ func _offer_bonus_flick(figure: Figure, mode := "flick") -> void:
 func _bonus_text(figure: Figure, bloodlust := false) -> String:
 	if _bonus_mode == "spray":
 		return "%s can still spray: hold on the board (or Skip to end the turn)" % figure.data.display_name
+	if _bonus_mode == "shot":
+		return "%s can fire another rocket: tap the board (or Skip to end the turn)" % figure.data.display_name
 	if _bonus_mode == "toss":
 		return "%s can toss another clustling: tap the board (or Skip to end the turn)" % figure.data.display_name
 	return "%sBonus flick! %s can flick again (drag, or Skip to end turn)" % ["Bloodlust! " if bloodlust else "", figure.data.display_name]

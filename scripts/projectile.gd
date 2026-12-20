@@ -11,6 +11,8 @@ var range_left := 600.0
 var radius := 14.0
 var blast_radius := 170.0
 var blast_force := 800.0
+## Chain Rockets: its explosion sets off the owner's allied explosives.
+var chains := false
 var _done := false
 
 
@@ -60,6 +62,8 @@ func _explode() -> void:
 	effect.z_index = 6
 	get_parent().add_child(effect)
 	effect.start(reach)
+	if chains and is_instance_valid(owner_figure) and not owner_figure.knocked_off:
+		owner_figure.core_ability().on_rocket_exploded(owner_figure)
 	remove_from_group("projectiles")
 	queue_free()
 

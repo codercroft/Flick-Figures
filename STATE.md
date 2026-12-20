@@ -99,7 +99,7 @@ Stats come from the .tres files: mass, radius (px), flick power (multiplier on 2
 | Uncommon | Scaler | 1 | 60 | 0.5 | 0.7 | 1 | 1 | Snowball / Team Player | - |
 | Common | Assassin | 1 | 60 | 1 | 0.7 | 1 | 1 | Bleed / Hunter | - |
 | Common | Homing Homer | 1 | 60 | 1 | 0.7 | 1 | 1 | Guided / Douse Hunter | - |
-| Uncommon | Slippery Ball | 1 | 60 | 1 | 0.7 | 1 | 1 | Slick / (second path open) | - |
+| Uncommon | Slippery Ball | 1 | 60 | 1 | 0.7 | 1 | 1 | Slick / Heavy | - |
 | Common | Glue Guy | 1 | 55 | 1 | 1 | 0.5 | 1 | Sticky / Tar | - |
 | Uncommon | Spitter | 1 | 55 | 1 | 1 | 0.7 | 1 | Firehose / Sprinkler | - |
 | Common | Juicer | 1 | 60 | 1 | 1 | 0.7 | 1 | Slick / Squeeze | - |
@@ -135,7 +135,7 @@ Explosion rule: explosions set off by the player's side never push player figure
 | Splitter | First impact (>=150 px/s) after a flick splits it into 2 Minis (radius 45, mass 0.78, flick power x0.7, 25% less knockback dealt, no income) that burst out at 260 px/s, +-55 deg, keeping 20% of its speed. Minis are fresh unflicked figures. Triple Split: 3 minis. |
 | Cha-ching | Economy only (see Win rules); +$1 per enemy knocked off while it is on the table. |
 | Aggro-bom | Counts collisions (pair cooldown 0.2 s); on the 4th it explodes (radius 320, force 1500) and survives; count persists across turns. Hair Trigger: 3. Pips drawn above it. |
-| Blastoid | Drag = normal flick. Quick tap on the board = fires a projectile (1200 px/s, no range limit) that explodes (radius 170, force 1200) on a figure, wall or pin, or at the tapped point; Blastoid stays put. Either uses its action. When a set-off (Bombo's Shrapnel upgrade) detonates it, it fires a rocket at the nearest opposing figure on the table instead of exploding where it stands (it stays put and keeps its action). Twin Rockets: 2 rockets per shot (a tap fans them +-6 degrees around the tapped point; a detonation sends one at each of the 2 nearest opposing figures, both at the same one if only one is left). |
+| Blastoid | Drag = normal flick. Quick tap on the board = fires a projectile (1200 px/s, no range limit) that explodes (radius 170, force 1200) on a figure, wall or pin, or at the tapped point; Blastoid stays put. Either uses its action. When a set-off (Bombo's Shrapnel upgrade) detonates it, it fires a rocket at the nearest opposing figure on the table instead of exploding where it stands (it stays put and keeps its action). Artillery path: Chain Rockets (a rocket explosion calls `detonate_allies`; rockets from a set-off never chain, so no loop), Big Rockets (+50% radius), Rapid Fire (`rapid_fire`: after a rocket SHOT a "shot" window opens, like Cluster's toss window: tap for one more rocket or Skip). `rockets_per_shot` / `ring_rockets` stay as exports but no upgrade sets them. |
 | Crazy Man | Bounce 1; after each bump speed x1.3 (cap 3000). Aura radius 300: teammates flick x1.5 and take knockback /1.5. |
 | Land Miner | Average stats. Whenever it MOVES faster than 60 px/s (its own flick, a hit, a shove, Rally's nudge, an explosion; either side's turn) it adds the distance to a counter and drops a landmine every 400 px of total travel (the first after 400 px; the counter keeps running between movements; a full-power flick travels about 1590 px = 4 mines). Max 12 live mines per Land Miner (oldest removed first); no mine outside the table or within 40 px of another mine. A mine is a small team-colored marker (ring = player white / enemy red, faint trigger circle) that blocks and collides with nothing and stays for the combat. An OPPOSING figure whose center comes within 70 px sets it off: blast radius 180, force 1800 (x1.3 explosion multiplier; between Bombo 200 / 900 and Sneaky Bomber), then it is gone. Mine blasts follow the friendly-explosion rule (player mines never push player figures; enemy mines push everyone, their own side included), count for Blast Cap and Glow-in-the-dark, and explosions never set mines off. AI: paths through player mines cost 120 per mine, shoving a player figure across its own mines earns 110, a Land Miner's moves earn 30 per player flick lane near each mine they would drop (and it considers 1-3 spacings long mine-laying flicks when it has nothing better). |
 | Wikka Wat | Radius 58, mass 1, flick power x1.1. While it is MOVING on its own side's turn (its own flick, or bumped by a teammate) and faster than 120 px/s, a TAP anywhere on the screen (during the settle after your flick) reverses its momentum at 1.5x the speed (`reverse_speed_multiplier`), opposite direction, a "Wikka!" popup and a small pink double-arrow effect. It is not a flick. One charge per turn; charges refill at every turn change (unused ones do not carry over). A pip above it per charge shows what is left (filled = ready). Scratch tier 3 (Counter Wikka) adds one reverse per OTHER side's turn (a separate charge, usable while it moves after being hit; the tap works during the enemy turn). The enemy AI reverses when the new path is worth 60+ more than the current one (after missing, or back into a cluster), and uses Seek's redirect toward any opponent in reach. |
@@ -148,9 +148,9 @@ Explosion rule: explosions set off by the player's side never push player figure
 | Duwall | Radius 70, mass 2.5, flick x1.5, takes half knockback. A shell absorbs impact damage (4000 = about 1.5 big hits); at the threshold it bursts and becomes a Grunt for the combat. Explosions (enemy blasts, mines, rockets) crack the shell: damage = the push impulse x 1.0 (`explosion_damage_scale`); player-side blasts never push or crack a player Duwall. Bomb Shelter: no explosion push, half explosion shell damage. |
 | Scaler | Starts at 0.5x flick power and grows for good: every figure his flick knocks off on his side's turn (direct and chain) is a kill and multiplies his flick power by 1.05, no cap. Growth is per figure and saved with the run. |
 | Assassin | Stabs the first opposing figure he touches on his side's turn: it loses 10% mass and size at the start of each of its turns for 3 turns and bleeds; too small = bleeds out (his kill). Not elites or bosses. |
-| Homing Homer | After the flick he steers toward the nearest opposing figure while he moves (turning force, speed kept). |
-| Slippery Ball | Starts with 2 Slippery stacks (Slippery Jim's coat). |
-| Energizer | The first allied figure it hits during its flick becomes flickable again (enemy: removed from the cycle). |
+| Homing Homer | After the flick he steers toward the nearest opposing figure while he moves (turning force, speed kept), around walls, pins, bunkers and glass in his way. |
+| Slippery Ball | Starts with 2 Slippery stacks (Slippery Jim's coat). Paths: Slick (Dousing Armor, More Slippery = 4 stacks, Sharing the Slip) and Heavy (Armor Slam +25% mass and flick power, Heavy Slip half knockback, Bouncy +50% dealt, all while he has stacks). |
+| Energizer | EVERY allied figure it hits during its flick becomes flickable again (enemy: removed from the cycle). |
 | Ghost | During its own side's turn it wraps to the opposite edge whenever it leaves the table, keeping velocity (no limit). On the other side's turn it falls normally. Full Haunt: also wraps once on an opponent's turn (once per combat, not reset). |
 | Piggy Bank | Mass and size scale with money: 1x at $0, 2x at $20, 3.5x at $50, soft cap 4x; also deals proportionally more knockback. |
 | Pinhead | Tap empty board: place ONE temporary pin (radius 28, kicks figures x1.3) and still flick. Pin lasts until its side's cycle resets; tap it again elsewhere to move, on it to remove (before the once-per-turn lock). |
@@ -201,9 +201,9 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Aggro-bom | Rage | 1 | Hit Fury | +20% knockback for each hit counted. |
 | Aggro-bom | Rage | 2 | Hit Bulk | +20% mass and flick power for each hit counted. |
 | Aggro-bom | Rage | 3 | Big Bang | Takes 5 hits to explode; the explosion has +50% power. |
-| Blastoid | Artillery | 1 | Big Rockets | Rocket radius +25%. |
-| Blastoid | Artillery | 2 | Twin Rockets | 2 rockets per shot. |
-| Blastoid | Artillery | 3 | Rocket Ring | Firing a rocket fires rockets all around him. |
+| Blastoid | Artillery | 1 | Chain Rockets | Its rockets set off allied explosives (like Bombo's Chain Blast). |
+| Blastoid | Artillery | 2 | Big Rockets | Rocket explosion radius +50%. |
+| Blastoid | Artillery | 3 | Rapid Fire | Can shoot twice in one turn: after a rocket shot, tap to fire a second one. |
 | Blastoid | Nuke | 1 | Hot Warheads | Rocket power +25%. |
 | Blastoid | Nuke | 2 | Dense Warheads | Rocket radius -50%, rocket power +50%. |
 | Blastoid | Nuke | 3 | Quake Warheads | Rocket power +50%, radius -20%. A rocket that hits an opponent slams it along the rocket's direction (2.5x the rocket's normal knockback on a touching figure, `direct_hit_multiplier`) on top of the normal small blast, then every OTHER enemy gets the Earthquake shove. |
@@ -303,12 +303,12 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Duwall | Ram | 1 | Shrapnel Shell | The shell bursting explodes outward. |
 | Duwall | Ram | 2 | Heavy Ram | Flick power x1.75 (from x1.5). |
 | Duwall | Ram | 3 | Shell Smash | +30% knockback dealt while the shell holds. |
-| Energizer | Charge | 1 | Recharge All | Recharges every ally it hits. |
-| Energizer | Charge | 2 | Overcharge | Recharged allies get +25% power on their next flick and take 30% less knockback until then. |
-| Energizer | Charge | 3 | Instant Recharge | Recharged allies can flick immediately. |
-| Energizer | Shock | 1 | Static Hit | Enemies it hits have reduced flick power. |
-| Energizer | Shock | 2 | Chain Lightning | The shock chains to nearby enemies. |
-| Energizer | Shock | 3 | Stun | Enemies it hits flick 60% weaker next time. |
+| Energizer | Charge | 1 | Always On | Recharges allies it hits on any turn, not just during its own flick. |
+| Energizer | Charge | 2 | Overcharge | Allies it hits get x2 flick power on their next flick. Stacks: hit twice = x4. |
+| Energizer | Charge | 3 | Self Powered | The first time each turn it hits an ally, it gets a bonus flick that turn. |
+| Energizer | Support | 1 | Power Up | Allies it touches get the Glow in the Dark boost for the rest of the combat (stacks with the finish). |
+| Energizer | Support | 2 | Fortify | Allies it touches take half knockback for one turn. |
+| Energizer | Support | 3 | Instant Recharge | Recharged allies can flick again immediately (this turn). |
 | Ghost | Haunt | 1 | Spooky Gains | +15% knockback for the combat each time it wraps. |
 | Ghost | Haunt | 2 | Spirit Power | +15% flick power for the combat each time it wraps. |
 | Ghost | Haunt | 3 | Full Haunt | Also wraps once on an opponent's turn (once per combat). |
@@ -370,10 +370,10 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Bumper | Bulk | 2 | Armored | Takes 25% less knockback. |
 | Bumper | Bulk | 3 | Easy Rolling | Flick power and damping move halfway back toward normal (0.85, x1.3). |
 | Eater | Appetite | 1 | Tasty Treats | +$1 per meal. |
-| Eater | Appetite | 2 | Bigger Belly | Growth cap radius 140 (from 110). |
-| Eater | Appetite | 3 | Equal Eater | Can eat figures its own size. |
-| Eater | Digest | 1 | Slow Digest | Keeps 80% of a meal's mass (from 70%). |
-| Eater | Digest | 2 | Meal Muscle | +25% knockback dealt per meal. |
+| Eater | Appetite | 2 | Big Eater | Takes half knockback from figures with less mass than it. |
+| Eater | Appetite | 3 | Insatiable | Eating during its own flick gives a bonus flick at half power, halving again each time that turn. |
+| Eater | Digest | 1 | Full of Energy | +25% flick power per figure eaten this combat. |
+| Eater | Digest | 2 | Cannibal | +40% knockback dealt per friendly figure eaten this combat. |
 | Eater | Digest | 3 | Minion Muncher | Can eat boss minions (medium and small slimes, Skull Balls...). |
 | Engineer | Turret | 1 | Rapid Fire | Fires every 1 s (from 1.5 s). |
 | Engineer | Turret | 2 | Two Turrets | 2 turrets. |
@@ -838,3 +838,12 @@ FIGURE ART: every figure picture goes through `FigureSprite.draw_display` (rest 
 - COMPENDIUM: every figure page lists "Knockback dealt: xN" (1 unless the ability has `knockback_dealt`, e.g. Splitter Mini 0.75) next to "Knockback taken"; `FigurePage.knockback_dealt`.
 - DOUBLE BOSS PREVIEW: `RunManager.second_boss()` (other act 3 boss, fixed from `run_seed` + first boss; used by `_start_second_boss`). On the last act's map (`MapView`, `MapMini`) a second smaller boss tile sits beside the boss node and the label reads "Boss: A / then: B".
 - SHOPS: Relics, Powers and Equipment for sale each offer 2 (`count` 2 in `shop_config.tres`; the shop list scrolls). Test: `tools/bugfix_batch_test.gd`.
+
+## Upgrade reworks (2026-12-20)
+
+- BLASTOID Artillery: Chain Rockets (`chain_rockets`; `Projectile.chains` -> `FigureAbility.on_rocket_exploded` -> `detonate_allies`; set-off rockets never chain), Big Rockets (+50% radius), Rapid Fire (`rapid_fire`; `wants_post_action` returns "shot" after exactly one rocket shot this turn: `Main` bonus mode "shot", Skip text "Done shooting", a tap fires, never after a flick). Nuke unchanged. Twin Rockets / Rocket Ring are no longer upgrades (exports kept).
+- HOMING HOMER: base steering goes AROUND arena obstacles (`_blocked` = shape cast on the arena layer; when blocked he takes the open direction from `avoid_steps` x 30 degrees each side whose probe is clear and ends nearest the target, `_open_direction`, same maths in the AI simulation and the aim preview). Guided: Advanced Homing (1 target), Super Advanced Homing (`max_markers` 2: markers drawn "1" and "2", he heads for 1 until within `reach_radius` 55, then 2; a third tap starts over), Trick Shot (moved to tier 3). Unstoppable removed. New hook `FigureAbility.steer_reset` (the aim preview resets his stage before and after simulating).
+- SLIPPERY BALL: Slick = Dousing Armor (`douse_touchers`: opposing touchers `douse(2, 1.2)`), More Slippery (4 stacks), Sharing the Slip. Heavy = Armor Slam (`armor_mass` 1.25 on mass, applied live in `on_physics_process`, and flick power), Heavy Slip (`heavy_slip` 0.5 knockback taken from hits that are not already nullified), Bouncy (`bouncy` +50% dealt); every Heavy effect ends when the stacks are gone.
+- EATER: Appetite = Tasty Treats, Big Eater (`light_hit_taken` 0.5 vs figures with less mass), Insatiable (`insatiable`: a meal during its own flick queues `grant_bonus_flick`; flick power x`bonus_power_decay` (0.5) ^ flicks taken that turn after a meal). Digest = Full of Energy (`meal_power` +25% flick power per meal), Cannibal (`friendly_meal_knockback` +40% per FRIENDLY meal), Minion Muncher. Growth cap stays 110 (`can_eat_equal`, `meal_knockback`, `mass_gain` upgrade removed).
+- ENERGIZER: base recharges EVERY ally it hits during its own flick (the old first-ally-only limit is gone). Charge = Always On (`always_on`: any turn), Overcharge (`ally_power_multiplier` 2, multiplies `charge_power`, so hits stack x2 x2), Self Powered (`self_bonus_flick`: first ally hit per turn queues a bonus flick for Energizer, only on its own side's turn). Support = Power Up (`Figure.apply_power_up(1.5)`: scales the core ability's `STRENGTH_PROPERTIES` like the Glow finish, once per figure, `powered_up` draws a faint yellow ring, independent of the finish), Fortify (`temp_taken` 0.5, cleared at that side's next turn start), Instant Recharge. Static Hit / Chain Lightning / Stun / Recharge All are removed (`Figure.shock_flick` stays as a field).
+- Test: `tools/upgrade_rework_test.gd`. `tools/field_changes_test.gd` Energizer block and `tools/new_figures_test.gd` Homer / Ball checks updated; the Pull Aggro AI check now only requires a shot roughly at the wearer (aim error is random).

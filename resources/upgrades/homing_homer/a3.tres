@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Unstoppable"
-description = "Takes half knockback on his own side's turn."
-ability_overrides = {"own_turn_knockback_taken": 0.5}
+display_name = "Trick Shot"
+description = "The farther he flew before his first hit, the more knockback: up to +30%."
+ability_overrides = {"distance_bonus": 0.3}

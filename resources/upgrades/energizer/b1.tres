@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Static Hit"
-description = "Enemies it hits have reduced flick power."
-ability_overrides = {"shock_flick": 0.8}
+display_name = "Power Up"
+description = "Allies it touches get the Glow in the Dark boost for the rest of the combat (stacks with the finish)."
+ability_overrides = {"power_up_strength": 1.5}

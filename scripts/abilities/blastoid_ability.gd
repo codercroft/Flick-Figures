@@ -6,7 +6,9 @@ extends FigureAbility
 ## or when it reaches the tapped spot (through the shared Figure.blast, so Duwall's shell, Blast Cap and other
 ## explosion effects react). There is no range limit: tap anywhere on the board. Blastoid carries the registry's "explosive" tag: when a teammate's hit (Bombo's Shrapnel upgrade,
 ## or anything else that "sets off" explosives) detonates it, it fires a rocket at the nearest opposing figure on the
-## table and stays put. Upgrade Twin Rockets: every shot fires 2 rockets.
+## table and stays put. 
+## Artillery path: Chain Rockets (`chain_rockets`: a rocket's explosion sets off allied explosives), Big Rockets (radius +50%),
+## Rapid Fire (`rapid_fire`: after a rocket SHOT it may shoot once more this turn). Twin Rockets / Rocket Ring are no longer upgrades.
 
 ## Hint shown near the bottom of the screen while it can be used.
 @export var hint_text := "Tap to fire rocket"
@@ -17,7 +19,11 @@ extends FigureAbility
 ## The minor explosion (a Bombo's is 224 / 900).
 @export var blast_radius := 170.0
 @export var blast_force := 1200.0
-## Rockets per shot (the Twin Rockets upgrade sets 2).
+## Chain Rockets: every rocket explosion also sets off the allied explosives (like Bombo's Chain Blast).
+@export var chain_rockets := false
+## Rapid Fire: a second rocket shot in the same turn (tap again after the first settles).
+@export var rapid_fire := false
+## Rockets per shot (no upgrade sets it any more).
 @export var rockets_per_shot := 1
 ## On a tap with 2+ rockets they fan out by this many degrees either side of the tapped point.
 @export var spread_degrees := 6.0
@@ -34,6 +40,29 @@ extends FigureAbility
 @export var direct_hit_falloff := 0.55
 
 
+var _shots := 0  # rocket shots taken this turn (reset when a turn ends)
+var _shot_offered := false
+
+
+func on_turn_ended(_figure: Figure) -> void:
+	_shots = 0
+	_shot_offered = false
+
+
+## Rapid Fire: after its first shot settles the player may shoot a second rocket (tap) or skip. Never after a flick.
+func wants_post_action(figure: Figure) -> String:
+	if rapid_fire and _shots == 1 and not _shot_offered and not figure.knocked_off:
+		_shot_offered = true
+		return "shot"
+	return ""
+
+
+## Chain Rockets: called by a rocket of this Blastoid when it explodes.
+func on_rocket_exploded(figure: Figure) -> void:
+	if chain_rockets:
+		detonate_allies(figure)
+
+
 ## Tap-to-fire stats ({} = none); the enemy AI reads the same dictionary.
 func get_shot_stats(_figure: Figure) -> Dictionary:
 	return {"speed": projectile_speed, "radius": projectile_radius,
@@ -46,6 +75,7 @@ func fire_shot_at(figure: Figure, point: Vector2) -> void:
 	var offset := point - figure.global_position
 	if offset.length() < 1.0:
 		return
+	_shots += 1
 	var count := maxi(rockets_per_shot, 1)
 	for i in count:
 		var angle := 0.0
@@ -58,7 +88,7 @@ func fire_shot_at(figure: Figure, point: Vector2) -> void:
 ## Rocket Ring: rockets all around.
 func _fire_ring(figure: Figure) -> void:
 	for i in ring_rockets:
-		_fire_rocket(figure, figure.global_position + Vector2.from_angle(TAU * i / ring_rockets) * ring_distance)
+		_fire_rocket(figure, figure.global_position + Vector2.from_angle(TAU * i / ring_rockets) * ring_distance, false)
 
 
 ## Quake Warheads: the target takes a huge direct shove, every other opponent gets the Earthquake shove.
@@ -79,11 +109,12 @@ func on_projectile_hit(figure: Figure, target: Figure, direction := Vector2.ZERO
 
 
 ## One rocket from `figure` toward `point` (it bursts at the point or on the first thing it meets).
-func _fire_rocket(figure: Figure, point: Vector2) -> void:
+func _fire_rocket(figure: Figure, point: Vector2, chains := true) -> void:
 	var offset := point - figure.global_position
 	var start_gap := figure.radius + projectile_radius + 4.0
 	var projectile := Projectile.new()
 	projectile.owner_figure = figure
+	projectile.chains = chains and chain_rockets  # (a rocket from a set-off never chains again: no endless loop)
 	projectile.direction = offset.normalized()
 	projectile.speed = projectile_speed
 	projectile.range_left = maxf(offset.length() - start_gap, 0.0)
@@ -106,7 +137,7 @@ func detonate(figure: Figure) -> void:
 	for i in maxi(rockets_per_shot, 1):
 		if targets.is_empty():
 			return
-		_fire_rocket(figure, targets[mini(i, targets.size() - 1)].global_position)
+		_fire_rocket(figure, targets[mini(i, targets.size() - 1)].global_position, false)
 
 
 ## The `count` nearest opposing figures on the table, nearest first (shared with the enemy AI).

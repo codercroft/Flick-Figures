@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Slow Digest"
-description = "Keeps 80% of a meal's mass (from 70%)."
-ability_overrides = {"mass_gain": 0.8}
+display_name = "Full of Energy"
+description = "+25% flick power per figure eaten this combat."
+ability_overrides = {"meal_power": 0.25}

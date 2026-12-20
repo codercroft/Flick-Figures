@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Even More Slippery"
+display_name = "More Slippery"
 description = "Starts with 4 Slippery stacks."
 ability_overrides = {"stacks": 4}

@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Stun"
-description = "Enemies it hits flick 60% weaker next time."
-ability_overrides = {"stun": true}
+display_name = "Instant Recharge"
+description = "Recharged allies can flick again immediately (this turn)."
+ability_overrides = {"instant_recharge": true}

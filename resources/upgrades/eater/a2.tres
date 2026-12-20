@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Bigger Belly"
-description = "Growth cap radius 140 (from 110)."
-ability_overrides = {"max_radius": 140.0}
+display_name = "Big Eater"
+description = "Takes half knockback from figures with less mass than it."
+ability_overrides = {"light_hit_taken": 0.5}

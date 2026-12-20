@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Meal Muscle"
-description = "+25% knockback dealt per meal."
-ability_overrides = {"meal_knockback": 0.25}
+display_name = "Cannibal"
+description = "+40% knockback dealt per friendly figure eaten this combat."
+ability_overrides = {"friendly_meal_knockback": 0.4}

@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Equal Eater"
-description = "Can eat figures its own size."
-ability_overrides = {"can_eat_equal": true}
+display_name = "Insatiable"
+description = "Eating during its own flick gives a bonus flick at half power, halving again each time that turn."
+ability_overrides = {"insatiable": true}

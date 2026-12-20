@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Twin Rockets"
-description = "2 rockets per shot."
-ability_overrides = {"rockets_per_shot": 2}
+display_name = "Big Rockets"
+description = "Rocket explosion radius +50%."
+ability_multipliers = {"blast_radius": 1.5}

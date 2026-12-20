@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Recharge All"
-description = "Recharges every ally it hits."
-ability_overrides = {"recharge_all": true}
+display_name = "Always On"
+description = "Recharges allies it hits on any turn, not just during its own flick."
+ability_overrides = {"always_on": true}

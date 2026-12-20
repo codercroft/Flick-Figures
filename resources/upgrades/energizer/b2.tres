@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Chain Lightning"
-description = "The shock chains to nearby enemies."
-ability_overrides = {"shock_chain": true}
+display_name = "Fortify"
+description = "Allies it touches take half knockback for one turn."
+ability_overrides = {"ally_taken_multiplier": 0.5}

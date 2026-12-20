@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "More Slippery"
-description = "Starts with 3 Slippery stacks."
-ability_overrides = {"stacks": 3}
+display_name = "Dousing Armor"
+description = "Opposing figures that touch him are Doused (+20% knockback taken)."
+ability_overrides = {"douse_touchers": true}
