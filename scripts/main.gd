@@ -440,7 +440,13 @@ func _on_press(index: int, pos: Vector2) -> void:
 
 ## `new_round` is false for an Extra Turn flick: the round (and the powers that last a round)
 ## doesn't advance.
+## Counts real side changes (a player turn or an enemy turn); bonus flicks and Extra Turns never advance it.
+var side_turn_serial := 0
+
+
 func _start_player_turn(new_round := true) -> void:
+	if new_round:
+		side_turn_serial += 1
 	turn_first_flicker = null
 	if _combat_first_flick_done:
 		first_flick_window = false  # (Safe Landing ends with the enemy turn that followed the first flick)
@@ -1096,6 +1102,7 @@ func _to_enemy_turn() -> void:
 
 ## Sandbox "AI off": the enemy side's turn is the user's: flick ONE enemy figure, then it is the player's turn.
 func _begin_manual_enemy_turn() -> void:
+	side_turn_serial += 1
 	if _fat_man != null and _fat_man.slugger_pending:
 		_spawn_slugger()  # (the sandbox's manual enemy turn: Lil' Slugger bursts out first)
 	_end_turn_for_all()
@@ -1146,6 +1153,7 @@ func _end_turn_for_all() -> void:
 
 
 func _run_enemy_turn() -> void:
+	side_turn_serial += 1
 	_end_turn_for_all()  # (the player's turn is over)
 	arena.remove_edge_walls()  # an enemy Safety Net only lasts through the player's turn
 	_clear_temp_buffs(Figure.Team.ENEMY)

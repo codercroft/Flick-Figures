@@ -114,6 +114,10 @@ func on_knocked_off(figure: Figure) -> void:
 	_remove_wall(figure)
 
 
+func ai_hunts_lone_target(_figure: Figure) -> bool:
+	return true
+
+
 func has_active_wall(figure: Figure) -> bool:
 	if _spot == Vector2.INF:
 		return false

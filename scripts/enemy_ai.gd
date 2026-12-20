@@ -161,6 +161,9 @@ const TOUCH_MARGIN := 4.0
 ## intact shield gets a flat bonus per attack, so it attacks far more often instead of repositioning defensively.
 @export var shield_attack_weight := 0.15
 @export var shield_attack_bonus := 60.0
+## Shieldon / Ultimate Shieldon against a side with ONE figure left: every shot that hits it gets this bonus, its own wall and
+## shield positioning stop mattering and any attack on it is taken (no minimum score), so they go for the kill instead of turtling.
+@export var lone_target_bonus := 220.0
 ## Goo Chain Glue Guy: bonus per extra player figure close to the target that the chain could pick up, and how close.
 @export var glue_chain_bonus := 60.0
 @export var glue_chain_reach := 150.0
@@ -584,7 +587,8 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 		if not toss.is_empty() and toss.score >= min_attack_score and (best.is_empty() or toss.score > best.score):
 			best = toss
 
-	if best.is_empty() or (best.score < min_attack_score and not (_aggressive and best.kind == "attack")):
+	var hunting := _hunting_lone_target(enemy, players)
+	if best.is_empty() or (best.score < min_attack_score and not ((_aggressive or hunting) and best.kind == "attack")):
 		# A loose clustling with nothing better walks home to its cluster.
 		var home := _rejoin_move(enemy)
 		if not home.is_empty():
@@ -712,9 +716,13 @@ func _score_attack(enemy: Figure, shape: CircleShape2D, direction: Vector2, spee
 			var slide_end := other.global_position + target_velocity.normalized() * _travel_distance(other, target_velocity.length())
 			score += juice_push_bonus * mini(_arena.juice_pieces_on_path(other.global_position, slide_end, other.radius, enemy.team), 3)
 	# Ultimate Shieldon: where it ends up decides what its shield faces and which side is open.
-	score += _shield_position_value(enemy, contact, players, table) * weight * shield_attack_weight
-	if not enemy.ability.get_ai_shield(enemy).is_empty():
-		score += shield_attack_bonus * weight
+	if _hunting_lone_target(enemy, players):
+		if other.team == _foe:
+			score += lone_target_bonus * weight  # the last figure: go for it
+	else:
+		score += _shield_position_value(enemy, contact, players, table) * weight * shield_attack_weight
+		if not enemy.ability.get_ai_shield(enemy).is_empty():
+			score += shield_attack_bonus * weight
 	# Landmines: a path through a player mine sets it off under us; a player figure shoved across our mines is worth it;
 	# a Land Miner's flick drops mines along the way (worth more across the player's flick lanes).
 	score -= mine_path_penalty * mini(_mines_near_path(_other_team(enemy.team), enemy.global_position, contact), mine_count_cap)
@@ -1051,6 +1059,17 @@ func _best_slugger_sweep(enemy: Figure, info: Dictionary, players: Array[Figure]
 ## the player figures (`plan_angle`: the nearest one first); every player figure that no intact segment would cover costs
 ## `shield_exposed_penalty` (so broken segments matter), and an open side pointing toward a far table edge earns a bonus.
 ## With every segment broken there is no shield any more and this is worth nothing.
+## A Shieldon (or Ultimate Shieldon) whose opponent has exactly one figure left: it hunts that figure.
+func _hunting_lone_target(enemy: Figure, players: Array[Figure]) -> bool:
+	if not enemy.ability.ai_hunts_lone_target(enemy):
+		return false
+	var alive := 0
+	for p in players:
+		if is_instance_valid(p) and not p.knocked_off and p.team == _foe:
+			alive += 1
+	return alive == 1
+
+
 func _shield_position_value(enemy: Figure, point: Vector2, players: Array[Figure], table: Rect2) -> float:
 	var info := enemy.ability.get_ai_shield(enemy)
 	if info.is_empty() or int(info.get("intact", 1)) <= 0:
@@ -1617,7 +1636,7 @@ func _choose_reposition(enemy: Figure, shape: CircleShape2D, players: Array[Figu
 			continue
 		# Prefer ending up closer to the nearest player figure (and, near the edge, farther from it).
 		var score := -_nearest_distance(end, players) - zone_path_penalty * _zone_crossings(enemy, enemy.global_position, end) \
-				+ _shield_position_value(enemy, end, players, table)
+				+ (0.0 if _hunting_lone_target(enemy, players) else _shield_position_value(enemy, end, players, table))
 		if enemy.would_be_in_aura(end):
 			score += aura_stay_bonus  # stay close to (or move into) an allied Crazy Man's aura
 		# Do not move into a player Bummer's aura; our own Bummer likes ending next to player figures.

@@ -1685,17 +1685,28 @@ func _boss_summons() -> Array[FigureData]:
 	return list
 
 
-## Ascension 10 (Double Boss): after the last act's boss, the OTHER act 3 boss is fought straight away.
-## Returns false if there is no other boss. The caller (main) then reloads the combat scene.
-func _start_second_boss() -> bool:
+## Double Boss: the other act 3 boss, fixed for the run from the seed and the first boss, so the map can show both bosses
+## before the fight. Null when the level is off, the second boss is already being fought, or there is none.
+func second_boss() -> BossData:
+	if not asc(config.ascension.level_double) or in_second_boss or boss == null or act != config.acts - 1:
+		return null
 	var other: Array[BossData] = []
 	for candidate in config.registry.bosses_act3:
 		if candidate != boss:
 			other.append(candidate)
 	if other.is_empty():
+		return null
+	return other[absi(hash([run_seed, "second boss", boss.display_name])) % other.size()]
+
+
+## Ascension 10 (Double Boss): after the last act's boss, the OTHER act 3 boss is fought straight away.
+## Returns false if there is no other boss. The caller (main) then reloads the combat scene.
+func _start_second_boss() -> bool:
+	var next := second_boss()
+	if next == null:
 		return false
 	in_second_boss = true
-	boss = other.pick_random()
+	boss = next
 	_build_lineup()
 	RunHistory.mark_seen_all(enemies)
 	RunHistory.mark_boss_seen(boss)

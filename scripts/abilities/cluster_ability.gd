@@ -139,13 +139,12 @@ func fire_shot_at(figure: Figure, point: Vector2) -> void:
 	var tossed := {
 		"data": piece, "position": spawn_at, "velocity": direction * toss_speed, "flickable": true,
 		"on_spawn": func(spawned: Figure) -> void:
-			spawned.ability.parent = parent
-			spawned.ability.knockback_bonus = clustling_knockback,
+			spawned.core_ability().parent = parent
+			spawned.core_ability().knockback_bonus = clustling_knockback,
 	}
 	if pieces_keep_gear:  # Heirloom: its own copy (a one-use item is used once per clustling; a Coin Purse copy pays nothing)
 		if figure.equipment != null:
-			var item := figure.equipment.duplicate(true) as EquipmentData
-			item.income_bonus = 0
+			var item := figure.equipment.copy_for_piece()
 			tossed["equipment"] = item
 		if figure.finish != null:
 			tossed["finish"] = figure.finish.duplicate(true)

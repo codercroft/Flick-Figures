@@ -4,6 +4,17 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-20: Bugs and small changes
+
+- BUG FIXED: tossed clustlings (and Lil Warrior minis) wearing equipment broke (`spawned.ability` is a CombinedAbility): they now use `core_ability()`; `EquipmentData.copy_for_piece()` copies merged Two Handed items correctly. Test with Heirloom + Two Handed and Lil Warrior in `tools/bugfix_batch_test.gd`.
+- Assassin: stab once per turn (not per flick; bonus flicks and Extra Turns share the turn) via `Main.side_turn_serial`; Repeated Assault shows a stack-count badge (hidden at 1).
+- Evil Wizard: could not reproduce a Gauntlet arena (data and `_build_lineup` always give Fortress Walls); added a 25-seed check and a Gauntlet spot check to `tools/wizard_turn_test.gd`.
+- Shieldon Ooper / Ultimate Shieldon hunt a lone remaining player figure (`lone_target_bonus` 220, no turtling, no minimum score). AI baseline unchanged.
+- Compendium: "Knockback dealt" stat on every figure page.
+- Ascension Double Boss: both act 3 bosses shown on the map and the map overlay (`RunManager.second_boss()`).
+- Shops: 2 relics, 2 powers, 2 equipment items each.
+- Open: `tools/map_elites_test.gd` fails "A8 act 3 elite rows" (level numbers shifted earlier; not touched here).
+
 ## 2026-12-19 (3): Assassin, Homing Homer, Slippery Ball, Pull Aggro
 
 - NEW FIGURES: Assassin (Common; stab: -10% mass and size per victim turn for 3 turns, bleed trail, min radius 15 = bleeds out as his kill; trees Bleed / Hunter), Homing Homer (Common; steers toward the nearest enemy, 150 deg/s; trees Guided / Douse Hunter), Slippery Ball (Uncommon; 2 Slippery stacks; tree Slick only, path B left EMPTY on purpose, "Coming soon"). All in the draftable pools, so rewards, shop, Compendium, sandbox and the balance bot pick them up. Sprites wired (numbers 3, 4, 5).

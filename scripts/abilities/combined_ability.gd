@@ -152,6 +152,10 @@ func get_ai_decoy(figure: Figure) -> Dictionary:
 	return info if not info.is_empty() else second.get_ai_decoy(figure)
 
 
+func ai_hunts_lone_target(figure: Figure) -> bool:
+	return first.ai_hunts_lone_target(figure) or second.ai_hunts_lone_target(figure)
+
+
 func has_active_wall(figure: Figure) -> bool:
 	return first.has_active_wall(figure) or second.has_active_wall(figure)
 

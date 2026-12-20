@@ -308,6 +308,10 @@ func _break_segment(figure: Figure, segment: int) -> void:
 
 
 ## Enemy AI: the shield's shape (arc, intact segments) and a way to ask where it would face from a given spot.
+func ai_hunts_lone_target(_figure: Figure) -> bool:
+	return true
+
+
 func get_ai_shield(_figure: Figure) -> Dictionary:
 	_ensure_state()
 	return {"arc": arc_degrees, "intact": intact_count(), "segments": segment_count, "ability": self}

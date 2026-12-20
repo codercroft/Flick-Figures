@@ -383,6 +383,11 @@ func get_ai_decoy(_figure: Figure) -> Dictionary:
 	return {}
 
 
+## Shieldon and Ultimate Shieldon, for the AI: when the opponent is down to ONE figure this one hunts it (attacks instead of walling up).
+func ai_hunts_lone_target(_figure: Figure) -> bool:
+	return false
+
+
 ## Shieldon, for the AI: this figure currently has a wall standing (moving it makes the wall vanish).
 func has_active_wall(_figure: Figure) -> bool:
 	return false

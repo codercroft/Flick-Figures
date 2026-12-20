@@ -23,19 +23,19 @@ price = 3
 [sub_resource type="Resource" id="relics_for_sale"]
 script = ExtResource("5")
 display_name = "Relics for sale"
-count = 1
+count = 2
 price_by_rarity = Array[int]([10, 12, 14])
 
 [sub_resource type="Resource" id="powers_for_sale"]
 script = ExtResource("6")
 display_name = "Powers for sale"
-count = 1
+count = 2
 price = 4
 
 [sub_resource type="Resource" id="equipment_for_sale"]
 script = ExtResource("7")
 display_name = "Equipment for sale"
-count = 1
+count = 2
 price = 5
 
 [sub_resource type="Resource" id="upgrades_for_sale"]

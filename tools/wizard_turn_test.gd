@@ -27,7 +27,7 @@ func _until(cond: Callable, seconds := 90.0) -> bool:
 	return cond.call()
 
 
-func _combat(rng_seed: int, gear := false) -> Node:
+func _combat(rng_seed: int, gear := false, arena_override = null) -> Node:
 	var run = root.get_node("RunManager")
 	run.start_new_run(0)
 	run.act = 1
@@ -37,6 +37,8 @@ func _combat(rng_seed: int, gear := false) -> Node:
 	node.type = MapNode.Type.ELITE
 	run.node = node
 	run._build_lineup()
+	if arena_override != null:
+		run.arena = arena_override
 	if gear:  # gear wraps the Wizard's ability in a CombinedAbility
 		run.enemy_gear[0] = {"equipment": run.config.equipment_pool[0], "finish": run.config.finish_pool[0], "upgrade": Vector2i(-1, 0)}
 	var main = load("res://scenes/main.tscn").instantiate()
@@ -94,6 +96,36 @@ func _all() -> void:
 	var run = root.get_node("RunManager")
 	var enc = load("res://resources/encounters/evil_wizard.tres")
 	_check(enc.arena.display_name == "Fortress Walls", "the fight is on Fortress Walls")
+
+	print("The real lineup always picks Fortress Walls (never a random layout such as the Gauntlet)")
+	for seed_i in 25:
+		var r = root.get_node("RunManager")
+		r.start_new_run(0)
+		r.act = 1
+		seed(seed_i + 100)
+		r.sandbox_encounter = null
+		r.fought_elites.clear()
+		var elite := MapNode.new()
+		elite.type = MapNode.Type.ELITE
+		r.node = elite
+		r._build_lineup()
+		if r.current_encounter == enc:
+			_check(r.arena.display_name == "Fortress Walls", "seed %d: Wizard fight on %s" % [seed_i, r.arena.display_name])
+
+	print("Gauntlet (if it ever is the layout): start and spots clear of its walls")
+	var gauntlet = load("res://resources/arenas/gauntlet.tres")
+	var gmain = await _combat(7, false, gauntlet)
+	var gwiz = gmain._enemies[0]
+	var gtable: Rect2 = gmain.board.board_rect
+	_check(not gauntlet.blocks_circle(gwiz.global_position - gtable.position, gwiz.radius), "Gauntlet: start spot clear")
+	for i in 150:
+		var gp := Vector2(randf_range(gtable.position.x + 80.0, gtable.end.x - 80.0), randf_range(gtable.position.y + 80.0, gtable.end.y - 300.0))
+		gwiz.global_position = gp
+		for spot in [gmain._free_spot_near(gwiz, 45.0, 40.0), gmain._free_spot_nearest(gp, 45.0)]:
+			if spot != Vector2.INF:
+				_check(not gauntlet.blocks_circle(spot - gtable.position, 45.0), "Gauntlet: free spot %s clear" % str(spot))
+	gmain.queue_free()
+	await process_frame
 
 	print("Plain turns")
 	for seed_i in SEEDS:

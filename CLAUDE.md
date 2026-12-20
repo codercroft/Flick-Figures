@@ -379,3 +379,8 @@ Mobile game built in Godot 4 with GDScript.
 - Stab state lives on the victim (`Figure.apply_stab` / `tick_stab`, `stab_immunity()`), ticked per side by `Main._tick_stabs`; a bleed-out kill goes to the stabber via `Main.force_knock_off(figure, credit)`. Untyped `stabber` / `_granted_slip` on purpose: typing them makes a Figure <-> ability script load cycle (segfault in headless).
 - Steering flights: hooks `FigureAbility.steers_flight` / `steer_velocity` are used by the real physics (Homer's `on_physics_process`), `EnemyAI._simulate_flight` and `Main._steer_preview` (aim line). Any new bent-flight figure should use them.
 - `SlipperyAbility` works for either side (`_foe_turn`); `Figure.grant_slippery` hands out stacks. `Main.aggro_filter` (Pull Aggro, hook `pulls_aggro`) must wrap every list of player figures an enemy action chooses from. Test: `tools/new_figures_test.gd`.
+
+## Bugs and small changes (2026-12-20)
+
+- Equipment wraps `Figure.ability` in a `CombinedAbility`: never set or read ability-specific fields through `figure.ability` on a figure that may wear gear; use `figure.core_ability()`. Copy items for spawned pieces with `EquipmentData.copy_for_piece()`.
+- `Main.side_turn_serial` counts real side changes (bonus flicks / Extra Turns do not advance it): use it for "once per turn" limits. `RunManager.second_boss()` = the Double Boss second boss (fixed per run). `FigureAbility.ai_hunts_lone_target`: Shieldons attack a lone last figure.

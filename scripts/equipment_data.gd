@@ -77,3 +77,20 @@ static func merged(a: EquipmentData, b: EquipmentData) -> EquipmentData:
 	else:
 		both.effect = a.effect if a.effect != null else b.effect
 	return both
+
+
+## A private copy for a spawned piece (Heirloom, Lil Warrior): its own effect state, no income. Works for merged items too
+## (Two Handed): a CombinedAbility keeps its halves in plain variables, so `duplicate(true)` would drop them.
+func copy_for_piece() -> EquipmentData:
+	var item := duplicate(false) as EquipmentData
+	item.effect = _copy_effect(effect)
+	item.income_bonus = 0
+	return item
+
+
+static func _copy_effect(e: FigureAbility) -> FigureAbility:
+	if e == null:
+		return null
+	if e is CombinedAbility:
+		return CombinedAbility.new(_copy_effect(e.first), _copy_effect(e.second))
+	return e.duplicate() as FigureAbility

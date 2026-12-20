@@ -41,10 +41,11 @@ func show_figure(data: FigureData) -> void:
 		"Size (radius): %s" % _number(data.radius),
 		"Mass: %s" % _number(data.mass),
 		"Flick power: x%s" % _number(data.flick_power_multiplier),
+		"Knockback dealt: x%s" % _number(knockback_dealt(data)),
 		"Knockback taken: x%s" % _number(data.knockback_taken_multiplier),
 		"Bounce: %s" % _number(data.bounce),
 	]
-	lines.append_array(knockback_lines(data))
+	lines.append_array(knockback_lines(data, ["knockback_dealt"]))
 	for line in lines:
 		add_child(_label(line, 32, UiStyle.INK_SOFT))
 
@@ -78,13 +79,20 @@ func show_figure(data: FigureData) -> void:
 
 ## Every knockback modifier the figure's ability has, read from its exported numbers whose name mentions knockback
 ## (e.g. "Enemy knockback multiplier: x2" for Powerhouse), so new abilities show up without editing this page.
-static func knockback_lines(data: FigureData) -> Array[String]:
+## The plain "knockback dealt" multiplier shown for EVERY figure: 1 unless its ability has a `knockback_dealt` number (Splitter's Mini).
+static func knockback_dealt(data: FigureData) -> float:
+	if data.ability != null and "knockback_dealt" in data.ability:
+		return float(data.ability.get("knockback_dealt"))
+	return 1.0
+
+
+static func knockback_lines(data: FigureData, skip: Array = []) -> Array[String]:
 	var lines: Array[String] = []
 	if data.ability == null:
 		return lines
 	for property in data.ability.get_property_list():
 		var name: String = property.name
-		if not name.contains("knockback") or not (property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or not (property.usage & PROPERTY_USAGE_EDITOR):
+		if skip.has(name) or not name.contains("knockback") or not (property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or not (property.usage & PROPERTY_USAGE_EDITOR):
 			continue
 		var value = data.ability.get(name)
 		if not (value is float or value is int) or is_equal_approx(float(value), 1.0 if name.ends_with("multiplier") else 0.0):

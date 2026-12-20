@@ -58,6 +58,11 @@ func _draw() -> void:
 		var state := "visited" if node.visited else ("reachable" if is_reachable else "locked")
 		MapIcons.draw_tile(self, font, node.type, _center(node), _radius(node), state, node.id == RunManager.current_node,
 				2.0 * (0.5 + 0.5 * sin(_time * 4.0 + node.id)), RunManager.boss.map_label, RunManager.boss.map_icon)
+	var second := RunManager.second_boss()
+	if second != null:  # Double Boss: the second boss beside the first
+		var boss_node := map.boss()
+		MapIcons.draw_tile(self, font, MapNode.Type.BOSS, _center(boss_node) + Vector2(-_radius(boss_node) * 2.3, 0.0), _radius(boss_node) * 0.7,
+				"locked", false, 0.0, second.map_label, second.map_icon)
 	# "You are here": a marker at the start of the act, or the ringed node.
 	if RunManager.current_node == -1:
 		draw_string(font, Vector2(8.0, size.y - 6.0), "Start of the act", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UiStyle.INK_SOFT)

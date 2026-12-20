@@ -46,8 +46,8 @@ func on_impact(figure: Figure, _other: Figure, speed: float, point: Vector2) -> 
 		mini_data.mass *= piece_size
 	var parent := self
 	var on_spawn := func(spawned: Figure) -> void:
-		if minis_full_knockback and "knockback_dealt" in spawned.ability:
-			spawned.ability.knockback_dealt = 1.0
+		if minis_full_knockback and "knockback_dealt" in spawned.core_ability():  # (equipment wraps `ability` in a CombinedAbility)
+			spawned.core_ability().knockback_dealt = 1.0
 		if minis_split_again:  # this mini can split once more, into 2 smaller ones
 			var again := parent.duplicate() as SplitterAbility
 			again.piece = mini_data
@@ -68,8 +68,7 @@ func on_impact(figure: Figure, _other: Figure, speed: float, point: Vector2) -> 
 		# Lil Warrior: every mini gets its OWN copy (so a one-use item is used once per mini). The original stays Splitter's
 		# (it returns to the player's bag after combat as usual); a Coin Purse copy pays nothing, so the bonus is not multiplied.
 		if minis_keep_equipment and figure.equipment != null:
-			var item := figure.equipment.duplicate(true) as EquipmentData
-			item.income_bonus = 0
+			var item := figure.equipment.copy_for_piece()
 			pieces[-1]["equipment"] = item
 		if minis_keep_finish and figure.finish != null:
 			pieces[-1]["finish"] = figure.finish.duplicate(true)

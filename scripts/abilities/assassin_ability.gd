@@ -33,6 +33,7 @@ extends FigureAbility
 @export var ai_stab_bonus := 25.0
 
 var _stabbed_this_turn := {}
+var _stab_serial := -1
 
 
 func on_hit(figure: Figure, other: Figure) -> void:
@@ -41,16 +42,15 @@ func on_hit(figure: Figure, other: Figure) -> void:
 	var combat = RunManager.combat
 	if combat == null or combat.turret_side != figure.team:
 		return  # only on his own side's turn
+	if combat.side_turn_serial != _stab_serial:  # a new turn: the limit starts over (a bonus flick is the SAME turn)
+		_stab_serial = combat.side_turn_serial
+		_stabbed_this_turn.clear()
 	if not multi_stab and not _stabbed_this_turn.is_empty():
 		return
 	if _stabbed_this_turn.has(other.get_instance_id()):
 		return
 	_stabbed_this_turn[other.get_instance_id()] = true
 	other.apply_stab(figure, self)
-
-
-func on_turn_ended(_figure: Figure) -> void:
-	_stabbed_this_turn.clear()
 
 
 func get_ai_kill_bonus(_figure: Figure) -> float:

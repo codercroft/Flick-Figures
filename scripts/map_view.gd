@@ -85,8 +85,18 @@ func _draw() -> void:
 	for node in map.nodes:
 		_draw_node(font, node, reachable.has(node.id))
 	var boss_node := map.boss()
-	draw_string(font, node_center(boss_node) + Vector2(BOSS_RADIUS + 18.0, 14.0), "Boss: %s" % RunManager.boss.display_name,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 34, dim_text_color)
+	var second := RunManager.second_boss()
+	var boss_center := node_center(boss_node)
+	if second == null:
+		draw_string(font, boss_center + Vector2(BOSS_RADIUS + 18.0, 14.0), "Boss: %s" % RunManager.boss.display_name,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 34, dim_text_color)
+	else:  # Double Boss: both bosses of the final act, the second one drawn smaller beside the first
+		MapIcons.draw_tile(self, font, MapNode.Type.BOSS, boss_center + Vector2(-BOSS_RADIUS - 70.0, 0.0), BOSS_RADIUS * 0.7, "locked", false,
+				0.0, second.map_label, second.map_icon)
+		draw_string(font, boss_center + Vector2(BOSS_RADIUS + 18.0, -6.0), "Boss: %s" % RunManager.boss.display_name,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 30, dim_text_color)
+		draw_string(font, boss_center + Vector2(BOSS_RADIUS + 18.0, 32.0), "then: %s" % second.display_name,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 30, dim_text_color)
 
 
 func _draw_node(font: Font, node: MapNode, is_reachable: bool) -> void:
