@@ -528,7 +528,7 @@ func _upgrade_names(tree: UpgradeTree) -> Array[String]:
 
 
 func _upgrade_index(state: Vector2i) -> int:
-	return 0 if state.x < 0 or state.y <= 0 else 1 + state.x * 3 + (state.y - 1)
+	return 0 if state.x < 0 or (state.y & 3) <= 0 else 1 + state.x * 3 + ((state.y & 3) - 1)
 
 
 func _set_upgrade(index: int) -> void:

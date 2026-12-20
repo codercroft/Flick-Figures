@@ -943,26 +943,38 @@ func tree_for(figure: FigureData) -> UpgradeTree:
 static func state_tiers(state: Vector2i, path: int) -> int:
 	if state.x < 0 or path < 0:
 		return 0
-	return state.y & 3 if path == state.x else state.y >> 2
+	return state.y & 3 if path == state.x else (state.y >> 2) & 3
 
 
 ## Total upgrades a state owns (0-6).
 static func state_total(state: Vector2i) -> int:
 	if state.x < 0:
 		return 0
-	return (state.y & 3) + (state.y >> 2)
+	return (state.y & 3) + ((state.y >> 2) & 3)
+
+
+## WILD CARD (event): y bits 4+ of an upgrade state hold the Wild Card entry number (0 = none, see WildCard).
+static func state_wild(state: Vector2i) -> int:
+	return maxi(state.y, 0) >> 4
+
+
+## `state` with the Wild Card entry `id` (0 removes it).
+static func with_wild(state: Vector2i, id: int) -> Vector2i:
+	return Vector2i(state.x, (maxi(state.y, 0) & 15) | (id << 4))
 
 
 ## The upgrades a figure with `state` owns, in order (the first path's tier 1 first, then the other path's).
 func owned_upgrades(figure: FigureData, state: Vector2i) -> Array[UpgradeData]:
 	var owned: Array[UpgradeData] = []
 	var tree := tree_for(figure)
-	if tree == null or state.x < 0:
-		return owned
-	for path in [state.x, 1 - state.x]:
-		var tiers := tree.tiers(path)
-		for i in mini(state_tiers(state, path), tiers.size()):
-			owned.append(tiers[i])
+	if tree != null and state.x >= 0:
+		for path in [state.x, 1 - state.x]:
+			var tiers := tree.tiers(path)
+			for i in mini(state_tiers(state, path), tiers.size()):
+				owned.append(tiers[i])
+	var wild := WildCard.upgrade(state_wild(state)) if state_wild(state) > 0 else null
+	if wild != null:
+		owned.append(wild)
 	return owned
 
 
@@ -1025,7 +1037,7 @@ func take_upgrade(slot: int, path: int) -> bool:
 static func state_after(state: Vector2i, box: Dictionary) -> Vector2i:
 	if state.x < 0 or state.x == box.path:
 		return Vector2i(box.path, (maxi(state.y, 0) & ~3) | box.tier)  # (keeps Crossroads' other-path tiers)
-	return Vector2i(state.x, (state.y & 3) | (int(box.tier) << 2))
+	return Vector2i(state.x, (state.y & ~12) | (int(box.tier) << 2))
 
 
 # --- Greedy Gus: the endless upgrade ---
@@ -1176,18 +1188,33 @@ func upgradable_copies(figure: FigureData, excluding: Array[int] = []) -> Array[
 	return slots
 
 
+## WILD CARD: gives the figure in `slot` a random Wild Card upgrade (see WildCard). Returns the entry number, 0 if the slot
+## has one already or nothing can be rolled.
+func give_wild_card(slot: int, id := 0) -> int:
+	if slot < 0 or slot >= deck.size() or state_wild(deck_upgrade[slot]) > 0:
+		return 0
+	if id <= 0:
+		id = WildCard.roll(deck[slot])
+	if id <= 0:
+		return 0
+	deck_upgrade[slot] = with_wild(deck_upgrade[slot], id)
+	return id
+
+
 ## "Fuse 2/3" style summary of a slot's upgrades ("" if none).
 func upgrade_summary(slot: int) -> String:
 	var state := deck_upgrade[slot]
 	var tree := tree_for(deck[slot])
 	if deck[slot].greed_factor > 0.0:
 		return "Greed x%d" % greed_level(slot)
+	var wild := state_wild(state)
+	var wild_text := "" if wild == 0 else "Wild Card: %s" % WildCard.upgrade(wild).display_name
 	if tree == null or state.x < 0:
-		return ""
+		return wild_text
 	var text := "%s %d/3" % [tree.path_name(state.x), state_tiers(state, state.x)]
 	if state_tiers(state, 1 - state.x) > 0:  # (Crossroads)
 		text += " + %s %d/3" % [tree.path_name(1 - state.x), state_tiers(state, 1 - state.x)]
-	return text
+	return text if wild_text == "" else text + " + " + wild_text
 
 
 ## The tier the next upgrade on `path` would be (1-3), or 0 if that path is not open.

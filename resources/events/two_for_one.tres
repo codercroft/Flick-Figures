@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/events/two_for_one.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Two for One"
+description = "Trade two figures for two Grunts and +1 deck slot. Act 2 only."
+scene = ExtResource("2")
+acts = Array[int]([2])

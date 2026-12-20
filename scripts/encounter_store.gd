@@ -153,9 +153,9 @@ static func build_enemies(figures: Array) -> Array[EncounterEnemy]:
 		enemy.count = 1
 		enemy.positions = [Vector2(snappedf(f.position.x, 0.1), snappedf(f.position.y, 0.1))] as Array[Vector2]
 		var upgrade: Vector2i = f.get("upgrade", Vector2i(-1, 0))
-		if upgrade.x >= 0 and upgrade.y > 0:
+		if upgrade.x >= 0 and (upgrade.y & 3) > 0:
 			enemy.upgrade_path = upgrade.x
-			enemy.upgrade_tier = upgrade.y
+			enemy.upgrade_tier = upgrade.y & 3
 		enemy.finish = f.get("finish")
 		enemy.equipment = f.get("equipment")
 		var boost: Dictionary = f.get("boost", {})

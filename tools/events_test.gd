@@ -44,7 +44,7 @@ func _all() -> void:
 	print("Event pool")
 	var names: Array = cfg.event_pool.map(func(e): return e.display_name)
 	print("  ", names)
-	_check(names.size() == 10 and names.has("The Gamer") and names.has("Punching Bag") and not names.has("Bocce"), "10 events, the four old games are gone from the pool")
+	_check(names.size() == 12 and names.has("The Gamer") and names.has("Punching Bag") and not names.has("Bocce"), "12 events, the four old games are gone from the pool")
 	_check(cfg.gamer_games.size() == 4, "The Gamer has 4 games to pick from")
 	for event in cfg.event_pool:
 		_check(event.scene != null, "%s has a scene" % event.display_name)

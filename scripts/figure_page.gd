@@ -56,6 +56,12 @@ func show_figure(data: FigureData) -> void:
 		var view := UpgradeTreeView.new()
 		add_child(view)
 		view.setup(data, Vector2i(-1, 0))  # (everything shows as available / locked: tap a box to read it)
+		var wild: Array[String] = []  # upgrades of this figure the Wild Card event can give to other figures
+		for i in WildCard.count():
+			if WildCard.source_figure(i + 1) == data:
+				wild.append(WildCard.upgrade(i + 1).display_name)
+		if not wild.is_empty():
+			add_child(_label("Wild Card pool: %s" % ", ".join(wild), 28, UiStyle.INK_SOFT))
 
 	if data.ability != null and "hype_rate" in data.ability and RunManager.in_run_screen():  # Scaler: its growth in the current run
 		var growth_lines: Array[String] = []

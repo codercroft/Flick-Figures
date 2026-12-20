@@ -4,6 +4,12 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-20 (4): Wild Card and Two for One events
+
+- WILD CARD (any act): pick a figure, it gets one random upgrade from other figures' trees (44 that work elsewhere; the included and excluded lists are in STATE.md for review) as a third one-box path "Wild Card" with the source figure's icon; its normal two paths stay open; one per figure; short reveal, Leave option. Upgrades that need the source's own ability bring a copy of it along (More Slippery on a Blastoid = the Slippery coat with 4 stacks). Stored in the upgrade state's high bits (`state_wild`), so saves, Run History, the sandbox copy and Rewind carry it. Compendium figure pages list a figure's Wild Card pool (the Compendium has no event list).
+- TWO FOR ONE (act 2 only): trade two non-Grunt figures (confirm screen warns finishes, upgrades and Wild Cards are lost; equipment to storage) for two Grunts and one extra Grunt slot (deck +1). Disabled with fewer than two non-Grunt figures.
+- Deviation / choice: the "+1 deck slot" is filled with a Grunt (like Extra Pocket); the event pool is now 12 (`tools/events_test.gd` updated). New test `tools/wild_card_test.gd`.
+
 ## 2026-12-20 (3): Upgradler, Greedy Gus, Tian Tian
 
 - NEW FIGURES (all draftable, Grunt stats, one upgrade path only; the second path is empty and hidden): UPGRADLER (Uncommon): every 20 squad flicks (whole run, saved) a random figure with an open slot earns a PERMANENT upgrade of your choice, taken on the reward screen after the combat (waits if nobody can take one); XP Gamble (one random figure gets a random next-tier upgrade for each combat), Soul Harvest (+1 grant per 10 of his kills), Collective Soul Harvest (+1 per 20 squad kills). GREEDY GUS (Common): the endless upgrade Greed (x1.25 mass, flick power and knockback dealt per level, compounding, same size), always offered, shown as "Greed x7". TIAN TIAN (Rare): after his first hit in a flick he vanishes and smashes back from off screen through walls and pins (Powerhouse force); Spirit of the Deer (time stops, the deer charges twice through every enemy), Tiger Spirit (claws throw everyone away from the centre), Light God (enemies shrink 30%, bosses skipped); works for either side.

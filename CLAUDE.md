@@ -389,3 +389,8 @@ Mobile game built in Godot 4 with GDScript.
 
 - ONE-PATH TREES: a figure whose `UpgradeTree.path_b` is empty is a one-path figure (Upgradler, Greedy Gus, Tian Tian): `UpgradeTreeView` skips the empty row, enemies never roll excluded paths. GREED: `FigureData.greed_factor` > 0 = one endless upgrade; `RunManager.take_upgrade` calls `apply_greed(slot)` (level in `deck_scaler[slot].kills`, never in `deck_upgrade`). UPGRADLER: counters `RunManager.upgradler_flicks / upgradler_kills / upgradler_squad_kills / upgrade_grants` (saved), grants resolved by the reward step `{kind: "grant"}` (`pick_grant_slot`), XP Gamble by `roll_xp_gamble()` in `Main._spawn_players`; `slot_progress_text(slot)` is the counter text. Any new per-run counter goes in `RunSave` and `start_new_run`.
 - TIAN TIAN's effects: `TianCinematic` (`scripts/tian_cinematic.gd`) is a coroutine node under Main; while it runs `Main.cinematic_busy` > 0 (settle waits hold, forced-settle time stops). Freeze-frames use `PhysicsServer2D.set_active(false)` and must always be undone (`_exit_tree` does). Anything that waits for a turn to end must respect `cinematic_busy`. Big Chinese text uses the bundled subset font (`art/fonts/NotoSansSC-Black-subset.ttf`): a NEW character needs the font re-subset (Google Fonts API with `text=`) and the license/credit stays. Tests and sims call `TianCinematic.set_speed(x)` to run it fast. See STATE.md.
+
+## Wild Card, Two for One (2026-12-20)
+
+- A Wild Card (event) is stored in the upgrade state: `Vector2i.y` bits 4+ = `WildCard.ENTRIES` number (append-only list in `scripts/wild_card.gd`); always use `RunManager.state_tiers/state_total/state_wild/with_wild`, never raw `state.y` as a tier. `owned_upgrades` appends it. Details in STATE.md.
+

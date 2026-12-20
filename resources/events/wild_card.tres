@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EventData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/events/wild_card.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Wild Card"
+description = "One of your figures gets a random upgrade from any figure's tree, as an extra path. Any act."
+scene = ExtResource("2")
