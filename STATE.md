@@ -63,7 +63,7 @@ Godot 4.3, GDScript, GL Compatibility renderer, portrait 1080 wide (height varie
 | Boss | Money +$5. Pick 1 of 3 relics (Boss and Rare relics first, then others). One finish (for a figure you choose) AND 1 Upgrade step. Pick 1 of 3 figures (Rare only, ones you do not own; falls back down in rarity). One guaranteed power (50%) or equipment (50%). |
 | Treasure chest | A relic (rarity weights 65/30/5 Common/Uncommon/Rare; never Boss). The act 1 chest always gives a Rare relic. Equipment only if every relic is held. |
 | Fight made harder by a lost minigame | +$5 and one extra item step (power/equipment/finish) before the normal rewards. |
-- Trophy Case relic: +1 figure choice. Ascension 7: figure choices capped at 2 (also the boss pick) and all chance drops x0.5.
+- Trophy Case relic: +1 figure choice. Ascension 8 (Fewer Offers): figure choices capped at 2 (also the boss pick) and all chance drops x0.5.
 - DROP CHANCES (like Slay the Spire's potion chance; `RewardConfig.drop_*`, `RunManager._roll_counter_drop`): power and equipment each have their own hidden per-run chance (`power_drop_chance`, `equipment_drop_chance`, start 25%). After a regular combat or elite WITHOUT that drop its chance rises by 10%; when it drops it falls by 10%; clamped 5%-75%. Elites roll `chance + elite_drop_bonus` (15%) against the same counters (the bonus is not stored). Fewer Offers still halves the roll. Saved with the run, never shown to the player; each roll is logged as `[drops] ...`. Finishes keep their fixed chance.
 - Power slots: 3 (2 with Light Pockets). A power drop with full slots lets you replace a held power or discard the new one.
 
@@ -77,7 +77,7 @@ Godot 4.3, GDScript, GL Compatibility renderer, portrait 1080 wide (height varie
 | Equipment | 1 | $5 |
 | The Upgrade: pick any figure with a tier left, then a box of its tree (next tier on its path; greyed out when none can): $20 flat (before Ascension markups and Discount upgrades) | 1 | flat |
 | Finish (you pick the figure) | 1 | $7 |
-Ascension 4: every price x1.5, rounded up.
+Ascension 5 (Leaner Economy): every price x1.5, rounded up.
 
 ### Economy
 - Start $0. Income: see "On a combat win". Spending: shop, Trader. Cha-ching also pays $1 per enemy knocked off while it is on the table. Piggy Bank scales with held money.
@@ -393,7 +393,7 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 
 ## 4. Relics, powers, equipment, finishes
 
-### Relics (19)
+### Relics (20)
 | Rarity | Relic | Effect (as coded) |
 |---|---|---|
 | Common | Aim Assist | The aim line shows the first bounce off a wall, pin or figure. |
@@ -412,6 +412,7 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Uncommon | Big Bag | +1 power slot (`RunManager.power_slot_count()`). |
 | Common | Big Backed | Your figures get +10% mass (stat scale `mass`, flag `relic_mass` so Rewind and Splitter pieces do not double it). |
 | Common | Battle Hardened | After every won combat each roster figure permanently gains +2% knockback dealt (`RunManager.deck_hardened`, `Figure.battle_bonus`); a replacement starts at +0%; the bonus shows in the Inventory details. |
+| Rare | Lizard's Foot | The first fight you LOSE (the loss that would end the run) starts over from its beginning instead (the same restore as the Reset button, `RunManager.lizard_restart`, banner "Lizard's Foot!"), and the relic is used up (also removed from the saved run). Separate from the Reset button; works at every Ascension level and in boss fights (`LizardsFootEffect`, hook `RelicEffect.restarts_on_loss`). |
 | Common | Pool Party | Doused enemies take +20% knockback on top of the Douse (`RunManager.relic_doused_enemy_multiplier`). |
 | Common | Smoke Screen | During the enemy's first 3 turns of each combat every enemy shot has +15 degrees of aim error (`SmokeScreenEffect`, via `EnemyAI._aim_error`). |
 | Rare | Two Handed | every figure holds 2 equipment items (`RunManager.deck_equipment2`, `equipment_slots()`, merged into one item at spawn by `EquipmentData.merged`); badges show two pills, an empty ring for the free hand; removing the relic stores the extra items (`enforce_equipment_slots`). |
@@ -599,8 +600,12 @@ Each act picks one of its three bosses at random at run start (no repeats). Boss
 
 ---
 
-## 9. Ascension (0-12, data-driven)
-The level list is `AscensionConfig.level_names` / `level_descriptions` (`max_level` = list size - 1, no cap in code; each system reads its level number from the "Level numbers" exports, e.g. `level_upgraded`). Selector on New Run (a scrolling grid); highest unlocked level saved in `user://ascension.json` (version 2: an older file's level 5+ is shifted up by one on load); winning at the highest unlocked level unlocks the next. Level shown in the top bar ("A3"), saved with the run, recorded in run history, per-level win stats in Run History. Every number is in `resources/ascension_config.tres`.
+## 9. Ascension (0-14, data-driven)
+The level list is `AscensionConfig.level_names` / `level_descriptions` (`max_level` = list size - 1, no cap in code; each system reads its level number from the "Level numbers" exports, e.g. `level_upgraded`). Selector on New Run (a scrolling grid); highest unlocked level saved in `user://ascension.json` (version 4: an older file's levels are shifted on load, see Migration); winning at the highest unlocked level unlocks the next. Level shown in the top bar ("A3"), saved with the run, recorded in run history, per-level win stats in Run History. Every number is in `resources/ascension_config.tres`.
+
+### Base-game helpers (removed at level 4, No Training Wheels)
+- EXTRA STARTING GRUNT: a run below level 4 starts with `RunConfig.deck_size` 4 + `AscensionConfig.extra_start_grunts` 1 = 5 Grunts (`start_new_run`). In-progress saves keep their deck.
+- RESET BUTTON: once per run, in a real combat, a circular-arrow tile (`UiIcons.Glyph.RESET`, `TopBar`, right side just under the bar; grey when used, hidden at level 4+ and in the sandbox) restarts the fight after a confirm ("Reset this fight? You can only do this once per run."). `Main._ready` calls `RunManager.take_combat_snapshot()` (every script variable of RunManager except `combat`, the snapshot itself, `reset_used`, `config` and the counter pop stamps, arrays / dictionaries deep copied); `reset_combat()` puts them back (money, powers, relics, equipment storage, deck, growth, Upgradler counters, team bonuses, the lineup / arena / node, `in_second_boss`...) and the scene reloads; `resuming_snapshot` stops the reloaded fight from taking a new snapshot, so the FIRST snapshot is kept. Works in boss fights (Double Boss: the current boss). `reset_used` is saved (`RunSave`, and patched into the save file at once so quitting does not give it back). Random in-fight rolls made after the snapshot (Lucky Dip item, XP Gamble) are re-rolled; the lineup, arena and positions are the same. Test `tools/reset_test.gd`.
 
 ### Ascension 0 baseline (flat)
 4 enemies per regular combat in every act; no act stat multiplier (bosses too); no random enemy finishes/equipment/upgrades; elites: no stat boost, no guaranteed gear, no enemy relic. Still present at level 0: encounter and elite pools, AI depth by tier, boss rules and back walls, the player reward curve (3/2/1 choices, bonus items), event penalties, encounter-FORCED gear (The Setup's Skull, Mirror Match copies of your gear), the act 3 elite "pick 1 of 3 relics" reward.
@@ -611,18 +616,19 @@ The level list is `AscensionConfig.level_names` / `level_descriptions` (`max_lev
 | 1 | Geared Enemies | Regular enemies roll gear: finishes and equipment only (act 2: 25% finish, 15% equipment; act 3: 50% / 35%); elites and bosses roll at the next act's rates. No upgrade tiers. |
 | 2 | Harsher Events | A lost minigame gives BOTH penalties: extra Grunt AND gear on an enemy. |
 | 3 | Rising Threat | Act multipliers return: accuracy x1.05/1.1, flick power x1.1/1.2, mass x1.1/1.25 (acts 2/3); bosses accuracy x1.05/1.1, power x1.1/1.2, mass x1.15/1.3; regular combats 4/5/6 enemies. |
-| 4 | Leaner Economy | Shop prices x1.5 (rounded up). |
-| 5 | Upgraded Enemies | Enemies with an upgrade tree roll tier 1 on one path (random among combat paths): regular enemies 15% / 30% / 45% by act (`enemy_tier1_chance`). Elites' and bosses' figures use the next act's rates and can reach tier 2 (`elite_tier2_chance` 0 / 25% / 50% of those that rolled, by the shifted act). Figures without a tree (most bosses, summons) get none; no tier 3. Upgrade pips on enemies are bigger with a dark backing. |
-| 6 | Hardened Elites | Bomb Duo's bodies carry tier 3 upgrades (Fuse: 2-hit fuse; Multi-Mine: Minefield); Nunchucks flick x1.15 harder and their rope is x1.25 stronger; elite enemies get the EliteConfig stat boost (x1.05 mass/power/accuracy in act 1, 1.0 later) and, in acts 2-3, one guaranteed role-fitting item each (50% equipment / 50% finish). Act 1 elites get no gear. |
-| 7 | Fewer Offers | Figure choices capped per act: 3 / 2 / 1 (`AscensionConfig.max_figure_choices_by_act`; regular, elite and boss picks; Trophy Case still adds one); chance drops halved. |
-| 8 | Light Pockets | You have 1 fewer power slot (`RunManager.power_slot_count()`). |
-| 9 | Elite Relics | Elites carry one enemy relic in every act (random from the 7-relic enemy pool); shown in the banner and a red line under the top bar. Act 3 maps also have about twice as many elites (`AscensionConfig.act3_elite_chance_multiplier` 2.0) and on about half of them (`act3_elite_row_chance` 0.5) one whole row (column 3, 4 or 5, never the chest row) is all elites, so every path fights at least one (`ActMap.elite_row`; that row is kept free of shops and events, so such maps can have at most 2 of each). Test `tools/map_elites_test.gd`. |
-| 10 | Boss Upgrades | The Wall creeps x1.5 faster; Sniper Squad 7 snipers; Trangle spin x1.5 and 3 flicks/turn; Slime splits into 3 at both sizes; Skull-o-tron 4 arms; Mad Creator's Grunt space summons a Bombo; Slippery Jim starts with 7 stacks; the Expandler's glass needs 4 hits a panel; Fat Man needs 6 hits. |
-| 11 | Bigger Squads | +1 enemy in every regular combat (on top of Level 3's 4/5/6). |
-| 12 | Double Boss | After the act 3 boss you fight the other act 3 boss immediately (no rewards between). Winning both wins the run. |
-| 13 | Rough Terrain | Harder arenas: act 1 uses act 2's arena odds (30/45/25), act 2 act 3's (33/34/33), act 3 20/40/40. The first two combats are Easy or Medium (60/40) instead of always Easy. |
+| 4 | No Training Wheels | Removes the base game's two helpers: no Reset button and no extra starting Grunt (the run starts with 4 Grunts instead of 5). |
+| 5 | Leaner Economy | Shop prices x1.5 (rounded up). |
+| 6 | Upgraded Enemies | Enemies with an upgrade tree roll tier 1 on one path (random among combat paths): regular enemies 15% / 30% / 45% by act (`enemy_tier1_chance`). Elites' and bosses' figures use the next act's rates and can reach tier 2 (`elite_tier2_chance` 0 / 25% / 50% of those that rolled, by the shifted act). Figures without a tree (most bosses, summons) get none; no tier 3. Upgrade pips on enemies are bigger with a dark backing. |
+| 7 | Hardened Elites | Bomb Duo's bodies carry tier 3 upgrades (Fuse: 2-hit fuse; Multi-Mine: Minefield); Nunchucks flick x1.15 harder and their rope is x1.25 stronger; elite enemies get the EliteConfig stat boost (x1.05 mass/power/accuracy in act 1, 1.0 later) and, in acts 2-3, one guaranteed role-fitting item each (50% equipment / 50% finish). Act 1 elites get no gear. |
+| 8 | Fewer Offers | Figure choices capped per act: 3 / 2 / 1 (`AscensionConfig.max_figure_choices_by_act`; regular, elite and boss picks; Trophy Case still adds one); chance drops halved. |
+| 9 | Light Pockets | You have 1 fewer power slot (`RunManager.power_slot_count()`). |
+| 10 | Elite Relics | Elites carry one enemy relic in every act (random from the 7-relic enemy pool); shown in the banner and a red line under the top bar. Act 3 maps also have about twice as many elites (`AscensionConfig.act3_elite_chance_multiplier` 2.0) and on about half of them (`act3_elite_row_chance` 0.5) one whole row (column 3, 4 or 5, never the chest row) is all elites, so every path fights at least one (`ActMap.elite_row`; that row is kept free of shops and events, so such maps can have at most 2 of each). Test `tools/map_elites_test.gd`. |
+| 11 | Boss Upgrades | The Wall creeps x1.5 faster; Sniper Squad 7 snipers; Trangle spin x1.5 and 3 flicks/turn; Slime splits into 3 at both sizes; Skull-o-tron 4 arms; Mad Creator's Grunt space summons a Bombo; Slippery Jim starts with 7 stacks; the Expandler's glass needs 4 hits a panel; Fat Man needs 6 hits. |
+| 12 | Bigger Squads | +1 enemy in every regular combat (on top of Level 3's 4/5/6). |
+| 13 | Double Boss | After the act 3 boss you fight the other act 3 boss immediately (no rewards between). Winning both wins the run. |
+| 14 | Rough Terrain | Harder arenas: act 1 uses act 2's arena odds (30/45/25), act 2 act 3's (33/34/33), act 3 20/40/40. The first two combats are Easy or Medium (60/40) instead of always Easy. |
 
-Migration (`AscensionProgress.migrate_level(level, from_version)`, `VERSION` 3): saved unlock progress and in-progress runs saved before level 5 was inserted (no version) shift 5+ up by one, and ones saved under version 2 (before Light Pockets) shift 8+ up by one. Run history entries keep their stored number; older entries (no `asc_version`, or version 2 at level 8+) display the old name ("Ascension 6 (old: Fewer Offers)") and are counted apart in the per-level stats.
+Migration (`AscensionProgress.migrate_level(level, from_version)`, `VERSION` 4; version 4 inserted No Training Wheels as level 4, so a version 3 save's level 4+ shifts up by one, `SHIFT_FROM` {1: 5, 2: 8, 3: 4}; history entries saved under version 3 show the old names, `RunHistory.LEGACY_NAMES_V3`): saved unlock progress and in-progress runs saved before level 5 was inserted (no version) shift 5+ up by one, and ones saved under version 2 (before Light Pockets) shift 8+ up by one. Run history entries keep their stored number; older entries (no `asc_version`, or version 2 at level 8+) display the old name ("Ascension 6 (old: Fewer Offers)") and are counted apart in the per-level stats.
 
 ---
 
@@ -893,3 +899,8 @@ FIGURE ART: every figure picture goes through `FigureSprite.draw_display` (rest 
 - `Main.recharge_figure`: the player figure that is flicking right now (settling) is made flickable for the next turn but keeps its flick count, so Always On never gives an immediate re-flick; only Instant Recharge does (`grant_bonus_flick`).
 - UPGRADLER COUNTERS: `UpgradlerBadge` draws flick / own-kill / squad-kill chips ("7/20") on the table figure and on roster badges (`FigureBadge.counters_slot`); pop on a tick, orange flash on a trigger (`RunManager.counter_pop/flash`). Kill and squad chips appear only once Soul Harvest / Collective Soul Harvest is owned.
 - Greedy Gus is Uncommon.
+
+## Reset, extra Grunt, No Training Wheels, Lizard's Foot (2026-12-21)
+
+- See "Base-game helpers" in section 9 (Reset button, extra starting Grunt) and the Relics table (Lizard's Foot). New Ascension level 4 "No Training Wheels"; levels 4-13 are now 5-14 (`AscensionConfig.level_training` 4, `level_economy` 5 ... `level_terrain` 14).
+- Upgradler: Upgrade every 10 ally deaths; Soul Harvest every 5 kills; Greedy Gus starts at x0.7 mass / flick power / knockback dealt (see the Upgradler paragraph).

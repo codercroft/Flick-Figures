@@ -85,7 +85,7 @@ func _all() -> void:
 	run.boss = boss
 	run._build_lineup()
 	_check(run.glass_hits_needed == 3 and run.enemies.size() == 1, "level 0: 3 hits a panel")
-	run.ascension = 10
+	run.ascension = 11
 	run._build_lineup()
 	_check(run.glass_hits_needed == 4, "Boss Upgrades: 4 hits a panel")
 	run.ascension = 0

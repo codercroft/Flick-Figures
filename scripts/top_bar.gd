@@ -25,6 +25,8 @@ var _relic_info := PanelContainer.new()  # the tapped relic's description
 var _relic_info_label := Label.new()
 var _relic_shown: Array = []  # the relics the row currently shows
 var _info_relic: RelicData
+var _reset_tile: IconTile  # the Reset button (combat only, base game): restarts the fight once per run
+var _confirm: Control  # the "Reset this fight?" overlay
 
 
 func _ready() -> void:
@@ -84,7 +86,65 @@ func _ready() -> void:
 	money_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(money_tag)
 	_build_relic_row(insets)
+	_build_reset()
 	refresh()
+
+
+## The Reset button (a circular-arrow tile at the right, just under the bar) and its confirm overlay.
+func _build_reset() -> void:
+	_reset_tile = IconTile.make(UiIcons.Glyph.RESET, IconTile.Kind.BLACK, TILE, _ask_reset)
+	_reset_tile.tooltip_text = "Reset this fight"
+	_reset_tile.anchor_left = 1.0
+	_reset_tile.anchor_right = 1.0
+	_reset_tile.offset_left = -TILE - 20.0 - SafeArea.insets().right
+	_reset_tile.offset_right = -20.0 - SafeArea.insets().right
+	_reset_tile.visible = false
+	add_child(_reset_tile)
+	_confirm = Control.new()
+	_confirm.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_confirm.mouse_filter = Control.MOUSE_FILTER_STOP
+	_confirm.visible = false
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.0, 0.0, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_confirm.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_confirm.add_child(center)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiStyle.card_box())
+	card.custom_minimum_size = Vector2(820.0, 0.0)
+	center.add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 22)
+	card.add_child(column)
+	var question := Label.new()
+	question.text = "Reset this fight? You can only do this once per run."
+	question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	question.add_theme_font_size_override("font_size", 38)
+	question.add_theme_color_override("font_color", UiStyle.INK)
+	column.add_child(question)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 20)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	var yes := UiStyle.action("Reset", _do_reset)
+	yes.add_to_group("keep_case")
+	buttons.add_child(yes)
+	buttons.add_child(UiStyle.action("Cancel", func(): _confirm.visible = false))
+	column.add_child(buttons)
+	add_child(_confirm)
+
+
+func _ask_reset() -> void:
+	if RunManager.reset_available() and not RunInfo.is_open:
+		_confirm.visible = true
+
+
+func _do_reset() -> void:
+	_confirm.visible = false
+	if RunManager.reset_combat():
+		get_tree().reload_current_scene()
 
 
 ## The relic row: small round icons (same look as the Inventory's Relics tab) in a sideways-scrolling strip.
@@ -158,6 +218,12 @@ func refresh() -> void:
 	if not SandboxSetup.active and (RunManager.relics.size() != _relic_shown.size()):
 		_rebuild_relics()
 	_relic_panel.visible = _has_relic_row()
+	_reset_tile.visible = RunManager.reset_visible()
+	_reset_tile.disabled = not RunManager.reset_available()
+	_reset_tile.offset_top = height() + 10.0
+	_reset_tile.offset_bottom = _reset_tile.offset_top + TILE
+	if not _reset_tile.visible:
+		_confirm.visible = false
 	if not _relic_panel.visible:
 		_relic_info.visible = false
 	var where := _where_text()
@@ -192,6 +258,7 @@ static func height() -> float:
 
 ## True if a screen position is over the bar (so combat doesn't treat it as aiming).
 func is_over(screen_pos: Vector2) -> bool:
-	return _panel.get_global_rect().has_point(screen_pos) \
+	return _confirm.visible or (_reset_tile.visible and _reset_tile.get_global_rect().has_point(screen_pos)) \
+			or _panel.get_global_rect().has_point(screen_pos) \
 			or (_relic_panel.visible and _relic_panel.get_global_rect().has_point(screen_pos)) \
 			or (_relic_info.visible and _relic_info.get_global_rect().has_point(screen_pos))

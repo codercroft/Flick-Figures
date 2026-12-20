@@ -116,7 +116,7 @@ func _decoy(SO, GR) -> void:
 	var tree = run.tree_for(SO)
 	_check(tree.path_b_name == "Decoy" and tree.path_b[0].display_name == "Decoy" and tree.path_b[1].display_name == "Bouncy Wall" and tree.path_b[2].display_name == "Hidden Wall", "path B is Decoy: Decoy / Bouncy Wall / Hidden Wall")
 	_check(tree.enemy_excluded_paths == [1], "enemies never use the Decoy path")
-	run.start_new_run(5)
+	run.start_new_run(6)
 	var rolled_b := 0
 	for i in 3000:
 		run.act = i % 3

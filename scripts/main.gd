@@ -165,6 +165,8 @@ const BOTTOM_UI_HEIGHT := 250.0
 
 
 func _ready() -> void:
+	if not SandboxSetup.active:
+		RunManager.take_combat_snapshot()  # (Reset button / Lizard's Foot start the fight over from this)
 	RunManager.combat = self
 	if not SandboxSetup.active:
 		MusicManager.set_music_state(RunManager.act + 1, _music_context())
@@ -2142,6 +2144,14 @@ func _music_context() -> String:
 func _end_game(won: bool) -> void:
 	_state = State.GAME_OVER
 	turret_side = -1
+	if not won and RunManager.lizards_foot() != null:  # Lizard's Foot: the loss is undone, the fight starts over
+		var foot_lines: Array[String] = ["Lizard's Foot!", "The fight starts over."]
+		ui.show_banner(foot_lines, Color(0.55, 0.9, 0.4))
+		AudioManager.play_fanfare()
+		await get_tree().create_timer(2.2).timeout
+		RunManager.lizard_restart()
+		get_tree().reload_current_scene()
+		return
 	if won:
 		AudioManager.play_fanfare()
 		# Money for every win (elites and bosses pay a bonus on top: see RewardConfig).

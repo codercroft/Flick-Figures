@@ -103,6 +103,11 @@ func get_enemy_explosion_radius_multiplier() -> float:
 	return 1.0
 
 
+## Lizard's Foot: a lost fight restarts from the beginning once (the relic is used up).
+func restarts_on_loss() -> bool:
+	return false
+
+
 ## One of the player's figures is about to be knocked off. Return true to save it.
 func on_player_figure_falling(_main, _figure: Figure) -> bool:
 	return false

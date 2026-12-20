@@ -206,6 +206,11 @@ const LEGACY_NAMES_V2 := ["Base game", "Geared Enemies", "Harsher Events", "Risi
 		"Hardened Elites", "Fewer Offers", "Elite Relics", "Boss Upgrades", "Bigger Squads", "Double Boss", "Rough Terrain"]
 
 
+## The same for entries saved under version 3 (before "No Training Wheels" was inserted as level 4).
+const LEGACY_NAMES_V3 := ["Base game", "Geared Enemies", "Harsher Events", "Rising Threat", "Leaner Economy", "Upgraded Enemies",
+		"Hardened Elites", "Fewer Offers", "Light Pockets", "Elite Relics", "Boss Upgrades", "Bigger Squads", "Double Boss", "Rough Terrain"]
+
+
 static func is_legacy_level(entry: Dictionary) -> bool:
 	var version := int(entry.get("asc_version", 1))
 	return version < AscensionProgress.VERSION and int(entry.get("ascension", 0)) >= int(AscensionProgress.SHIFT_FROM[version])
@@ -217,7 +222,8 @@ static func ascension_label(entry: Dictionary, config: AscensionConfig) -> Strin
 	if level <= 0:
 		return ""
 	if is_legacy_level(entry):
-		var names: Array = LEGACY_NAMES if int(entry.get("asc_version", 1)) < 2 else LEGACY_NAMES_V2
+		var version := int(entry.get("asc_version", 1))
+		var names: Array = LEGACY_NAMES if version < 2 else (LEGACY_NAMES_V2 if version < 3 else LEGACY_NAMES_V3)
 		var old_name: String = names[level] if level < names.size() else "?"
 		return "Ascension %d (old: %s)" % [level, old_name]
 	return "Ascension %d" % level

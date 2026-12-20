@@ -82,7 +82,7 @@ func _all() -> void:
 	run.boss = boss
 	run._build_lineup()
 	_check(run.phase_two_flicks_needed == 1, "1 flick per turn")
-	run.ascension = 10
+	run.ascension = 11
 	run._build_lineup()
 	_check(run.phase_two_flicks_needed == 2, "2 flicks per turn at Boss Upgrades")
 	run.ascension = 0

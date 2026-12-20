@@ -99,14 +99,14 @@ func _all() -> void:
 	run.boss = jim_boss
 	run._build_lineup()
 	_check(run.enemies.size() == 1 and run.enemy_boosts[0].get("ability_values", {}).is_empty(), "Jim at level 0: no stack boost")
-	run.ascension = 10
+	run.ascension = 11
 	run._build_lineup()
 	_check(run.enemy_boosts[0].ability_values.get("stacks", 0) == 7, "Jim at Boss Upgrades: 7 stacks")
 	run.ascension = 0
 	run.boss = fat_boss
 	run._build_lineup()
 	_check(run.enemies.is_empty() and run.fat_man_hits_needed == 7, "Fat Man lineup: no bodies, 7 hits")
-	run.ascension = 10
+	run.ascension = 11
 	run._build_lineup()
 	_check(run.fat_man_hits_needed == 10, "Fat Man at Boss Upgrades: 10 hits")
 	run.ascension = 0

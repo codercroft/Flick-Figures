@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21 (3): Reset button, extra Grunt, No Training Wheels, Lizard's Foot
+
+- RESET BUTTON (base game only): once per run, a circular-arrow tile under the top bar (right) restarts the current combat from its very beginning after a confirm. `RunManager.take_combat_snapshot()` (called by `Main._ready`) remembers every run variable; `reset_combat()` restores it (money, powers, relics, deck, growth, counters, lineup, arena, Double Boss state) and the scene reloads. Greyed out after use; saved (`reset_used`, patched into the save file at once). Hidden at level 4+ and in the sandbox.
+- EXTRA STARTING GRUNT (base game only): runs start with 5 Grunts (`AscensionConfig.extra_start_grunts` 1).
+- NEW ASCENSION LEVEL 4 "No Training Wheels": removes both. Levels 4-13 are now 5-14 (`level_*` numbers shifted, `level_training` added); `AscensionProgress.VERSION` 4 with `SHIFT_FROM[3] = 4` migrates unlocks and in-progress runs; Run History keeps old names for version 3 entries (`LEGACY_NAMES_V3`). The selector text follows the data.
+- NEW RELIC Lizard's Foot (Rare): the first lost fight restarts from its beginning (same restore as Reset), banner "Lizard's Foot!", the relic is consumed (also removed from the saved run and from the snapshot, so a Reset cannot bring it back). In the relic pool (Compendium and sandbox read it from there), works at every level and in boss fights.
+- Tests: new `tools/reset_test.gd`; level numbers shifted in `ascension_test`, `misc_changes_test`, `sandbox_test`, `slime_test`, `arena_test`, `shieldon_chain_test`, `creator_test`, `expandler_test`, `fat_phase2_test`, `new_bosses_test`.
+
 ## 2026-12-21 (2): Upgradler counts ally deaths, Soul Harvest every 5, Greedy Gus starts at x0.7
 
 - UPGRADLER: the "every 20 squad flicks" trigger is replaced by "every 10 ALLY DEATHS" (`deaths_needed` 10): every figure of yours knocked off for good, in any combat, counts (`RunManager.upgradler_deaths`, saved, `note_ally_death()` from `Main._knock_off_fallen_figures` and `force_knock_off`; saves, decoys, retired figures and the sandbox do not count). Grants work as before (picker after the fight, saved if nobody is eligible). The flick counter, `note_squad_flick` and `flicks_needed` are gone (old `upgradler_flicks` saves are ignored).

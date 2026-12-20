@@ -14,13 +14,14 @@ var max_level: int:
 
 ## One entry per level, index 0 = the base game. Short names and one-line descriptions (shown in the selector).
 @export var level_names: Array[String] = [
-	"Base game", "Geared Enemies", "Harsher Events", "Rising Threat", "Leaner Economy", "Upgraded Enemies",
+	"Base game", "Geared Enemies", "Harsher Events", "Rising Threat", "No Training Wheels", "Leaner Economy", "Upgraded Enemies",
 	"Hardened Elites", "Fewer Offers", "Light Pockets", "Elite Relics", "Boss Upgrades", "Bigger Squads", "Double Boss", "Rough Terrain"]
 @export var level_descriptions: Array[String] = [
 	"The normal game.",
 	"Regular enemies roll finishes and equipment (more in later acts). Elites and bosses roll like the next act.",
 	"Losing a minigame gives BOTH penalties: an extra Grunt AND enemy gear.",
 	"Enemies get stronger each act (accuracy, flick power, mass; bosses too) and regular combats have 4 / 5 / 6 enemies by act.",
+	"No more training wheels: no Reset button and no extra starting Grunt.",
 	"Shop prices +50%.",
 	"Enemies can carry upgrade tiers (tier 1 on a path; elites roll like the next act and can reach tier 2).",
 	"Elites get a stat boost and a fitting item on every enemy; Bomb Duo carries tier 3 upgrades and Nunchucks hit harder.",
@@ -37,16 +38,21 @@ var max_level: int:
 @export var level_geared := 1
 @export var level_events := 2
 @export var level_threat := 3
-@export var level_economy := 4
-@export var level_upgraded := 5
-@export var level_elites := 6
-@export var level_offers := 7
-@export var level_pockets := 8
-@export var level_relics := 9
-@export var level_bosses := 10
-@export var level_squads := 11
-@export var level_double := 12
-@export var level_terrain := 13
+@export var level_training := 4
+@export var level_economy := 5
+@export var level_upgraded := 6
+@export var level_elites := 7
+@export var level_offers := 8
+@export var level_pockets := 9
+@export var level_relics := 10
+@export var level_bosses := 11
+@export var level_squads := 12
+@export var level_double := 13
+@export var level_terrain := 14
+
+@export_group("No Training Wheels")
+## Below this level the base game helps: the run starts with this many extra Grunts in the deck (and a one-per-run Reset button).
+@export var extra_start_grunts := 1
 
 @export_group("Geared Enemies")
 ## Finish / equipment chances per act (elites and bosses use the next act's rates).

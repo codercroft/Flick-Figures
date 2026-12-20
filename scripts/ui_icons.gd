@@ -5,7 +5,7 @@ extends RefCounted
 ## Glyphs sit in square tiles (`IconTile`); change a glyph here and every tile follows.
 
 enum Glyph { BACK, NEXT, OPEN, CLOSE, CHECK, PLUS, MENU, MAP, BAG, SOUND, MUTE, STAR, SUN, COIN, SHIELD, DROP, AURA, LOCK,
-		DIAMOND, BOLT, TARGET, HOME, GEAR, SKULL, FLAG, CHEST, DOLLAR, BOOK }
+		DIAMOND, BOLT, TARGET, HOME, GEAR, SKULL, FLAG, CHEST, DOLLAR, BOOK, RESET }
 
 ## Glyphs used for relic tiles (a relic always gets the same one, picked from its name).
 const RELIC_GLYPHS := [Glyph.STAR, Glyph.SUN, Glyph.COIN, Glyph.SHIELD, Glyph.DROP, Glyph.BOLT, Glyph.DIAMOND, Glyph.AURA,
@@ -147,6 +147,12 @@ static func draw(ci: CanvasItem, glyph: int, rect: Rect2, color: Color, bg: Colo
 			ci.draw_colored_polygon(_pts(box, [Vector2(1.0, 0.12), Vector2(0.54, 0.2), Vector2(0.54, 0.95), Vector2(1.0, 0.85)]), color)
 			s.call(Vector2(0.1, 0.38), Vector2(0.38, 0.44))
 			s.call(Vector2(0.9, 0.38), Vector2(0.62, 0.44))
+		Glyph.RESET:  # a circular arrow (restart the fight)
+			var c := box.get_center()
+			var r := box.size.x * 0.4
+			ci.draw_arc(c, r, deg_to_rad(-60.0), deg_to_rad(235.0), 32, color, t)
+			var tip := c + Vector2.from_angle(deg_to_rad(-60.0)) * r
+			ci.draw_colored_polygon(PackedVector2Array([tip + Vector2(t * 1.9, -t * 0.4), tip + Vector2(-t * 0.4, -t * 1.9), tip + Vector2(-t * 1.2, t * 1.6)]), color)
 		Glyph.CHEST:
 			ci.draw_rect(Rect2(_at(box, Vector2(0.0, 0.3)), box.size * Vector2(1.0, 0.7)), color)
 			ci.draw_rect(Rect2(_at(box, Vector2(0.0, 0.3)), box.size * Vector2(1.0, 0.12)), bg)

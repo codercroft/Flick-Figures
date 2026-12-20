@@ -27,6 +27,13 @@ var deck_scaler: Array[Dictionary] = []
 ## Scaler's Team Player path: run-wide flat bonuses for EVERY player figure (flick power, knockback dealt), kept for the run.
 ## Upgradler: squad flicks counted toward the next permanent upgrade, his own kills (Soul Harvest), squad kills (Collective Soul
 ## Harvest) and the permanent upgrades earned but not yet taken (resolved on the reward screen after a combat). Saved with the run.
+## RESET BUTTON (the base game only, below `AscensionConfig.level_training`): once per run the current combat can be restarted from its
+## very beginning. `combat_snapshot` is every RunManager value as it was when the fight started (taken by Main._ready);
+## `restart_combat` puts it back and `resuming_snapshot` stops the reloaded fight from taking a new one.
+var reset_used := false
+var combat_snapshot := {}
+var resuming_snapshot := false
+const SNAPSHOT_SKIP := ["combat", "combat_snapshot", "resuming_snapshot", "reset_used", "config", "counter_pop", "counter_flash"]
 var upgradler_deaths := 0
 var upgradler_kills := 0
 var upgradler_squad_kills := 0
@@ -212,7 +219,13 @@ func start_new_run(ascension_level := 0) -> void:
 	equipment_inventory.clear()
 	picked_figures.clear()
 	RunHistory.mark_seen(config.starting_figure)
-	for i in config.deck_size:
+	reset_used = false
+	combat_snapshot = {}
+	resuming_snapshot = false
+	var start_size: int = config.deck_size
+	if config.ascension != null and not asc(config.ascension.level_training):
+		start_size += config.ascension.extra_start_grunts  # (training wheels: one more Grunt in the base game)
+	for i in start_size:
 		deck.append(config.starting_figure)
 		deck_equipment.append(null)
 		deck_finish.append(null)
@@ -568,6 +581,77 @@ func load_saved_run() -> int:
 
 
 ## The run is over (won or lost): it is added to the run history and the save is deleted.
+## Called by Main at the very start of a combat: remembers every run value so Reset / Lizard's Foot can start the fight over.
+func take_combat_snapshot() -> void:
+	if resuming_snapshot:  # a restarted fight keeps the ORIGINAL snapshot
+		resuming_snapshot = false
+		return
+	combat_snapshot = {}
+	for prop in get_property_list():
+		if not (int(prop.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) or SNAPSHOT_SKIP.has(prop.name):
+			continue
+		var value = get(prop.name)
+		if value is Node:
+			continue
+		combat_snapshot[prop.name] = value.duplicate(true) if (value is Array or value is Dictionary) else value
+
+
+## True while the combat on screen can be reset (once per run, base game only).
+func reset_visible() -> bool:
+	return combat != null and not SandboxSetup.active and config.ascension != null and not asc(config.ascension.level_training)
+
+
+func reset_available() -> bool:
+	return reset_visible() and not reset_used and not combat_snapshot.is_empty()
+
+
+## Puts every run value back to the start of this fight; the caller reloads the combat scene.
+func _restore_combat_snapshot() -> void:
+	for prop_name in combat_snapshot:
+		var value = combat_snapshot[prop_name]
+		var current = get(prop_name)
+		if value is Array and current is Array:
+			current.assign(value.duplicate(true))
+		elif value is Dictionary and current is Dictionary:
+			current.clear()
+			current.merge(value.duplicate(true))
+		else:
+			set(prop_name, value)
+	resuming_snapshot = true
+
+
+## The Reset button (confirmed): restarts this combat from the beginning. Returns false if it is not available.
+func reset_combat() -> bool:
+	if not reset_available():
+		return false
+	_restore_combat_snapshot()
+	reset_used = true
+	RunSave.patch("reset_used", true)
+	return true
+
+
+## The Lizard's Foot relic if the run holds it (and is in a real combat), else null.
+func lizards_foot() -> RelicData:
+	if SandboxSetup.active or combat_snapshot.is_empty():
+		return null
+	for relic in relics:
+		if relic.effect != null and relic.effect.restarts_on_loss():
+			return relic
+	return null
+
+
+## Lizard's Foot: the lost fight starts over; the relic is used up (also in the snapshot, so a later Reset cannot bring it back).
+func lizard_restart() -> void:
+	var foot := lizards_foot()
+	_restore_combat_snapshot()
+	if foot == null:
+		return
+	relics.erase(foot)
+	if combat_snapshot.has("relics"):
+		combat_snapshot["relics"].erase(foot)
+	RunSave.drop_relic(foot)
+
+
 func end_run(won: bool) -> void:
 	RunHistory.record_run(self, won)
 	RunSave.delete()

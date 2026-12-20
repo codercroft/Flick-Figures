@@ -75,7 +75,7 @@ func _all() -> void:
 	print("Bumper Duo arena")
 	var duo = load("res://resources/encounters/bumper_duo.tres")
 	var seen_low := {}
-	for level in [0, 5, 6, 8, 12]:
+	for level in [0, 6, 7, 9, 13]:
 		for i in 25:
 			run.start_new_run(level)
 			run.act = 0
@@ -85,7 +85,7 @@ func _all() -> void:
 			node.type = MapNode.Type.ELITE
 			run.node = node
 			run._build_lineup()
-			if level >= 6:
+			if level >= 7:
 				_check(run.arena.display_name == "Corner Posts", "A%d seed %d: Corner Posts (%s)" % [level, i, run.arena.display_name])
 			else:
 				seen_low[run.arena.display_name] = true

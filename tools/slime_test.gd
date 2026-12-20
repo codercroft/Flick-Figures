@@ -122,7 +122,7 @@ func _all() -> void:
 	_check(tiniest >= smallest_r - 0.5, "no piece is smaller than a Small one after blasting them")
 
 	print("Boss Upgrades: three pieces")
-	await _start([], boss, true, 10)
+	await _start([], boss, true, 11)
 	var big = _slimes()[0]
 	await _wall(600)
 	Figure.blast(_main.get_tree(), big.global_position + Vector2(0, 100), 200.0, 50.0, null, null, 0)

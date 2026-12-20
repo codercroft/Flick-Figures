@@ -54,25 +54,25 @@ func _all() -> void:
 	var Setup = load("res://scripts/sandbox_setup.gd")
 
 	print("Data-driven levels")
-	_check(cfg.max_level == cfg.level_names.size() - 1 and cfg.max_level == 13, "max_level follows the list (%d)" % cfg.max_level)
+	_check(cfg.max_level == cfg.level_names.size() - 1 and cfg.max_level == 14, "max_level follows the list (%d)" % cfg.max_level)
 	_check(cfg.level_descriptions.size() == cfg.level_names.size(), "a description for every level")
-	_check(cfg.level_name(5) == "Upgraded Enemies" and cfg.level_name(8) == "Light Pockets" and cfg.level_name(12) == "Double Boss", "names: 5 Upgraded Enemies, 8 Light Pockets, 12 Double Boss")
+	_check(cfg.level_name(6) == "Upgraded Enemies" and cfg.level_name(9) == "Light Pockets" and cfg.level_name(13) == "Double Boss" and cfg.level_name(4) == "No Training Wheels", "names: 4 No Training Wheels, 6 Upgraded Enemies, 9 Light Pockets, 13 Double Boss")
 	_check(cfg.level_name(25) == "Ascension 25", "an undefined level still has a fallback name")
 
 	print("Migration")
 	var AP = load("res://scripts/ascension_progress.gd")
-	_check(AP.migrate_level(4) == 4 and AP.migrate_level(5, 1) == 6 and AP.migrate_level(10, 1) == 12, "version 1 levels: 5+ shift, then 8+ shift")
-	_check(AP.migrate_level(7, 2) == 7 and AP.migrate_level(8, 2) == 9 and AP.migrate_level(12, 2) == 13 and AP.migrate_level(8, 3) == 8, "version 2 levels: 8+ shift up by one")
+	_check(AP.migrate_level(3) == 3 and AP.migrate_level(4) == 5 and AP.migrate_level(5, 1) == 7 and AP.migrate_level(10, 1) == 13, "version 1 levels: 4+ shift, 5+ shift, then 8+ shift")
+	_check(AP.migrate_level(3, 2) == 3 and AP.migrate_level(7, 2) == 8 and AP.migrate_level(8, 2) == 10 and AP.migrate_level(12, 2) == 14 and AP.migrate_level(8, 3) == 9, "version 2 / 3 levels shift")
 	var RH = load("res://scripts/run_history.gd")
 	var old_entry := {"ascension": 6, "won": true}
-	var new_entry := {"ascension": 6, "asc_version": 3, "won": true}
+	var new_entry := {"ascension": 6, "asc_version": 4, "won": true}
 	_check(RH.ascension_label(old_entry, cfg) == "Ascension 6 (old: Fewer Offers)", "old history entry keeps its number and old name")
 	_check(RH.ascension_label(new_entry, cfg) == "Ascension 6", "new entry plain")
 
 	print("Upgrade rolls (Upgraded Enemies)")
 	var bumper = load("res://resources/figures/bumper.tres")
 	var grunt = load("res://resources/figures/grunt.tres")
-	run.start_new_run(5)
+	run.start_new_run(6)
 	for act in 3:
 		run.act = act
 		var tier1 := 0
@@ -101,7 +101,7 @@ func _all() -> void:
 
 	print("Level 1 gives no upgrade tiers")
 	var upgraded := 0
-	for ascension in [1, 4]:
+	for ascension in [1, 5]:
 		run.start_new_run(ascension)
 		run.act = 2
 		for i in 40:
@@ -114,8 +114,8 @@ func _all() -> void:
 				var g = run.enemy_gear[gi]
 				if g.upgrade.x >= 0 and g.upgrade != Vector2i(-1, 0) and g.upgrade != run.enemy_forced_upgrade[gi]:  # (an encounter's forced upgrade, e.g. Downula's Ghost, is not a rolled one)
 					upgraded += 1
-	_check(upgraded == 0, "no enemy upgrades at levels 1-4 over 80 act 3 elite lineups (%d)" % upgraded)
-	run.start_new_run(5)
+	_check(upgraded == 0, "no enemy upgrades at levels 1-5 over 80 act 3 elite lineups (%d)" % upgraded)
+	run.start_new_run(6)
 	run.act = 2
 	run.first_combat_played = true
 	for i in 80:
@@ -127,7 +127,7 @@ func _all() -> void:
 		for g in run.enemy_gear:
 			if g.upgrade.x >= 0:
 				upgraded += 1
-	_check(upgraded > 0, "level 5 enemies do carry upgrades (%d)" % upgraded)
+	_check(upgraded > 0, "level 6 enemies do carry upgrades (%d)" % upgraded)
 
 	print("Skull-o-tron: any pin contact breaks an arm at once")
 	var skull = load("res://resources/figures/boss_skull_o_tron.tres")
@@ -188,9 +188,9 @@ func _all() -> void:
 
 	print("Light Pockets and drop counters")
 	var run2 = root.get_node("RunManager")
-	run2.start_new_run(7)
-	var normal_slots: int = run2.power_slot_count()
 	run2.start_new_run(8)
+	var normal_slots: int = run2.power_slot_count()
+	run2.start_new_run(9)
 	_check(run2.power_slot_count() == normal_slots - 1 and run2.powers.size() == normal_slots - 1, "Light Pockets: one fewer power slot (%d)" % run2.power_slot_count())
 	run2.start_new_run(0)
 	var rc = run2.config.rewards

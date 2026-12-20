@@ -6,9 +6,10 @@ extends RefCounted
 const PATH := "user://ascension.json"
 ## Version 2: a new level 5 ("Upgraded Enemies") was inserted, so an older save's level 5 or higher is shifted up by one.
 ## Version 3: a new level 8 ("Light Pockets") was inserted: a version 2 save's level 8 or higher is shifted up by one.
-const VERSION := 3
+## Version 4: a new level 4 ("No Training Wheels") was inserted: a version 3 save's level 4 or higher is shifted up by one.
+const VERSION := 4
 const FIRST_SHIFTED_LEVEL := 5  # (the version 1 -> 2 insertion)
-const SHIFT_FROM := {1: 5, 2: 8}  # saved version -> the first level its next insertion shifted
+const SHIFT_FROM := {1: 5, 2: 8, 3: 4}  # saved version -> the first level its next insertion shifted
 
 static var _unlocked := 0
 static var _loaded := false

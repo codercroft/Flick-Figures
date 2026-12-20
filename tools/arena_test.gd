@@ -82,7 +82,7 @@ func _all() -> void:
 	_check(repeats == 0, "never the same arena twice in a row")
 
 	print("Ascension 12 odds")
-	run.start_new_run(13)
+	run.start_new_run(14)
 	for act in 3:
 		run.act = act
 		run.easy_start = false

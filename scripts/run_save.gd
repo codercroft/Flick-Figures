@@ -37,6 +37,7 @@ static func save(run, pending_node := -1) -> void:
 		"money": run.money,
 		"money_spent": run.money_spent,
 		"first_combat_played": run.first_combat_played,
+		"reset_used": run.reset_used,
 		"hat_man": run.hat_man,
 		"shrine_pending": run.shrine_pending,
 		"power_drop_chance": run.power_drop_chance,
@@ -90,6 +91,27 @@ static func set_pending(node_id: int) -> void:
 		file.store_string(JSON.stringify(data, "\t"))
 
 
+## Edits one key of the saved file (the Reset button was used: quitting and continuing must not give it back).
+static func patch(key: String, value) -> void:
+	var data := _read()
+	if data.is_empty():
+		return
+	data[key] = value
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(data, "\t"))
+
+
+## Takes a relic out of the saved file (Lizard's Foot was used up).
+static func drop_relic(relic: Resource) -> void:
+	var data := _read()
+	if data.is_empty():
+		return
+	var list: Array = data.get("relics", [])
+	list.erase(_path(relic))
+	patch("relics", list)
+
+
 ## Loads the saved run into `run`. Returns the pending node id (-1 = none), or -2 if there is no usable save.
 static func load_into(run) -> int:
 	var data := _read()
@@ -105,6 +127,7 @@ static func load_into(run) -> int:
 	run.money = int(data.get("money", 0))
 	run.money_spent = int(data.get("money_spent", 0))
 	run.first_combat_played = bool(data.get("first_combat_played", true))
+	run.reset_used = bool(data.get("reset_used", false))
 	run.hat_man = int(data.get("hat_man", 0))
 	run.shrine_pending = int(data.get("shrine_pending", 0))
 	run.power_drop_chance = float(data.get("power_drop_chance", run.config.rewards.drop_start_chance))
