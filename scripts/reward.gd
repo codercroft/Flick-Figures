@@ -33,6 +33,7 @@ func _ready() -> void:
 	if RunManager.harder_note != "" and RunManager.node != null and RunManager.node.type != MapNode.Type.EVENT:
 		earned_label.text += "\n" + RunManager.harder_note  # the harder fight's bonus
 	_next_step()
+	Tutorial.tip(self, "reward", "Pick one: figures join your team, upgrades make one of them stronger.")
 
 
 func _earned_text() -> String:
@@ -157,6 +158,7 @@ func _on_replace_chosen(slot: int) -> void:
 
 ## Boss: pick 1 of N relics you don't have yet.
 func _show_relic_choices() -> void:
+	Tutorial.tip(self, "relic", "Relics work by themselves for the rest of the run. See them in the Inventory.")
 	var choices: Array[RelicData] = []
 	if _relic_step.get("elite", false):  # act 3 elites: N random new relics (never Boss ones)
 		choices = RunManager.random_new_relics(int(_relic_step.get("count", 3)))

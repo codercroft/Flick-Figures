@@ -6,7 +6,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await create_timer(0.3).timeout
-	root.get_node("Analytics").mark_noticed()  # the one-time analytics notice would hide the bars
+	root.get_node("Analytics").mark_noticed()  # the one-time notices would hide the bars
+	load("res://scripts/tutorial.gd").answer_offer(true, true)
 	var menu = load("res://scenes/main_menu.tscn").instantiate()
 	root.add_child(menu)
 	for i in 3:

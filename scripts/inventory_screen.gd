@@ -78,7 +78,9 @@ func _ready() -> void:
 		button.custom_minimum_size = Vector2(0.0, 110.0)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 36)
-		button.pressed.connect(_select_tab.bind(i))
+		button.pressed.connect(func() -> void:
+			_select_tab(i)
+			_tab_tip(i))
 		tab_row.add_child(button)
 		_tab_buttons.append(button)
 
@@ -144,6 +146,7 @@ func open(tab := 0, selected = null) -> void:
 	_selected_tile = -1
 	refresh()
 	_select_tab(clampi(tab, 0, TAB_NAMES.size() - 1))
+	_tab_tip(clampi(tab, 0, TAB_NAMES.size() - 1))
 	_details.text = "Tap a figure to see all about it."
 	_set_item_icon(null)
 	_tree_view.hide()
@@ -152,6 +155,14 @@ func open(tab := 0, selected = null) -> void:
 	_unequip_button.hide()
 	if selected is RelicData:
 		_details.text = _relic_text(selected)
+
+
+## The one-time tip for a tab (above the Inventory overlay).
+func _tab_tip(tab: int) -> void:
+	var tips := ["Drag equipment onto figures. Each figure wears one item.", "Powers are used in a fight. Discard one here to make room.",
+			"Relics work by themselves for the rest of the run."]
+	if tab < tips.size():
+		Tutorial.tip(RunInfo, "inventory_%d" % tab, tips[tab], 110)
 
 
 func refresh() -> void:

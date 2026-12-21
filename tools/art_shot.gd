@@ -51,6 +51,16 @@ func _run() -> void:
 		root.add_child(main)
 		current_scene = main
 		await create_timer(0.9).timeout
+	elif what == "tutorial":
+		root.get_node("Analytics").mark_noticed()
+		load("res://scripts/tutorial.gd").start(self)
+		await create_timer(1.6).timeout
+	elif what == "tutorialoffer":
+		root.get_node("Analytics").mark_noticed()
+		var menu = load("res://scenes/main_menu.tscn").instantiate()
+		root.add_child(menu)
+		current_scene = menu
+		await create_timer(0.6).timeout
 	elif what == "bossinfo" or what == "mapboss":
 		run.start_new_run(11)
 		var scene = load("res://scenes/map.tscn").instantiate()

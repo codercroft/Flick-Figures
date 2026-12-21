@@ -229,7 +229,7 @@ func refresh() -> void:
 	var where := _where_text()
 	_act_label.text = where.replace("  ", " · ").to_upper()
 	var level := SandboxSetup.ascension if SandboxSetup.active else RunManager.ascension
-	_asc_tag.visible = level > 0 or SandboxSetup.active
+	_asc_tag.visible = (level > 0 or SandboxSetup.active) and not Tutorial.active
 	_asc_label.text = "A%d" % level
 	_money_label.text = "" if SandboxSetup.active else "$ %d" % RunManager.money
 	_money_label.get_parent().visible = not SandboxSetup.active
@@ -239,6 +239,8 @@ func refresh() -> void:
 ## "Act 2/3  Row 4  A5": the act, the map row you are on (the node being played, else the last one you finished)
 ## and the Ascension level.
 func _where_text() -> String:
+	if Tutorial.active:
+		return "TUTORIAL"
 	if SandboxSetup.active:
 		return "SANDBOX  Act %d" % (SandboxSetup.act + 1)
 	var text := "Act %d/%d" % [RunManager.act + 1, RunManager.config.acts]

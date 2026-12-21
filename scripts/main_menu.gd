@@ -68,8 +68,11 @@ func _ready() -> void:
 		UiStyle.reopen_settings = false
 		_show_settings()
 	MusicManager.set_music_state(0, MusicManager.MENU)
+	Tutorial.load_flags()
 	if not Analytics.asked:
 		_show_consent()  # first launch with run analytics: one-time notice
+	elif not Tutorial.asked:
+		_show_tutorial_offer()  # first launch: "Play the tutorial?"
 
 
 # --- The six bars ------------------------------------------------------------------------
@@ -145,6 +148,10 @@ func _build_bars() -> void:
 	for i in entries.size():
 		_refresh_bar(i)
 		_layout_bar.call_deferred(i)
+	var how := UiStyle.pill("How to play", true, func() -> void: Tutorial.start(get_tree()))  # replays the tutorial any time
+	how.size = Vector2(340.0, 84.0)
+	how.position = Vector2(BAR_LEFT + bar_width * 0.5 - how.size.x * 0.5, BAR_CENTERS[5] + bar_height * 0.5 + 40.0)
+	_bars.add_child(how)
 
 
 ## The tappable area covers the label pill, the bar and a little padding (the pill's height changes with the text size).
@@ -346,6 +353,15 @@ func _show_settings(scroll_to := 0) -> void:
 	share.toggled.connect(func(on: bool): Analytics.set_consent(on))
 	_page.add_child(share)
 	_label(CONSENT_TEXT, 28, UiStyle.INK_SOFT)
+	var tips := CheckButton.new()  # the one-time tips in a real run
+	tips.text = "Show tips"
+	tips.button_pressed = Tutorial.tips_on
+	tips.custom_minimum_size = Vector2(button_width, 90.0)
+	tips.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tips.add_theme_font_size_override("font_size", 40)
+	tips.toggled.connect(func(on: bool): Tutorial.set_tips(on))
+	_page.add_child(tips)
+	_button("Replay tutorial", SECONDARY, func() -> void: Tutorial.start(get_tree()))
 	_label("Text size", 36, UiStyle.INK_SOFT)
 	var sizes := GridContainer.new()  # 4 choices, two per row so the words never get squeezed
 	sizes.columns = 2
@@ -392,8 +408,34 @@ func _show_consent() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_page.add_child(spacer)
 	_label(NOTICE_TEXT, 40, UiStyle.INK, true)
-	_button("OK", INK, func() -> void: Analytics.mark_noticed(); _show_main())
+	_button("OK", INK, func() -> void:
+		Analytics.mark_noticed()
+		if Tutorial.asked:
+			_show_main()
+		else:
+			_show_tutorial_offer())
 	_button("Settings", SECONDARY, func() -> void: Analytics.mark_noticed(); _show_settings())
+
+
+## First launch: "Play the tutorial?" (Yes / Skip, and Skip without tips). Both answers are saved.
+func _show_tutorial_offer() -> void:
+	_clear()
+	_scroll_page()
+	_title()
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page.add_child(spacer)
+	_label("Play the tutorial?", 56, UiStyle.INK, true)
+	_label("A short practice fight (2 minutes): flick, knock enemies off, bank shots. You can replay it any time from Settings.", 34, UiStyle.INK_SOFT)
+	_button("Yes, play it", INK, func() -> void:
+		Tutorial.answer_offer(false, true)
+		Tutorial.start(get_tree()))
+	_button("Skip", SECONDARY, func() -> void:
+		Tutorial.answer_offer(true, true)
+		_show_main())
+	_button("Skip, no tips", SECONDARY, func() -> void:
+		Tutorial.answer_offer(true, false)
+		_show_main())
 
 
 ## Applies the chosen text size at once (theme, every tracked control) and rebuilds the page so its own layout re-measures.

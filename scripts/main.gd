@@ -108,6 +108,7 @@ var turret_may_fire := false
 var _settling := false
 
 var _top_bar := TopBar.new()
+var _tutorial  # (a TutorialDirector, untyped to avoid a script cycle)  # the tutorial fight's script (Tutorial.active only)
 var sandbox: SandboxPanel  # Sandbox mode only (SandboxSetup.active)
 var _manual_enemy := false  # Sandbox "AI off": the user is flicking the enemy side this turn
 
@@ -165,11 +166,15 @@ const BOTTOM_UI_HEIGHT := 250.0
 
 
 func _ready() -> void:
+	if Tutorial.active:
+		Tutorial.fill_entries(board.board_rect, board.deck_rect)  # (the tutorial fight: 3 Grunts each side, see Tutorial)
 	if not SandboxSetup.active:
 		RunManager.take_combat_snapshot()  # (Reset button / Lizard's Foot start the fight over from this)
 	RunManager.combat = self
 	if not SandboxSetup.active:
 		MusicManager.set_music_state(RunManager.act + 1, _music_context())
+	elif Tutorial.active:
+		MusicManager.set_music_state(1, MusicManager.COMBAT)
 	add_child(_top_bar)
 	var insets := SafeArea.insets()
 	ui.apply_bottom_inset(insets.bottom)
@@ -211,7 +216,7 @@ func _ready() -> void:
 		banner.append("Hit his stomach %d times, or knock both hands off the table" % RunManager.fat_man_hits_needed)
 	if not banner.is_empty():
 		ui.show_banner(banner, Color(1.0, 0.82, 0.25) if (RunManager.encounter_name != "" or boss_fight) else Color.WHITE)
-	_fit_world(TopBar.height(), maxf(BOTTOM_UI_HEIGHT, ui.bottom_height() - insets.bottom + 33.0) + insets.bottom + (SandboxPanel.STRIP_RESERVE * UiStyle.text_scale if SandboxSetup.active else 0.0))
+	_fit_world(TopBar.height(), maxf(BOTTOM_UI_HEIGHT, ui.bottom_height() - insets.bottom + 33.0) + insets.bottom + (SandboxPanel.STRIP_RESERVE * UiStyle.text_scale if SandboxSetup.active and not Tutorial.active else 0.0))
 	_spawn_players()
 	_spawn_enemies()
 	if SandboxSetup.active:
@@ -244,7 +249,14 @@ func _ready() -> void:
 	else:
 		_start_player_turn()
 	_place_opening_turrets()
-	if SandboxSetup.active:
+	if not RunManager.powers.is_empty() and RunManager.powers.any(func(power): return power != null):
+		Tutorial.tip(self, "powers", "Tap a power to use it. It does not use up your turn.")
+	if Tutorial.active:
+		ui.power_bar.hide()  # (no powers in the tutorial)
+		_tutorial = TutorialDirector.new()
+		add_child(_tutorial)
+		_tutorial.setup(self)
+	elif SandboxSetup.active:
 		sandbox = SandboxPanel.new()
 		add_child(sandbox)
 		sandbox.setup(self)
@@ -329,6 +341,8 @@ func _physics_process(_delta: float) -> void:
 func _compute_hint() -> String:
 	if _state == State.GAME_OVER or RunInfo.is_open:
 		return ""
+	if _tutorial != null:
+		return _tutorial.prompt()
 	if _state == State.PLAYER_TURN or _state == State.AIMING:
 		if _spraying:
 			return ""
@@ -1226,7 +1240,7 @@ func _run_enemy_turn() -> void:
 		await get_tree().physics_frame  # the AI shape-casts in the physics space
 		if serial != _turn_serial:
 			return
-		var choice := ai.choose_flick(_flick_candidates(), _targets(), board.get_table_rect(), max_flick_force)
+		var choice: Dictionary = _tutorial.enemy_choice() if _tutorial != null else ai.choose_flick(_flick_candidates(), _targets(), board.get_table_rect(), max_flick_force)
 		await get_tree().create_timer(enemy_think_time).timeout
 		if serial != _turn_serial:
 			return
@@ -2091,7 +2105,7 @@ func _all_figures_resting() -> bool:
 
 
 func _check_game_over() -> bool:
-	if SandboxSetup.active:
+	if SandboxSetup.active and not Tutorial.active:
 		return false  # the sandbox never ends: no rewards, no run end
 	if _state == State.GAME_OVER:
 		return true  # (already ended, e.g. the Mad Creator fell mid-turn: the turn loops that check later must not end it twice)
@@ -2144,6 +2158,11 @@ func _music_context() -> String:
 func _end_game(won: bool) -> void:
 	_state = State.GAME_OVER
 	turret_side = -1
+	if _tutorial != null:  # the tutorial fight: no income, rewards, history or run end
+		if won:
+			AudioManager.play_fanfare()
+		_tutorial.finished(won)
+		return
 	if not won and RunManager.lizards_foot() != null:  # Lizard's Foot: the loss is undone, the fight starts over
 		var foot_lines: Array[String] = ["Lizard's Foot!", "The fight starts over."]
 		ui.show_banner(foot_lines, Color(0.55, 0.9, 0.4))
@@ -3110,7 +3129,7 @@ func _resume_player_turn() -> void:
 
 ## The small line under the turn label: which combat, plus any power waiting to take effect.
 func _update_status() -> void:
-	var text := RunManager.progress_text()
+	var text := "Practice fight" if Tutorial.active else RunManager.progress_text()
 	if flick_boost > 1.0:
 		text += "  |  Super Flick ready"
 	if extra_turns > 0:

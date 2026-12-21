@@ -16,6 +16,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(frame)
 	start()
+	Tutorial.tip(self, "event", "Events are one-time choices. Some cost you something, some pay off.")
 
 
 ## Override: build the first screen of the event.

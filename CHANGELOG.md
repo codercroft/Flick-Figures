@@ -4,6 +4,12 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21 (7): Tutorial and first-visit tips
+
+- TUTORIAL: first launch asks "Play the tutorial?" (Yes / Skip / Skip, no tips); replay from Settings or the menu's "How to play". A short scripted fight on a Practice Table (3 Grunts vs 3 Grunts, walls to bank off) with hint-bar steps and a pointing hand: flick, knock enemies off, greyed-out cycle, the enemy's one gentle flick, bank shot, win. Skip button at every step; saved as done when finished or skipped. Not a run: no history, analytics, saves or unlocks (uses the sandbox plumbing).
+- TIPS: one-time dismissible tips for the map, rewards, relics, shop, events, powers and the Inventory tabs; Settings > "Show tips" turns them off ("Skip, no tips" does it at the offer). Deviation: map tip says star = elite, chest = treasure (the real icons).
+- Test `tools/tutorial_test.gd`; STATE.md "Tutorial and tips".
+
 ## 2026-12-21 (6): Boss info panel
 
 - Map boss node: "TAP TO VIEW" pill; tapping the icon or label opens a Boss Info panel (name, art in its map colour, HOW TO WIN, RULES, TIP, Boss Upgrades changes when active; both bosses in Double Boss). Same panel from the map overlay's boss. Text for all 9 bosses in `BossInfo`, numbers from real data. Deviation: the boss icon no longer enters the fight; a reachable boss gets a "Fight the boss" button in the panel.

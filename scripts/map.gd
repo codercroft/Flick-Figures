@@ -54,6 +54,7 @@ func _ready() -> void:
 	buttons.add_theme_constant_override("separation", 16)
 	column.add_child(buttons)
 	_scroll_to_position.call_deferred()
+	Tutorial.tip(self, "map", "Pick a path. ? = event, $ = shop, star = elite, chest = treasure. The boss waits at the top: tap it to see its rules.")
 
 
 func _bottom_button(parent: Control, text: String, scene: String) -> Button:

@@ -414,3 +414,7 @@ Mobile game built in Godot 4 with GDScript.
 ## Run analytics (2026-12-21)
 
 - `Analytics` autoload: opt-OUT (on by default, Settings toggle, one-time notice). New things worth recording call `Analytics.offered/picked/flag/...` (see STATE.md "Run analytics" for hooks and JSON). Endpoint in `config/analytics.cfg`; tests set `Analytics.endpoint_override = ""` so nothing is ever posted. Never send anything from the sandbox or when `consent` is off.
+
+## Tutorial and tips (2026-12-21)
+
+- `Tutorial` (static flags + `tip()`), `TutorialDirector` (the scripted fight; Main adds it when `Tutorial.active`, which also sets `SandboxSetup.active`). A new screen that deserves a first-visit tip calls `Tutorial.tip(self, "key", "one line")`. Tests: `tools/tutorial_test.gd`; tests that open the menu must answer the offer first (`Tutorial.answer_offer`).

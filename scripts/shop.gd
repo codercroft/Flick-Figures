@@ -21,6 +21,7 @@ func _ready() -> void:
 	title = frame.title
 	money_label = frame.subtitle
 	_show_offers()
+	Tutorial.tip(self, "shop", "Spend your money on figures, relics, powers and gear. Leave when you are done.")
 
 
 func _show_offers(message := "") -> void:
