@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="DemoScript" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/demo/demo_script.gd" id="s1"]
+[ext_resource type="Script" path="res://scripts/demo/demo_placement.gd" id="s2"]
+[ext_resource type="Script" path="res://scripts/demo/demo_action.gd" id="s3"]
+[ext_resource type="Resource" path="res://resources/figures/slippery_jim.tres" id="f0"]
+[ext_resource type="Resource" path="res://resources/figures/grunt.tres" id="f1"]
+[ext_resource type="Resource" path="res://resources/figures/powerhouse.tres" id="f2"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("s2")
+figure = ExtResource("f0")
+team = 1
+position = Vector2(700, 120)
+ability_values = {"stacks": 2}
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("s2")
+figure = ExtResource("f1")
+team = 0
+position = Vector2(520, 420)
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("s2")
+figure = ExtResource("f1")
+team = 0
+position = Vector2(640, 450)
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("s2")
+figure = ExtResource("f2")
+team = 0
+position = Vector2(820, 560)
+
+[sub_resource type="Resource" id="a0"]
+script = ExtResource("s3")
+time = 0.6
+kind = 0
+actor = 1
+target_actor = 0
+power = 0.0
+arrive_speed = 300
+
+[sub_resource type="Resource" id="a1"]
+script = ExtResource("s3")
+time = 2.6
+kind = 0
+actor = 2
+target_actor = 0
+power = 0.0
+arrive_speed = 300
+
+[sub_resource type="Resource" id="a2"]
+script = ExtResource("s3")
+time = 5.0
+kind = 0
+actor = 3
+target_actor = 0
+power = 0.0
+arrive_speed = 450
+
+[resource]
+script = ExtResource("s1")
+arena_size = Vector2(900, 640)
+loop_seconds = 9.0
+placements = Array[ExtResource("s2")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3")])
+actions = Array[ExtResource("s3")]([SubResource("a0"), SubResource("a1"), SubResource("a2")])
+caption = "Strip his stacks with small hits, then go big"

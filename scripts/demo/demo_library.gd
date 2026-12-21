@@ -18,6 +18,16 @@ static func script_for(figure: FigureData) -> DemoScript:
 	return fallback()
 
 
+## A boss's demo: resources/demos/<boss file name>.tres (boss_the_wall.tres...), or null when there is none.
+static func script_for_boss(boss: BossData) -> DemoScript:
+	var path := DIR + boss.resource_path.get_file().get_basename() + ".tres"
+	if ResourceLoader.exists(path):
+		var loaded = load(path)
+		if loaded is DemoScript:
+			return loaded
+	return null
+
+
 static func _path(figure: FigureData) -> String:
 	return DIR + figure.resource_path.get_file().get_basename() + ".tres"
 

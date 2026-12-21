@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21 (8): Boss demos
+
+- Every boss has a looping live demo (6-10 s) in the Boss Info panel (map "TAP TO VIEW") and on its Compendium page, run by the same `DemoView` / `DemoStage` / `DemoScript` system as the figure demos with the REAL boss figures and rules: The Wall creeps then an end piece is knocked off; a Sniper shot and a light bowl; Slippery Jim's stacks (2 in the demo) then a hit while bare; Trangle spin and corner push; Slime split; Expandler aura x1.1, a broken glass panel and a push out through the gap; Skull-o-tron arm breaking; Mad Creator's box (weak walls in the demo), a broken wall and the Creator knocked off; Fat Man grab, a hard hit on the hand drops the figure, two stomach hits (7 -> 5).
+- Files `resources/demos/boss_<boss file name>.tres` (made by `tools/boss_demo/make_boss_demos.py`, tuned with `tools/boss_demo_test.gd`). New: `DemoLibrary.script_for_boss`, `DemoView.show_boss` (table scaled to the panel width), `DemoScript` flags (`back_wall`, `glass_edges`, `creator_box`, `fat_man`, ...), `DemoAction` kinds CREEP / ENEMY_TURN_DONE / FAT_GRAB, `DemoPlacement.ability_values`, and `DemoStage` boss machinery (glass, Creator box, Fat Man stomach and hands, `enemy_turns_done`).
+- Double Boss: the Boss Info panel gets one tab per boss (one demo at a time). During a real fight no demo is built (the boss tile stays).
+- Deviation: demo tweaks (Jim 2 stacks, Creator walls 150 health, a table without the stomach's throw) keep the demos short; grunts sometimes fall off after a bounce. Fat Man's throw is not shown.
+- Test `tools/boss_demo_test.gd` (all nine run a full loop, key rules fire, restart, hide stops, card embeds a demo, none in a fight).
+
 ## 2026-12-21 (7): Tutorial and first-visit tips
 
 - TUTORIAL: first launch asks "Play the tutorial?" (Yes / Skip / Skip, no tips); replay from Settings or the menu's "How to play". A short scripted fight on a Practice Table (3 Grunts vs 3 Grunts, walls to bank off) with hint-bar steps and a pointing hand: flick, knock enemies off, greyed-out cycle, the enemy's one gentle flick, bank shot, win. Skip button at every step; saved as done when finished or skipped. Not a run: no history, analytics, saves or unlocks (uses the sandbox plumbing).

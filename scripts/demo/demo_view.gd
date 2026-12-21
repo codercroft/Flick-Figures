@@ -23,6 +23,8 @@ var _buttons := HBoxContainer.new()
 var _stage: DemoStage
 var _script: DemoScript
 var _building := false
+var _boss: BossData  # set = a boss demo (bigger table, scaled to the panel width)
+var _holder: Control
 
 
 func _ready() -> void:
@@ -31,6 +33,8 @@ func _ready() -> void:
 	holder.custom_minimum_size = Vector2(0.0, view_height)
 	holder.clip_contents = true
 	add_child(holder)
+	_holder = holder
+	holder.resized.connect(_fit_height)
 	_viewport.world_2d = World2D.new()  # its own physics space, so a demo never touches anything else
 	_viewport.disable_3d = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -69,11 +73,34 @@ func _ready() -> void:
 func show_figure(figure: FigureData, state := Vector2i(-1, 0)) -> void:
 	_figure = figure
 	_state = state
+	_boss = null
 	_script = DemoLibrary.script_for(figure)
 	_caption.text = _script.caption
 	_build_buttons()
 	_stop()
 	_refresh()
+
+
+## Shows the demo of a boss (resources/demos/boss_<name>.tres). Does nothing visible when the boss has no script.
+func show_boss(boss: BossData) -> void:
+	_boss = boss
+	_figure = boss.badge_figure()
+	_state = Vector2i(-1, 0)
+	_script = DemoLibrary.script_for_boss(boss)
+	if _script == null:
+		_script = DemoLibrary.fallback()
+	_caption.text = _script.caption
+	_build_buttons()
+	_fit_height()
+	_stop()
+	_refresh()
+
+
+## A boss table is big: the picture is as wide as the panel and as tall as the table's shape needs.
+func _fit_height() -> void:
+	if _boss == null or _script == null or _holder == null or _holder.size.x < 50.0:
+		return
+	_holder.custom_minimum_size.y = _holder.size.x * _script.arena_size.y / _script.arena_size.x
 
 
 func _build_buttons() -> void:
@@ -118,7 +145,7 @@ func _start() -> void:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_stage = DemoStage.new()
 	_viewport.add_child(_stage)
-	_stage.start(_script, _figure, _state)
+	_stage.start(_script, null if _boss != null else _figure, _state, _boss)
 	_stage.finished.connect(_on_finished)
 	_building = false
 

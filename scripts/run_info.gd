@@ -96,9 +96,25 @@ func open_boss_info(on_fight := Callable()) -> void:
 	var second := RunManager.second_boss()
 	if second != null:
 		bosses.append(second)
+	var views: Array[Control] = []
 	for boss in bosses:
 		if boss != null:
-			stack.add_child(BossInfoView.make(boss))
+			views.append(BossInfoView.make(boss))
+	if views.size() > 1:
+		# Double Boss: a tab per boss, so only one demo plays at a time.
+		var tabs := HBoxContainer.new()
+		tabs.add_theme_constant_override("separation", 12)
+		stack.add_child(tabs)
+		for i in views.size():
+			var pill := UiStyle.pill(bosses[i].display_name, i != 0, func() -> void:
+				for j in views.size():
+					views[j].visible = j == i)
+			pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tabs.add_child(pill)
+		for i in views.size():
+			views[i].visible = i == 0
+	for view in views:
+		stack.add_child(view)
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 16)
 	column.add_child(bottom)

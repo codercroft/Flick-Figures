@@ -8,3 +8,5 @@ extends Resource
 ## White ring = your side, red ring = the enemy side.
 @export_enum("Player", "Enemy") var team := 1
 @export var position := Vector2(280.0, 200.0)
+## Exact ability numbers for this figure in this demo (for example Slippery Jim's `stacks`), like EncounterEnemy.ability_values.
+@export var ability_values := {}

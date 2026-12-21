@@ -5,13 +5,13 @@ extends VBoxContainer
 
 
 ## `upgrades`: "active" = only when the run's Ascension has Boss Upgrades on, "always" = always (the Compendium), "never".
-static func make(boss: BossData, upgrades := "active") -> BossInfoView:
+static func make(boss: BossData, upgrades := "active", demo := true) -> BossInfoView:
 	var view := BossInfoView.new()
-	view.build(boss, upgrades)
+	view.build(boss, upgrades, demo)
 	return view
 
 
-func build(boss: BossData, upgrades: String) -> void:
+func build(boss: BossData, upgrades: String, demo := true) -> void:
 	add_theme_constant_override("separation", 14)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var cfg: AscensionConfig = RunManager.config.ascension
@@ -30,6 +30,11 @@ func build(boss: BossData, upgrades: String) -> void:
 	header.add_child(names)
 	names.add_child(NameFit.label(boss.display_name, 52, UiStyle.INK))
 	names.add_child(NameFit.label("Boss, act %d" % _act_of(boss), 32, UiStyle.INK_SOFT))
+	# A looping live demo of the boss's key mechanic (never during a real fight: the picture above stays then).
+	if demo and (RunManager.combat == null or RunManager.combat is DemoStage):
+		var view := DemoView.new()
+		view.show_boss(boss)
+		add_child(view)
 	_section("HOW TO WIN", [info.win])
 	var rules: Array = info.rules
 	if not rules.is_empty():

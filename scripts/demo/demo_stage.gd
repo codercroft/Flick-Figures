@@ -26,6 +26,9 @@ var _enemy_cycle: Array = []
 var _flicker: Figure
 var _enemy_turns_taken := 99
 var enemy_spray_seconds := 1.6
+var enemy_turns_done := 0  # The Expandler's aura grows with it (see ENEMY_TURN_DONE)
+var fat_man: FatMan
+var creator_box: CreatorBox
 
 var demo: DemoScript
 var figures: Array[Figure] = []  # by placement index (freed figures turn invalid)
@@ -52,19 +55,40 @@ func _exit_tree() -> void:
 
 
 ## `subject` is the figure the demo is about; `upgrade_state` = (path, tier) preview for it ((-1, 0) = none).
-func start(script: DemoScript, subject: FigureData, upgrade_state := Vector2i(-1, 0)) -> void:
+func start(script: DemoScript, subject: FigureData, upgrade_state := Vector2i(-1, 0), boss: BossData = null) -> void:
 	demo = script
 	_upgrade_state = upgrade_state
 	board.board_rect = Rect2(Vector2.ZERO, script.arena_size)
 	board.deck_rect = Rect2(Vector2(0.0, script.arena_size.y), Vector2(script.arena_size.x, 1.0))
 	arena = Arena.new()
 	add_child(arena)
-	arena.build(script.arena, board.board_rect)
+	arena.build(script.arena, board.board_rect, script.back_wall)
+	if script.glass_edges:
+		arena.add_glass_edges(script.arena_size, 3, 3, script.glass_hits)
 	add_child(_root)
 	for placement in script.placements:
 		var data: FigureData = subject if placement.is_subject else placement.figure
 		var upgrades: Array = RunManager.owned_upgrades(data, upgrade_state) if placement.is_subject and upgrade_state.x >= 0 else []
-		figures.append(_spawn(data, placement.team, placement.position, upgrades))
+		var spawned := _spawn(data, placement.team, placement.position, upgrades)
+		for key in placement.ability_values:
+			spawned.ability.set(key, placement.ability_values[key])
+		figures.append(spawned)
+	if script.creator_box and boss != null and script.creator_actor < figures.size():
+		creator_box = CreatorBox.new()
+		arena.add_child(creator_box)
+		creator_box.build(board.board_rect, boss, figures[script.creator_actor])
+		if script.creator_wall_health > 0.0:
+			for wall in creator_box.walls:
+				wall.health = script.creator_wall_health
+	if script.fat_man and boss != null:
+		fat_man = FatMan.new()
+		arena.add_child(fat_man)
+		fat_man.build(board.board_rect, script.fat_hits)
+		var hand_data: FigureData = boss.fat_hand if boss.fat_hand != null else load("res://resources/figures/fat_hand.tres")
+		for spot in fat_man.hand_spots:
+			var body := _spawn(hand_data, Figure.Team.ENEMY, spot)
+			figures.append(body)
+			fat_man.bind_hand(body)
 	queue_redraw()
 
 
@@ -126,6 +150,9 @@ func _target_of(action: DemoAction) -> Vector2:
 
 
 func _run(action: DemoAction) -> void:
+	if action.kind == DemoAction.Kind.CREEP or action.kind == DemoAction.Kind.ENEMY_TURN_DONE or action.kind == DemoAction.Kind.FAT_GRAB:
+		_run_boss_action(action)
+		return
 	if action.actor < 0 or action.actor >= figures.size() or not _alive(figures[action.actor]):
 		return
 	var figure := figures[action.actor]
@@ -156,6 +183,26 @@ func _run(action: DemoAction) -> void:
 			figure.ability.set_spray(figure, false)
 		DemoAction.Kind.REVERSE:
 			figure.ability.use_reverse(figure, Vector2.ZERO)
+		DemoAction.Kind.CREEP, DemoAction.Kind.ENEMY_TURN_DONE, DemoAction.Kind.FAT_GRAB:
+			pass  # (handled in _run_boss_action: they may have no valid actor)
+
+
+func _run_boss_action(action: DemoAction) -> void:
+	match action.kind:
+		DemoAction.Kind.CREEP:
+			turret_side = Figure.Team.ENEMY
+			for i in figures.size():
+				var enemy := figures[i]
+				if not _alive(enemy) or enemy.data.creep_distance <= 0.0 or (action.actor >= 0 and action.actor != i):
+					continue
+				enemy.launch(Vector2.DOWN * (enemy.data.creep_distance * enemy.linear_damp + enemy.stop_speed) * enemy.mass)
+		DemoAction.Kind.ENEMY_TURN_DONE:
+			enemy_turns_done += 1
+		DemoAction.Kind.FAT_GRAB:
+			if fat_man != null and action.actor >= 0 and action.actor < figures.size() and _alive(figures[action.actor]):
+				turret_side = Figure.Team.ENEMY
+				var list: Array[Figure] = [figures[action.actor]]
+				fat_man._grab(list, board.board_rect)  # (a coroutine: it runs on by itself)
 
 
 ## A tap on the empty table by `figure` (the same choices as Main._tap_empty_board, without the turn bookkeeping).

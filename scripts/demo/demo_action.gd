@@ -8,8 +8,11 @@ extends Resource
 ##  TAP_SELF: tap the actor itself (Magnet's Collapse, Absorber's Spit...).
 ##  SPRAY_START / SPRAY_END: Spitter sprays toward `target` (or `target_actor`).
 ##  REVERSE: Wikka Wat reverses its own movement (`direction` is optional; zero = straight back).
+##  CREEP (bosses): the actor creeps one step toward the deck, like The Wall after an enemy turn (actor -1 = every creeper).
+##  ENEMY_TURN_DONE (bosses): one enemy turn is counted as finished (The Expandler's aura grows).
+##  FAT_GRAB (Fat Man): his nearest hand grabs the placement `actor` (a player figure).
 
-enum Kind { FLICK, TAP, TAP_SELF, SPRAY_START, SPRAY_END, REVERSE }
+enum Kind { FLICK, TAP, TAP_SELF, SPRAY_START, SPRAY_END, REVERSE, CREEP, ENEMY_TURN_DONE, FAT_GRAB }
 
 @export var time := 0.5
 @export var kind := Kind.FLICK
