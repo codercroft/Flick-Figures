@@ -167,7 +167,7 @@ func draw_overlay(figure: Figure) -> void:
 	figure.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 14, Color(0, 0, 0, 0.9))
 	figure.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 	var caption := "flicks at 0" if left > 0 else "FLICKING!"
-	var small := int(figure.radius * 0.28)
+	var small := UiStyle.ts_capped(figure.radius * 0.28)
 	var cw := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, small).x
 	var cat := Vector2(-cw / 2.0, figure.radius * 0.82)
 	figure.draw_string_outline(font, cat, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, small, 8, Color(0, 0, 0, 0.9))

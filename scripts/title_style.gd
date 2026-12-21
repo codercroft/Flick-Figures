@@ -36,3 +36,5 @@ static func _apply(target: Control, variation: StringName, size: int, width: flo
 		target.theme_type_variation = &""  # too small for dots: the normal font, shrunk to fit
 		final_size = maxi(final_size, 28)
 	target.add_theme_font_size_override("font_size", final_size)
+	if width > 0.0:
+		target.set_meta("_ts_fit_width", width)  # the Text size sweeper keeps the scaled title inside this width (UiTheme)

@@ -34,4 +34,4 @@ func draw_overlay(figure: Figure) -> void:
 		return
 	var font := ThemeDB.fallback_font
 	figure.draw_string(font, Vector2(-figure.radius, -figure.radius - 10.0), "x%d" % level, HORIZONTAL_ALIGNMENT_CENTER,
-			figure.radius * 2.0, 26, badge_color)
+			figure.radius * 2.0, UiStyle.ts_capped(26), badge_color)

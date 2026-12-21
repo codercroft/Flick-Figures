@@ -8,14 +8,22 @@ func _run() -> void:
 	await create_timer(0.3).timeout
 	var menu = load("res://scenes/main_menu.tscn").instantiate()
 	root.add_child(menu)
-	await process_frame
+	for i in 3:
+		await process_frame
 	var fails := 0
 	var names := ["Continue", "New Run", "Sandbox", "Compendium", "Run History", "Settings"]
 	var centers := [270.0, 457.0, 651.0, 839.0, 1036.0, 1255.0]
 	for i in 6:
 		var b: Button = menu._bar_buttons[i]
-		if b.text != names[i] or absf(b.position.y + b.size.y * 0.5 - centers[i]) > 1.0 or b.position.x != 487.0:
-			print("FAIL bar ", i, " ", b.text, b.position); fails += 1
+		var pill: PanelContainer = menu._label_pills[i]
+		var word: Label = pill.get_child(0)
+		var bar_top: float = centers[i] - 34.7
+		# the label sits ABOVE the bar, the tap area covers label + bar, the bar itself is where it always was
+		if word.text != names[i] or pill.get_global_rect().end.y > bar_top or b.position.x != 487.0 \
+				or b.position.y > pill.get_global_rect().position.y or b.position.y + b.size.y < centers[i] + 34.7:
+			print("FAIL bar ", i, " ", word.text, b.position, pill.get_global_rect()); fails += 1
+		if absf(pill.get_global_rect().get_center().x - (487.0 + 255.0)) > 1.0:
+			print("FAIL label not centred over bar ", i); fails += 1
 	if not menu._bar_buttons[0].disabled: print("FAIL continue should be disabled"); fails += 1
 	if menu._bars.visible == false: print("FAIL bars hidden"); fails += 1
 	menu._bar_buttons[5].pressed.emit()

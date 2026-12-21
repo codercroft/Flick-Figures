@@ -65,4 +65,4 @@ func _draw() -> void:
 				"locked", false, 0.0, second.map_label, second.map_icon)
 	# "You are here": a marker at the start of the act, or the ringed node.
 	if RunManager.current_node == -1:
-		draw_string(font, Vector2(8.0, size.y - 6.0), "Start of the act", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UiStyle.INK_SOFT)
+		draw_string(font, Vector2(8.0, size.y - 6.0), "Start of the act", HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.ts(24), UiStyle.INK_SOFT)

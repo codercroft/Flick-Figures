@@ -42,8 +42,8 @@ func _draw() -> void:
 	var text := "Locked %d%%" % locked
 	if pending > 0:
 		text += "   +%d%% pending" % pending
-	draw_string(font, Vector2(10.0, 36.0), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20.0, 30, UiStyle.INK)
-	draw_string(font, Vector2(10.0, 142.0), "Pending is lost unless you win this act.", HORIZONTAL_ALIGNMENT_LEFT, size.x - 20.0, 26, UiStyle.INK_SOFT)
+	draw_string(font, Vector2(10.0, 36.0), text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 20.0, UiStyle.ts(30), UiStyle.INK)
+	draw_string(font, Vector2(10.0, 142.0), "Pending is lost unless you win this act.", HORIZONTAL_ALIGNMENT_LEFT, size.x - 20.0, UiStyle.ts(26), UiStyle.INK_SOFT)
 
 
 ## The part of the segment a-b inside (0,0)-size (a diagonal stripe), as [from, to] or [].

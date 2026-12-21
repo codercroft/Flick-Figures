@@ -203,4 +203,4 @@ func draw_overlay(figure: Figure) -> void:
 		figure.draw_line(p + Vector2(-34, 0), p + Vector2(34, 0), marker_color, 3.0)
 		figure.draw_line(p + Vector2(0, -34), p + Vector2(0, 34), marker_color, 3.0)
 		if max_markers > 1:  # the order he visits them
-			figure.draw_string(ThemeDB.fallback_font, p + Vector2(26, -26), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, marker_color)
+			figure.draw_string(ThemeDB.fallback_font, p + Vector2(26, -26), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.ts_capped(30), marker_color)

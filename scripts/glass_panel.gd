@@ -161,7 +161,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, -global_rotation, Vector2.ONE)
 	var font := ThemeDB.fallback_font
 	var text := str(hits_left)
-	var font_size := int(clampf(minf(size.x, size.y) * 0.8, 18.0, 34.0))
+	var font_size := UiStyle.ts_capped(clampf(minf(size.x, size.y) * 0.8, 18.0, 34.0))
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
 	var at := Vector2(-text_size.x / 2.0, font_size * 0.35)
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 6, Color(0.05, 0.15, 0.2, 0.9))

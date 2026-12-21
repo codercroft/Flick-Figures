@@ -75,4 +75,4 @@ func draw_overlay(figure: Figure) -> void:
 	var size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, 40)
 	var at := Vector2(-size.x / 2.0, -figure.radius - 14.0)
 	figure.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 8, Color(0.1, 0.0, 0.15))
-	figure.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(0.95, 0.75, 1.0))
+	figure.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.ts_capped(40), Color(0.95, 0.75, 1.0))

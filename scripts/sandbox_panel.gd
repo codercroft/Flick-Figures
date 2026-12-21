@@ -71,8 +71,9 @@ func _build_toolbar(bottom: float) -> void:
 	_toolbar.anchor_right = 1.0
 	_toolbar.offset_left = 10.0
 	_toolbar.offset_right = -10.0
-	_toolbar.offset_bottom = -(250.0 + bottom + 4.0)
+	_toolbar.offset_bottom = -(maxf(250.0, main.ui.bottom_height() - bottom + 33.0) + bottom + 4.0)
 	_toolbar.offset_top = _toolbar.offset_bottom - 152.0
+	_toolbar.grow_vertical = Control.GROW_DIRECTION_BEGIN  # (a bigger text size makes it taller, upward)
 	_toolbar.add_theme_stylebox_override("panel", _box(Color(0.08, 0.09, 0.13, 0.96)))
 	add_child(_toolbar)
 	var column := VBoxContainer.new()

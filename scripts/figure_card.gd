@@ -19,11 +19,11 @@ var _seal: RaritySeal
 var _tile := 140.0  # side of the picture tile (fixed at setup, never bigger than TILE_MAX)
 var _base_height := 140.0
 var _desc_font: Font
+var _base_font_size := 32
 
 const TILE_MAX := 200.0  # the picture never grows past this, however tall the card gets
 const SEAL_SIZE := 88.0
-const DESC_TOP := 112.0  # description starts below the name row and the pill row
-const DESC_SIZE := 30
+const DESC_SIZE := 30  # (base sizes: everything below is multiplied by the Text size setting, see `UiStyle.ts`)
 
 
 ## `text_override` replaces the default "name + description" layout (the shop adds prices).
@@ -42,13 +42,15 @@ func setup(figure_data: FigureData, card_height: float, text_override := "", fon
 	autowrap_mode = TextServer.AUTOWRAP_OFF
 	clip_text = true
 	add_to_group("keep_case")
+	add_to_group("no_text_scale")  # draws its own text: sizes come from `_s()` / the font override, see below
 	_desc_font = UiStyle.body_font()
 	if _structured:
 		text = ""  # drawn by hand (wrapped, never clipped)
 		tooltip_text = data.description
 	else:
 		text = text_override
-	add_theme_font_size_override("font_size", font_size if font_size > 0 else (DESC_SIZE if _structured else 32))
+	_base_font_size = font_size if font_size > 0 else (DESC_SIZE if _structured else 32)
+	add_theme_font_size_override("font_size", UiStyle.ts(_base_font_size))
 	add_theme_font_override("font", _desc_font)
 	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 		add_theme_color_override(color_name, Color(0, 0, 0, 0))  # (invisible: drawn by hand)
@@ -66,6 +68,9 @@ func setup(figure_data: FigureData, card_height: float, text_override := "", fon
 		_seal.offset_bottom = 14.0 + SEAL_SIZE
 		add_child(_seal)
 	resized.connect(_fit_height)
+	var theme_node = Engine.get_main_loop().root.get_node_or_null("UiTheme")  # live text size changes
+	if theme_node != null:
+		theme_node.text_scale_changed.connect(on_text_scale_changed)
 
 
 func _box(background: Color, _card_height: float, border := UiStyle.INK) -> StyleBoxFlat:
@@ -90,10 +95,10 @@ func _fit_height() -> void:
 	var width := size.x - _text_x() - 24.0
 	var wanted: float
 	if _structured:
-		var lines_height := _desc_font.get_multiline_string_size(data.description, HORIZONTAL_ALIGNMENT_LEFT, width, DESC_SIZE).y
-		wanted = maxf(_base_height, DESC_TOP + lines_height + 18.0)
+		var lines_height := _desc_font.get_multiline_string_size(data.description, HORIZONTAL_ALIGNMENT_LEFT, width, UiStyle.ts(DESC_SIZE)).y
+		wanted = maxf(_base_height, _desc_top() + lines_height + 18.0)
 	else:  # plain text cards (shop, pickers): the wrapped text always fits
-		var plain_size := get_theme_font_size("font_size")
+		var plain_size := UiStyle.ts(_base_font_size)
 		wanted = maxf(_base_height, _desc_font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, plain_size).y + 28.0)
 	if absf(wanted - custom_minimum_size.y) > 1.0:
 		custom_minimum_size.y = wanted
@@ -117,7 +122,7 @@ func _draw_plain_text() -> void:
 		return
 	var x := _text_x()
 	var width := size.x - x - 24.0
-	var font_size := get_theme_font_size("font_size")
+	var font_size := UiStyle.ts(_base_font_size)
 	var block := _desc_font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y
 	var top := maxf((size.y - block) * 0.5, 12.0)
 	draw_multiline_string(_desc_font, Vector2(x, top + _desc_font.get_ascent(font_size)), text, HORIZONTAL_ALIGNMENT_LEFT,
@@ -150,38 +155,58 @@ func _draw() -> void:
 		_draw_placeholder(center, radius)
 	if not _structured:
 		if owned:
-			_pill(Vector2(size.x - 150.0, 10.0), "OWNED", false)
+			_pill(Vector2(size.x - UiStyle.ts(22) * 4.4 - 44.0, 10.0), "OWNED", false)
 		return
 	# Header: name (Doto, shrinks to fit), then the rarity / owned pills, then the wrapped description.
 	var x := _text_x()
 	var title_font := get_theme_font("font", "TitleLabel")
-	var title_size := 38
+	var title_size := UiStyle.ts(38)
 	var room := size.x - x - SEAL_SIZE - 34.0
 	var name_width := title_font.get_string_size(data.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
 	if name_width > room:
 		title_size = maxi(int(title_size * room / name_width), 20)
 		name_width = title_font.get_string_size(data.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
-	draw_string(title_font, Vector2(x, 50.0), data.display_name, HORIZONTAL_ALIGNMENT_LEFT, room, title_size, UiStyle.INK)
-	var after := _pill(Vector2(x, 62.0), data.rarity_name(), true)
+	var name_y := 12.0 + title_size * 0.95
+	draw_string(title_font, Vector2(x, name_y), data.display_name, HORIZONTAL_ALIGNMENT_LEFT, room, title_size, UiStyle.INK)
+	var pill_y := name_y + 12.0
+	var after := _pill(Vector2(x, pill_y), data.rarity_name(), true)
 	if owned:
-		_pill(Vector2(after + 10.0, 62.0), "OWNED", false)
+		_pill(Vector2(after + 10.0, pill_y), "OWNED", false)
 	var width := size.x - x - 24.0
-	draw_multiline_string(_desc_font, Vector2(x, DESC_TOP + _desc_font.get_ascent(DESC_SIZE)), data.description,
-			HORIZONTAL_ALIGNMENT_LEFT, width, DESC_SIZE, -1, UiStyle.INK)
+	var desc_size := UiStyle.ts(DESC_SIZE)
+	draw_multiline_string(_desc_font, Vector2(x, _desc_top() + _desc_font.get_ascent(desc_size)), data.description,
+			HORIZONTAL_ALIGNMENT_LEFT, width, desc_size, -1, UiStyle.INK)
+
+
+## Where the description starts: below the name row (name size) and the pill row (pill size).
+func _desc_top() -> float:
+	var name_y := 12.0 + UiStyle.ts(38) * 0.95  # (when the name shrinks to fit the room it only gets smaller)
+	return name_y + 12.0 + _pill_height() + 10.0
+
+
+func _pill_height() -> float:
+	return UiStyle.ts(22) + 18.0
+
+
+func on_text_scale_changed() -> void:
+	add_theme_font_size_override("font_size", UiStyle.ts(_base_font_size))
+	_fit_height()
+	queue_redraw()
 
 
 ## A small pill drawn by hand (filled ink or outlined); returns its right edge.
 func _pill(at: Vector2, word: String, filled: bool) -> float:
 	var font := UiStyle.body_font(2.0)
 	var text := word.to_upper()
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 34.0
+	var pill_size := UiStyle.ts(22)
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_size).x + 34.0
 	var box := StyleBoxFlat.new()
 	box.set_corner_radius_all(100)
 	box.set_border_width_all(3)
 	box.border_color = UiStyle.INK
 	box.bg_color = UiStyle.INK if filled else Color(1, 1, 1, 0)
-	draw_style_box(box, Rect2(at, Vector2(width, 40.0)))
-	draw_string(font, at + Vector2(0.0, 28.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, 22, UiStyle.ON_INK if filled else UiStyle.INK)
+	draw_style_box(box, Rect2(at, Vector2(width, _pill_height())))
+	draw_string(font, at + Vector2(0.0, 6.0 + pill_size), text, HORIZONTAL_ALIGNMENT_CENTER, width, pill_size, UiStyle.ON_INK if filled else UiStyle.INK)
 	return at.x + width
 
 

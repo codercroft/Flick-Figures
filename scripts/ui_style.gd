@@ -58,13 +58,41 @@ static func load_mode() -> void:
 	var is_night := true
 	if cfg.load(MODE_FILE) == OK:
 		is_night = bool(cfg.get_value("ui", "night", true))
+		text_scale_index = clampi(int(cfg.get_value("ui", "text_size", 0)), 0, TEXT_SCALES.size() - 1)
+		text_scale = TEXT_SCALES[text_scale_index]
 	apply_mode(is_night)
 
 
 static func save_mode() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("ui", "night", night)
+	cfg.set_value("ui", "text_size", text_scale_index)
 	cfg.save(MODE_FILE)
+
+
+## TEXT SIZE (Settings, accessibility). ONE global factor for all UI text: the theme sizes are multiplied by it in
+## `make_theme()`, every explicit `font_size` override is multiplied by `UiTheme` (its sweeper), and hand-drawn text
+## uses `ts()` / `ts_capped()`. Index into TEXT_SCALES; saved with the day / night mode.
+const TEXT_SCALES := [1.0, 1.15, 1.3, 1.5]
+const TEXT_SCALE_NAMES := ["Normal", "Large", "Larger", "Largest"]
+static var text_scale_index := 0
+static var text_scale := 1.0
+
+
+static func set_text_scale_index(index: int) -> void:
+	text_scale_index = clampi(index, 0, TEXT_SCALES.size() - 1)
+	text_scale = TEXT_SCALES[text_scale_index]
+	_theme = null
+
+
+## A base font size (game units) times the text size setting. Use for hand-drawn text (`draw_string`) and sizes computed in code.
+static func ts(size: float) -> int:
+	return maxi(1, roundi(size * text_scale))
+
+
+## Same, but the factor is capped (numbers drawn ON figures: they grow with the setting but never swallow the figure).
+static func ts_capped(size: float, cap := 1.25) -> int:
+	return maxi(1, roundi(size * minf(text_scale, cap)))
 
 const BORDER := 4  # the thick outline used on cards, tiles and outlined pills
 const PILL_HEIGHT := 84.0
@@ -78,7 +106,7 @@ static func make_theme() -> Theme:
 		return _theme
 	var theme: Theme = (load("res://resources/ui_theme.tres") as Theme).duplicate()
 	theme.default_font = body_font()
-	theme.default_font_size = 30
+	theme.default_font_size = ts(30)
 	# Labels: ink on paper.
 	theme.set_color("font_color", "Label", INK)
 	theme.set_color("font_outline_color", "Label", PAPER)
@@ -92,7 +120,10 @@ static func make_theme() -> Theme:
 	# Pills.
 	var button_font := body_font(1.0)
 	theme.set_font("font", "Button", button_font)
-	theme.set_font_size("font_size", "Button", 32)
+	theme.set_font_size("font_size", "Button", ts(32))
+	for title_type in ["TitleLabel", "TitleLabelLight", "TitleButton"]:  # (sizes come from ui_theme.tres, scaled here)
+		theme.set_font_size("font_size", title_type, ts(theme.get_font_size("font_size", title_type)))
+	theme.set_font_size("font_size", "TooltipLabel", ts(26))
 	_pill_theme(theme, "Button", false)
 	theme.add_type("SecondaryButton")
 	theme.set_type_variation("SecondaryButton", "Button")

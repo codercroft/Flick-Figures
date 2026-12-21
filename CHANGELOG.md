@@ -4,6 +4,14 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21 (4): Menu labels above the bars, Text size setting
+
+- MAIN MENU: each label now sits above its bar (Doto Black pill, CARD fill, INK outline and text: readable on the art in night and day), centred over the bar. The tap area is label + bar + padding. Checked on 1080x1920, 1080x2424 (Pixel 10) and 1080x2640 (stretched art), Normal and Largest. `menu_test` updated.
+- TEXT SIZE (Settings): Normal 100% / Large 115% / Larger 130% / Largest 150%, saved, applied instantly, live preview line "The quick flick knocks Grunt off the table". Central: theme sizes scale in `UiStyle.make_theme()`; own `font_size` overrides are scaled by a sweeper in `UiTheme` (base size remembered, later code changes picked up); hand-drawn text uses `UiStyle.ts()`; figure numbers use `ts_capped()` (max x1.25). Doto titles stay inside their fit width. See STATE.md "Text size setting".
+- LAYOUT FIXES for Largest: FigureCard header/pills/description follow the scale; Settings / Credits / confirm pages scroll; combat's bottom stack (turn pill, "Act 1 of 3", power bar, hint, skip, sandbox toolbar) stacks by text height (`Ui.layout_bottom`); the board fits above it.
+- Screenshots (Largest): `docs/text_size/` (menu small / tall day / Pixel 10, settings, reward, shop, combat). Test: `tools/text_size_test.gd`.
+- Open: not every screen was screenshotted at Largest (map, events, minigames, Compendium detail pages were only spot-checked); the main menu "Continue" dims with its pill when no save exists (unchanged behaviour); a combat in progress is not re-fitted live (setting is menu-only).
+
 ## 2026-12-21 (3): Reset button, extra Grunt, No Training Wheels, Lizard's Foot
 
 - RESET BUTTON (base game only): once per run, a circular-arrow tile under the top bar (right) restarts the current combat from its very beginning after a confirm. `RunManager.take_combat_snapshot()` (called by `Main._ready`) remembers every run variable; `reset_combat()` restores it (money, powers, relics, deck, growth, counters, lineup, arena, Double Boss state) and the scene reloads. Greyed out after use; saved (`reset_used`, patched into the save file at once). Hidden at level 4+ and in the sandbox.

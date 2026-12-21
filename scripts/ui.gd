@@ -273,6 +273,35 @@ func is_over_power_bar(screen_pos: Vector2) -> bool:
 
 ## Lifts the bottom controls above the gesture bar / rounded corners (SafeArea).
 func apply_bottom_inset(inset: float) -> void:
-	for control in [turn_label, progress_label, power_bar, hint_panel]:
-		control.offset_top -= inset
-		control.offset_bottom -= inset
+	_bottom_inset = inset
+	layout_bottom()
+
+
+var _bottom_inset := 0.0
+
+
+## Stacks the bottom controls upward from the screen edge (power bar, progress line, turn pill, hint bar, skip button).
+## Their heights follow the Text size setting, so nothing overlaps at Largest.
+func layout_bottom() -> void:
+	var grow := UiStyle.text_scale - 1.0
+	var power_h := 110.0 + grow * 120.0
+	var progress_h := UiStyle.ts(28) + 7.0
+	var turn_h := UiStyle.ts(38) + 12.0
+	var y := -15.0 - _bottom_inset
+	power_bar.offset_bottom = y
+	power_bar.offset_top = y - power_h
+	y = power_bar.offset_top - 7.0
+	progress_label.offset_bottom = y
+	progress_label.offset_top = y - progress_h
+	y = progress_label.offset_top
+	turn_label.offset_bottom = y
+	turn_label.offset_top = y - turn_h
+	hint_panel.offset_top = turn_label.offset_top - 113.0
+	hint_panel.offset_bottom = hint_panel.offset_top
+	skip_button.offset_bottom = turn_label.offset_top - 13.0
+	skip_button.offset_top = skip_button.offset_bottom - (40.0 + UiStyle.ts(30))
+
+
+## Height of everything stacked at the bottom (the board is fitted above it).
+func bottom_height() -> float:
+	return -turn_label.offset_top

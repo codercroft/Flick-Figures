@@ -132,7 +132,7 @@ func draw_overlay(figure: Figure) -> void:
 	figure.draw_arc(Vector2.ZERO, figure.radius + 10.0 + 6.0 * pulse, 0.0, TAU, 40, color, 5.0, true)
 	if ready:
 		var font := ThemeDB.fallback_font
-		figure.draw_string(font, Vector2(-30.0, -figure.radius - 24.0), "TAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.6, 0.9, 1.0))
+		figure.draw_string(font, Vector2(-30.0, -figure.radius - 24.0), "TAP", HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.ts_capped(32), Color(0.6, 0.9, 1.0))
 
 
 func _spawn_implosion(figure: Figure, seconds: float, friendly_safe: bool) -> void:

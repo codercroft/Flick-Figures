@@ -26,5 +26,5 @@ func _draw() -> void:
 	draw_arc(Vector2.ZERO, radius + 7.0, 0.0, TAU, 32, team_color, 5.0, true)
 	if is_instance_valid(owner_figure):
 		var label := owner_figure.data.label if owner_figure.data.label != "" else owner_figure.data.display_name.left(1)
-		draw_string(ThemeDB.fallback_font, Vector2(-40.0, -radius - 14.0), label, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 30,
+		draw_string(ThemeDB.fallback_font, Vector2(-40.0, -radius - 14.0), label, HORIZONTAL_ALIGNMENT_CENTER, 80.0, UiStyle.ts_capped(30),
 				Color(team_color, 0.95))

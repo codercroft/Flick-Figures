@@ -1269,11 +1269,11 @@ func _draw_stab() -> void:
 	draw_line(at + Vector2(3, 3), at + Vector2(10, 10), Color(0.5, 0.25, 0.1), 4.0, true)
 	var font := ThemeDB.fallback_font
 	var text := "∞" if unlimited else str(turns)
-	draw_string(font, at + Vector2(-8, 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.45, 0.45))
+	draw_string(font, at + Vector2(-8, 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.ts_capped(22), Color(1.0, 0.45, 0.45))
 	if stab_stacks.size() > 1:  # Repeated Assault: the stack count in a small badge beside the dagger (hidden at 1 stack)
 		var badge := at + Vector2(-24, 6)
 		draw_circle(badge, 12.0, Color(0.85, 0.1, 0.15))
-		draw_string(font, badge + Vector2(-6, 8), str(stab_stacks.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1))
+		draw_string(font, badge + Vector2(-6, 8), str(stab_stacks.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.ts_capped(20), Color(1, 1, 1))
 
 
 ## Duwall's shell burst: this figure becomes `new_data` (a Grunt) for the rest of the combat: its stats and

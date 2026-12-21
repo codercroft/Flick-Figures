@@ -60,7 +60,7 @@ static func draw(canvas: CanvasItem, center: Vector2, max_width: float, height: 
 	height *= k
 	gap *= k
 	total *= k
-	var font_size := int(height * 0.62)
+	var font_size := UiStyle.ts_capped(height * 0.62)
 	var now := Time.get_ticks_msec()
 	var x := center.x - total / 2.0
 	for i in list.size():

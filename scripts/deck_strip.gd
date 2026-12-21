@@ -121,7 +121,7 @@ func _draw() -> void:
 			box.bg_color = UiStyle.SHADE if _drop_ok else UiStyle.GREY_SOFT
 		draw_style_box(box, rect)
 		draw_string(UiStyle.body_font(), rect.position + Vector2(10.0, 26.0), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT,
-				-1, 22, UiStyle.INK_SOFT)
+				-1, UiStyle.ts(22), UiStyle.INK_SOFT)
 
 
 func _gui_input(event: InputEvent) -> void:

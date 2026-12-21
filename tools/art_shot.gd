@@ -9,6 +9,8 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "/tmp/art_shot.png"
 	var what: String = args[1] if args.size() > 1 else "menu"
+	if OS.get_environment("TEXT") != "":  # TEXT=3: the Largest text size
+		root.get_node("UiTheme").set_text_scale(int(OS.get_environment("TEXT")))
 	if OS.get_environment("DAY") == "1":
 		root.get_node("UiTheme").set_night(false)
 	var run = root.get_node("RunManager")

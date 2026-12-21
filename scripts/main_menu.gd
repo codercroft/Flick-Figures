@@ -18,9 +18,9 @@ const BAR_CENTERS := [270.0, 457.0, 651.0, 839.0, 1036.0, 1255.0]
 @export var bar_height := 69.4
 ## Extra tappable height above and below each bar (the bars are thin for a thumb).
 @export var bar_touch_padding := 28.0
-## Left part of the bar (stripes and little square) that the text keeps clear of.
-@export var bar_text_left := 110.0
-@export var bar_font_size := 40
+## Label above each bar (Doto Black) and the gap between the pill and the bar.
+@export var label_font_size := 44
+@export var label_gap := 8.0
 ## Hover and pressed feedback: the bar art is darkened and scaled a little (no extra graphics).
 @export var hover_darken := 0.88
 @export var pressed_darken := 0.72
@@ -33,10 +33,14 @@ const BAR_CENTERS := [270.0, 457.0, 651.0, 839.0, 1036.0, 1255.0]
 @export var button_height := 120.0
 
 var _root := VBoxContainer.new()
+## Where the page builders (`_label`, `_button`, `_slider`...) add: `_root` itself, or the VBox inside a scroll (`_scroll_page`).
+var _page: Control = _root
+var _page_scroll: ScrollContainer
 var _overlay := ColorRect.new()
 var _bars := Control.new()
 var _bar_art: Array[TextureRect] = []
 var _bar_buttons: Array[Button] = []
+var _label_pills: Array[PanelContainer] = []
 
 
 func _ready() -> void:
@@ -93,20 +97,39 @@ func _build_bars() -> void:
 		art.pivot_offset = art.size * 0.5
 		_bars.add_child(art)
 		var button := Button.new()
-		button.text = entries[i][0]
 		button.flat = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.position = Vector2(BAR_LEFT, centre_y - bar_height * 0.5 - bar_touch_padding)
 		button.size = Vector2(bar_width, bar_height + bar_touch_padding * 2.0)
-		TitleStyle.button(button, bar_font_size, bar_width - bar_text_left - 24.0)  # Doto Black, shrunk to the bar
-		button.add_theme_constant_override("outline_size", 6)  # thinner than big titles: the bar is small
-		for colour in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-			button.add_theme_color_override(colour, Color.WHITE)
-		button.add_theme_color_override("font_disabled_color", Color(1.0, 1.0, 1.0, disabled_alpha))
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-			var box := StyleBoxEmpty.new()  # the bar art is the button's look
-			box.content_margin_left = bar_text_left
-			button.add_theme_stylebox_override(state, box)
+			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())  # the bar art is the button's look
+		# The label sits ABOVE its bar (readable against the art): a pill in the palette's own colors, centred over the bar.
+		var holder := Control.new()  # its top edge is the pill's bottom edge
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.position = Vector2(BAR_LEFT, centre_y - bar_height * 0.5 - label_gap)
+		holder.size = Vector2(bar_width, 0.0)
+		var pill := PanelContainer.new()
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.anchor_left = 0.5
+		pill.anchor_right = 0.5
+		pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		pill.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		var box := UiStyle.outlined_box(UiStyle.CARD, 16, UiStyle.INK, 3)
+		box.content_margin_left = 26.0
+		box.content_margin_right = 26.0
+		box.content_margin_top = 4.0
+		box.content_margin_bottom = 8.0
+		pill.add_theme_stylebox_override("panel", box)
+		var word := Label.new()
+		word.text = entries[i][0]
+		word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		TitleStyle.label(word, label_font_size)  # Doto Black
+		word.add_theme_color_override("font_color", UiStyle.INK)
+		pill.add_child(word)
+		holder.add_child(pill)
+		_bars.add_child(holder)
+		_label_pills.append(pill)
+		pill.minimum_size_changed.connect(_layout_bar.bind(i))
 		button.pressed.connect(entries[i][1])
 		var index := i
 		button.mouse_entered.connect(_refresh_bar.bind(index))
@@ -119,6 +142,17 @@ func _build_bars() -> void:
 	_bar_buttons[0].disabled = not RunManager.has_saved_run()
 	for i in entries.size():
 		_refresh_bar(i)
+		_layout_bar.call_deferred(i)
+
+
+## The tappable area covers the label pill, the bar and a little padding (the pill's height changes with the text size).
+func _layout_bar(index: int) -> void:
+	var pill := _label_pills[index]
+	var button := _bar_buttons[index]
+	var bar_top: float = BAR_CENTERS[index] - bar_height * 0.5
+	var top := bar_top - label_gap - pill.get_combined_minimum_size().y - bar_touch_padding * 0.5
+	button.position.y = top
+	button.size.y = bar_top + bar_height + bar_touch_padding - top
 
 
 ## Darken / scale the bar art for its state (normal, hover, pressed, disabled).
@@ -138,6 +172,7 @@ func _refresh_bar(index: int) -> void:
 		scale_to = hover_scale
 	art.modulate = Color(shade, shade, shade, alpha)
 	art.scale = Vector2(scale_to, scale_to)
+	_label_pills[index].modulate = Color(shade, shade, shade, alpha)
 
 
 ## True while the six bars are the screen; the sub pages hide them and show the dark panel.
@@ -150,16 +185,33 @@ func _set_main(on: bool) -> void:
 
 func _clear() -> void:
 	_set_main(false)
+	_page = _root
+	_page_scroll = null
 	for child in _root.get_children():
 		_root.remove_child(child)
 		child.queue_free()
+
+
+## Settings, Credits and the confirm page scroll when the text size makes them taller than the screen.
+func _scroll_page() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_root.add_child(scroll)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 22)
+	scroll.add_child(column)
+	_page = column
+	_page_scroll = scroll
 
 
 func _title() -> void:  # (the title is the art now: a small top gap keeps the sub pages where they were)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.size_flags_stretch_ratio = 0.8
-	_root.add_child(spacer)
+	_page.add_child(spacer)
 
 
 func _show_main() -> void:
@@ -179,10 +231,11 @@ func _open_sandbox() -> void:
 
 func _show_confirm_new_run() -> void:
 	_clear()
+	_scroll_page()
 	_title()
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_root.add_child(spacer)
+	_page.add_child(spacer)
 	_label("Start a new run?", 56, UiStyle.INK, true)
 	_label("Your saved run will be lost.", 38, UiStyle.INK_SOFT)
 	_button("Yes, start a new run", INK, _show_ascension_select)
@@ -247,19 +300,20 @@ func _show_placeholder(heading: String, text: String) -> void:
 	_title()
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_root.add_child(spacer)
+	_page.add_child(spacer)
 	_label(heading, 64, UiStyle.INK, true)
 	_label(text, 34, UiStyle.INK_SOFT)
 	_label("(coming soon)", 34, UiStyle.INK_SOFT)
 	_button("Back", SECONDARY, _show_main)
 
 
-func _show_settings() -> void:
+func _show_settings(scroll_to := 0) -> void:
 	_clear()
+	_scroll_page()
 	_title()
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_root.add_child(spacer)
+	_page.add_child(spacer)
 	_label("Settings", 64, UiStyle.INK, true)
 	_slider("Music", AudioManager.music_volume, AudioManager.set_music_volume, func(): pass)
 	_slider("Sound effects", AudioManager.sfx_volume, AudioManager.set_effects_volume, func(): AudioManager.play_clack(1200.0))
@@ -272,7 +326,7 @@ func _show_settings() -> void:
 	mute.toggled.connect(func(on: bool):
 		if on != AudioManager.muted:
 			AudioManager.toggle_mute())
-	_root.add_child(mute)
+	_page.add_child(mute)
 	var night := CheckButton.new()  # Day / Night look (saved); the page is rebuilt so the new palette shows at once
 	night.text = "Night mode"
 	night.button_pressed = UiStyle.night
@@ -280,18 +334,50 @@ func _show_settings() -> void:
 	night.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	night.add_theme_font_size_override("font_size", 40)
 	night.toggled.connect(func(on: bool): UiTheme.set_night(on); UiStyle.reopen_settings = true; get_tree().reload_current_scene())
-	_root.add_child(night)
+	_page.add_child(night)
+	_label("Text size", 36, UiStyle.INK_SOFT)
+	var sizes := GridContainer.new()  # 4 choices, two per row so the words never get squeezed
+	sizes.columns = 2
+	sizes.add_theme_constant_override("h_separation", 16)
+	sizes.add_theme_constant_override("v_separation", 16)
+	sizes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for i in UiStyle.TEXT_SCALES.size():
+		var choice := UiStyle.pill("%s (%d%%)" % [UiStyle.TEXT_SCALE_NAMES[i], roundi(UiStyle.TEXT_SCALES[i] * 100.0)], i != UiStyle.text_scale_index)
+		choice.add_to_group("keep_case")
+		choice.custom_minimum_size = Vector2(button_width * 0.5 - 8.0, 96.0)
+		choice.pressed.connect(_set_text_size.bind(i))
+		sizes.add_child(choice)
+	_page.add_child(sizes)
+	var preview := _label("The quick flick knocks Grunt off the table", 30, UiStyle.INK)  # live: scales with the setting
+	preview.name = "TextSizePreview"
 	_button("Credits", SECONDARY, _show_credits)
 	_button("Back", SECONDARY, _show_main)
+	if scroll_to > 0:
+		_scroll_settings.call_deferred(scroll_to)
+
+
+## Applies the chosen text size at once (theme, every tracked control) and rebuilds the page so its own layout re-measures.
+func _set_text_size(index: int) -> void:
+	if index == UiStyle.text_scale_index:
+		return
+	var at := _page_scroll.scroll_vertical if _page_scroll != null else 0
+	UiTheme.set_text_scale(index)
+	_show_settings.call_deferred(at)
+
+
+func _scroll_settings(position: int) -> void:
+	if _page_scroll != null:
+		_page_scroll.scroll_vertical = position
 
 
 ## Settings > Credits: the font license line (SIL OFL: the full text is in art/fonts/OFL.txt).
 func _show_credits() -> void:
 	_clear()
+	_scroll_page()
 	_title()
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_root.add_child(spacer)
+	_page.add_child(spacer)
 	_label("Credits", 64, UiStyle.INK, true)
 	_label("Title font: Doto, Copyright 2024 The Doto Project Authors (github.com/oliverlalan/Doto), used under the SIL Open Font License 1.1 (openfontlicense.org).", 32, UiStyle.INK_SOFT)
 	_label("Body font: Space Grotesk, Copyright 2020 The Space Grotesk Project Authors (github.com/floriankarsten/space-grotesk), used under the SIL Open Font License 1.1 (full text in art/fonts/SpaceGrotesk-OFL.txt).", 32, UiStyle.INK_SOFT)
@@ -341,7 +427,7 @@ func _label(text: String, size: int, color: Color, title := false) -> Label:
 	if not title:
 		label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
-	_root.add_child(label)
+	_page.add_child(label)
 	return label
 
 
@@ -355,7 +441,7 @@ func _button(text: String, color: Color, action: Callable) -> Button:
 		button.custom_minimum_size = Vector2(button_width, button_height)
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		button.add_theme_font_size_override("font_size", 40)
-	_root.add_child(button)
+	_page.add_child(button)
 	return button
 
 
@@ -370,4 +456,4 @@ func _slider(text: String, value: float, on_change: Callable, preview: Callable)
 	slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	slider.value_changed.connect(on_change)
 	slider.drag_ended.connect(func(_changed: bool): preview.call())
-	_root.add_child(slider)
+	_page.add_child(slider)

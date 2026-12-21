@@ -211,7 +211,7 @@ func _ready() -> void:
 		banner.append("Hit his stomach %d times, or knock both hands off the table" % RunManager.fat_man_hits_needed)
 	if not banner.is_empty():
 		ui.show_banner(banner, Color(1.0, 0.82, 0.25) if (RunManager.encounter_name != "" or boss_fight) else Color.WHITE)
-	_fit_world(TopBar.height(), BOTTOM_UI_HEIGHT + insets.bottom + (SandboxPanel.STRIP_RESERVE if SandboxSetup.active else 0.0))
+	_fit_world(TopBar.height(), maxf(BOTTOM_UI_HEIGHT, ui.bottom_height() - insets.bottom + 33.0) + insets.bottom + (SandboxPanel.STRIP_RESERVE * UiStyle.text_scale if SandboxSetup.active else 0.0))
 	_spawn_players()
 	_spawn_enemies()
 	if SandboxSetup.active:

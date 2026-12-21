@@ -88,4 +88,4 @@ func draw_overlay(figure: Figure) -> void:
 		return
 	var font := UiStyle.ui_font()
 	figure.draw_string(font, Vector2(-figure.radius, -figure.radius - 14.0), "x%.2f" % float(figure.growth.power),
-			HORIZONTAL_ALIGNMENT_CENTER, figure.radius * 2.0, 26, text_color)
+			HORIZONTAL_ALIGNMENT_CENTER, figure.radius * 2.0, UiStyle.ts_capped(26), text_color)
