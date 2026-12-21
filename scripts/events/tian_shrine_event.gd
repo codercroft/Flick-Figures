@@ -5,7 +5,8 @@ extends EventScreen
 ## then it locks. When the LOCKED meter is full, the next visit awakens a base Tian Tian (new deck slot) and the meter resets.
 ## The meter is shown only here. Values per sacrifice: MinigameConfig "Shrine to Tian Tian". Grunts and Tian himself cannot be sacrificed.
 
-var _meter := ShrineMeter.new()
+var _sacrificed := false  # at least one offering this visit (the exit button then reads Continue)
+var _last_gain := 0
 
 
 func _cfg() -> MinigameConfig:
@@ -25,13 +26,26 @@ func room() -> int:
 
 
 func _add(points: int) -> void:
-	RunManager.shrine_pending += mini(points, room())
+	_last_gain = mini(points, room())
+	RunManager.shrine_pending += _last_gain
+	_sacrificed = true
 	AudioManager.play_confirm()
 
 
+## A NEW meter every time: frame.clear() frees everything in the content, so a reused node would be dead.
 func _show_meter() -> void:
-	_meter.set_values(TianShrine.locked(), RunManager.shrine_pending)
-	frame.content.add_child(_meter)
+	var meter := ShrineMeter.new()
+	meter.set_values(TianShrine.locked(), RunManager.shrine_pending)
+	frame.content.add_child(meter)
+
+
+## After an offering: what it was worth, the updated meter, then back to the main screen.
+func _result() -> void:
+	frame.clear()
+	frame.title.text = "The shrine glows"
+	frame.subtitle.text = "+%d%% - the shrine glows." % _last_gain
+	_show_meter()
+	frame.add_action("OK", _main)
 
 
 func start() -> void:
@@ -50,7 +64,7 @@ func _main() -> void:
 	add_card("Sacrifice a figure", null, 110.0, _figures, full)
 	add_card("Sacrifice a power", null, 110.0, _powers, full)
 	add_card("Sacrifice equipment", null, 110.0, _equipment, full)
-	frame.add_action("Leave", leave)
+	frame.add_action("Continue" if _sacrificed else "Leave", leave)  # (always a way out, also when the meter is full)
 
 
 func _figures() -> void:
@@ -84,7 +98,7 @@ func sacrifice_figure(slot: int) -> void:
 	Analytics.shrine("figure", Analytics.resource_id(RunManager.deck[slot]))
 	RunManager.replace_figure(slot, RunManager.config.starting_figure)
 	_add(value)
-	_main()
+	_result()
 
 
 func _powers() -> void:
@@ -105,7 +119,7 @@ func sacrifice_power(slot: int) -> void:
 	Analytics.shrine("power", Analytics.resource_id(RunManager.powers[slot]))
 	RunManager.use_power(slot)
 	_add(_cfg().shrine_power)
-	_main()
+	_result()
 
 
 ## Every equipment item that can go: [{item, slot (-1 = storage), second}].
@@ -153,7 +167,7 @@ func sacrifice_equipment(choice: Dictionary) -> void:
 			return
 		RunManager.deck_equipment[slot] = null
 	_add(_cfg().shrine_equipment)
-	_main()
+	_result()
 
 
 ## The meter was full: the reward, then the meter starts over.
@@ -169,5 +183,5 @@ func _awaken() -> void:
 	frame.subtitle.text = "The shrine's power is spent. He joins your team (a new slot). The meter starts over."
 	frame.content.add_child(ShrineReveal.new())
 	if tian != null:
-		add_card("%s (%s)" % [tian.display_name, tian.rarity_name()], tian, 150.0, _main)
-	frame.add_action("Continue", _main)
+		add_card("%s (%s)" % [tian.display_name, tian.rarity_name()], tian, 150.0, leave)
+	frame.add_action("Continue", leave)

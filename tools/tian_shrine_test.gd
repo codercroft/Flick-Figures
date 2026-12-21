@@ -16,6 +16,26 @@ func _check(ok: bool, what: String) -> void:
 		_fails.append(what)
 
 
+## Texts of the action buttons.
+func _buttons(ev) -> Array:
+	var list := []
+	for b in ev.frame.actions.get_children():
+		if not b.is_queued_for_deletion():
+			list.append(b.text.capitalize() if b.text.to_upper() == b.text and b.text.length() > 2 else b.text)
+	return list
+
+
+## The content holds exactly one live meter showing `pending`.
+func _meter_ok(ev, pending: int) -> bool:
+	var found := 0
+	for c in ev.frame.content.get_children():
+		if c.get_script() != null and c.get_script().resource_path.ends_with("events/shrine_meter.gd") and not c.is_queued_for_deletion():
+			found += 1
+			if int(c.get("pending")) != pending:
+				return false
+	return found == 1
+
+
 func _fig(name: String):
 	return load("res://resources/figures/%s.tres" % name)
 
@@ -143,6 +163,63 @@ func _all() -> void:
 	ev2.queue_free()
 	var rh = load("res://scripts/run_history.gd")
 	_check(rh.is_seen(tian), "owning him unlocks the Compendium entry")
+
+
+	# --- the screens: every step has buttons, the meter is rebuilt, the event ends (2026-12-21 fix) ---
+	Shrine.lock(-Shrine.locked())
+	Shrine.reload()
+	run.start_new_run(0)
+	run.enter_node(run.reachable_nodes()[0])
+	run.replace_figure(1, _fig("rally"))
+	run.powers.clear(); run.powers.append(cfg.power_pool[0])
+	var ew = load("res://resources/equipment/anchor.tres")
+	run.add_equipment(ew)
+	var ev3 = await _event()
+	await process_frame
+	_check(_buttons(ev3) == ["Leave"], "main screen before a sacrifice: Leave (%s)" % str(_buttons(ev3)))
+	_check(_meter_ok(ev3, 0), "meter on the main screen")
+	ev3._figures()
+	await process_frame
+	_check(_buttons(ev3).size() == 1 and _meter_ok(ev3, 0), "figure list: one (back) button and a meter")
+	ev3.sacrifice_figure(1)
+	await process_frame
+	_check(_buttons(ev3) == ["OK"] and _meter_ok(ev3, 15) and ev3.frame.subtitle.text.contains("+15%"), "result screen: +15%%, meter 15, OK (%s)" % ev3.frame.subtitle.text)
+	ev3._main()
+	await process_frame
+	_check(_buttons(ev3) == ["Continue"] and _meter_ok(ev3, 15), "main screen after a sacrifice: Continue, meter 15")
+	ev3._powers()
+	await process_frame
+	ev3.sacrifice_power(0)
+	await process_frame
+	_check(_buttons(ev3) == ["OK"] and _meter_ok(ev3, 25), "power sacrificed: result, meter 25")
+	ev3._main()
+	ev3._equipment()
+	await process_frame
+	ev3.sacrifice_equipment({"item": ew, "slot": -1, "second": false})
+	await process_frame
+	_check(_buttons(ev3) == ["OK"] and _meter_ok(ev3, 30), "equipment sacrificed: result, meter 30")
+	ev3._main()
+	await process_frame
+	_check(_buttons(ev3) == ["Continue"] and _meter_ok(ev3, 30), "main screen again: Continue, meter 30")
+	run.shrine_pending = 70  # full meter: cards disabled but the exit stays
+	ev3._main()
+	await process_frame
+	_check(_buttons(ev3) == ["Continue"], "full meter: still a Continue button")
+	ev3.leave()
+	_check(ev3._done, "Continue ends the event")
+	ev3.queue_free()
+	await process_frame
+	# the awaken path ends the event too
+	Shrine.lock(100)
+	run.start_new_run(0)
+	run.enter_node(run.reachable_nodes()[0])
+	var ev4 = await _event()
+	await process_frame
+	_check(_buttons(ev4) == ["Continue"], "awaken screen has Continue")
+	ev4.frame.actions.get_child(0).pressed.emit()
+	_check(ev4._done, "awaken Continue leaves the event")
+	ev4.queue_free()
+	await process_frame
 
 	DirAccess.remove_absolute("user://profile.json")
 	print("FAILED: %s" % str(_fails) if not _fails.is_empty() else "ALL OK")
