@@ -4,6 +4,10 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21 (10): Analytics endpoint
+
+- `config/analytics.cfg` `endpoint_url` points at the new web app deployment.
+
 ## 2026-12-21 (9): Shrine fix
 
 - Shrine to Tian Tian: after a sacrifice the screen had no buttons because one shared meter node was freed by `frame.clear()` and re-added. `_show_meter()` now creates a new `ShrineMeter` every time.
