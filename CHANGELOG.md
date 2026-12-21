@@ -4,6 +4,10 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21 (11): Scrolling over buttons
+
+- New `TouchScroll`: dragging on a card or button now scrolls the shop (and every `ScreenFrame` screen) and the sandbox drawers; taps still work. See STATE.md. Test `tools/touch_scroll_test.gd`.
+
 ## 2026-12-21 (10): Analytics endpoint
 
 - `config/analytics.cfg` `endpoint_url` points at the new web app deployment.

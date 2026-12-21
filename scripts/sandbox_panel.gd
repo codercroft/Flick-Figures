@@ -138,6 +138,7 @@ func _build_drawer() -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
+	TouchScroll.attach(_scroll)  # (drag anywhere to scroll, also from a button)
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_content)
