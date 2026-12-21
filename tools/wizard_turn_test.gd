@@ -95,9 +95,9 @@ func _all() -> void:
 	await create_timer(0.5).timeout
 	var run = root.get_node("RunManager")
 	var enc = load("res://resources/encounters/evil_wizard.tres")
-	_check(enc.arena.display_name == "Fortress Walls", "the fight is on Fortress Walls")
+	_check(enc.arena.display_name == "Gauntlet", "the fight is on the Gauntlet")
 
-	print("The real lineup always picks Fortress Walls (never a random layout such as the Gauntlet)")
+	print("The real lineup always picks the Gauntlet")
 	for seed_i in 25:
 		var r = root.get_node("RunManager")
 		r.start_new_run(0)
@@ -110,9 +110,9 @@ func _all() -> void:
 		r.node = elite
 		r._build_lineup()
 		if r.current_encounter == enc:
-			_check(r.arena.display_name == "Fortress Walls", "seed %d: Wizard fight on %s" % [seed_i, r.arena.display_name])
+			_check(r.arena.display_name == "Gauntlet", "seed %d: Wizard fight on %s" % [seed_i, r.arena.display_name])
 
-	print("Gauntlet (if it ever is the layout): start and spots clear of its walls")
+	print("Gauntlet: start and spots clear of its walls")
 	var gauntlet = load("res://resources/arenas/gauntlet.tres")
 	var gmain = await _combat(7, false, gauntlet)
 	var gwiz = gmain._enemies[0]
@@ -132,7 +132,8 @@ func _all() -> void:
 		var main = await _combat(seed_i * 5 + 3)
 		var wiz = main._enemies[0]
 		var local: Vector2 = wiz.global_position - main.board.board_rect.position
-		_check(not run.arena.blocks_circle(local, wiz.radius), "seed %d: start clear of the walls and bunkers" % seed_i)
+		_check(run.arena.display_name == "Gauntlet", "seed %d: combat arena is the Gauntlet" % seed_i)
+		_check(not run.arena.blocks_circle(local, wiz.radius), "seed %d: start clear of the walls" % seed_i)
 		_check(is_equal_approx(wiz.mass, 3.2), "mass 3.2")
 		await _run_turns(main, TURNS, "seed %d" % seed_i)
 		main.queue_free()

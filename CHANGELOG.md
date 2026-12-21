@@ -4,6 +4,11 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21 (12): Evil Wizard on the Gauntlet
+
+- `resources/encounters/evil_wizard.tres`: arena changed from Fortress Walls to the Gauntlet (design change). Start spot (450, 280) is clear (walls begin at y 380); summon spots are found by the free-spot search, checked against its walls.
+- `tools/wizard_turn_test.gd` asserts the Gauntlet (data, 25 seeds, every combat). Encounter changed: The Evil Wizard.
+
 ## 2026-12-21 (11): Scrolling over buttons
 
 - New `TouchScroll`: dragging on a card or button now scrolls the shop (and every `ScreenFrame` screen) and the sandbox drawers; taps still work. See STATE.md. Test `tools/touch_scroll_test.gd`.
