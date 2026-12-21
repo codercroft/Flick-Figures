@@ -8,7 +8,7 @@ const CELL_SIZE := Vector2(320.0, 330.0)
 
 var _page := FigurePage.new()
 var _tab := "figures"  # figures | relics | equipment | powers | finishes
-const TABS := {"figures": "Figures", "relics": "Relics", "equipment": "Equipment", "powers": "Powers", "finishes": "Finishes"}
+const TABS := {"figures": "Figures", "relics": "Relics", "equipment": "Equipment", "powers": "Powers", "finishes": "Finishes", "bosses": "Bosses"}
 
 
 func build() -> void:
@@ -20,6 +20,10 @@ func _show_grid() -> void:
 	clear_content()
 	clear_actions()
 	_add_tabs()
+	if _tab == "bosses":
+		_show_bosses()
+		add_action("Back", go_to_menu)
+		return
 	if _tab != "figures":
 		_show_items()
 		add_action("Back", go_to_menu)
@@ -46,20 +50,6 @@ func _show_grid() -> void:
 		content.add_child(grid)
 		for figure in group:
 			grid.add_child(_cell(figure))
-	var bosses: Array[BossData] = RunManager.config.registry.bosses
-	if not bosses.is_empty():
-		var met := 0
-		for boss in bosses:
-			if RunHistory.is_boss_seen(boss):
-				met += 1
-		add_heading("Bosses (%d of %d met)" % [met, bosses.size()], 40).add_theme_color_override("font_color", UiStyle.INK)
-		var boss_grid := GridContainer.new()
-		boss_grid.columns = COLUMNS
-		boss_grid.add_theme_constant_override("h_separation", 14)
-		boss_grid.add_theme_constant_override("v_separation", 14)
-		content.add_child(boss_grid)
-		for boss in bosses:
-			boss_grid.add_child(_boss_cell(boss))
 	var elites: Array[EncounterData] = RunManager.config.elite_encounters.duplicate()
 	if not elites.is_empty():
 		elites.sort_custom(func(x: EncounterData, y: EncounterData): return (x.acts[0] if not x.acts.is_empty() else 9) < (y.acts[0] if not y.acts.is_empty() else 9) \
@@ -84,6 +74,24 @@ func _show_grid() -> void:
 		content.add_child(stranger_grid)
 		stranger_grid.add_child(_cell(stranger))
 	add_action("Back", go_to_menu)
+
+
+## The Bosses tab: every boss (a dark silhouette until met); tap one for its Boss Info page.
+func _show_bosses() -> void:
+	var bosses: Array[BossData] = RunManager.config.registry.bosses
+	if not bosses.is_empty():
+		var met := 0
+		for boss in bosses:
+			if RunHistory.is_boss_seen(boss):
+				met += 1
+		add_text("%d of %d bosses met" % [met, bosses.size()], 32, UiStyle.INK_SOFT)
+		var boss_grid := GridContainer.new()
+		boss_grid.columns = COLUMNS
+		boss_grid.add_theme_constant_override("h_separation", 14)
+		boss_grid.add_theme_constant_override("v_separation", 14)
+		content.add_child(boss_grid)
+		for boss in bosses:
+			boss_grid.add_child(_boss_cell(boss))
 
 
 ## The row of tab buttons at the top (Figures, Relics, Equipment, Powers, Finishes).
@@ -251,8 +259,8 @@ func _show_boss_page(boss: BossData) -> void:
 	header.add_child(names)
 	names.add_child(_boss_label(boss.display_name, 56, UiStyle.INK))
 	names.add_child(_boss_label("Boss", 38, UiStyle.INK))
-	column.add_child(_boss_label("The fight", 38, UiStyle.INK))
 	column.add_child(_boss_label(boss.description, 32, UiStyle.INK_SOFT))
+	column.add_child(BossInfoView.make(boss, "always"))
 	var listed: Array[String] = []
 	for body in boss.enemies:
 		if body.description != "" and not listed.has(body.description):

@@ -51,6 +51,17 @@ func _run() -> void:
 		root.add_child(main)
 		current_scene = main
 		await create_timer(0.9).timeout
+	elif what == "bossinfo" or what == "mapboss":
+		run.start_new_run(11)
+		var scene = load("res://scenes/map.tscn").instantiate()
+		root.add_child(scene)
+		current_scene = scene
+		await create_timer(0.5).timeout
+		scene.scroll.scroll_vertical = 0
+		await create_timer(0.2).timeout
+		if what == "bossinfo":
+			root.get_node("RunInfo").open_boss_info()
+			await create_timer(0.3).timeout
 	elif what == "map" or what == "shop" or what == "trader" or what == "compendium" or what == "history" or what == "equip_offer":
 		run.start_new_run(5)
 		for i in 2:

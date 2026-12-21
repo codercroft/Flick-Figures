@@ -4,6 +4,11 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21 (6): Boss info panel
+
+- Map boss node: "TAP TO VIEW" pill; tapping the icon or label opens a Boss Info panel (name, art in its map colour, HOW TO WIN, RULES, TIP, Boss Upgrades changes when active; both bosses in Double Boss). Same panel from the map overlay's boss. Text for all 9 bosses in `BossInfo`, numbers from real data. Deviation: the boss icon no longer enters the fight; a reachable boss gets a "Fight the boss" button in the panel.
+- Compendium: Bosses tab (unlocked once met) with the same text. Test `tools/boss_info_test.gd`.
+
 ## 2026-12-21 (5): Anonymous run analytics (opt-out)
 
 - NEW `Analytics` autoload: at the end of every run (won, lost, or abandoned when a new run starts) a compact JSON summary (team with upgrades/gear/finish/growth, relics, powers, fights, offers vs picks, shop buys, events, Shrine, Reset / Lizard's Foot) is queued in `user://analytics_queue` (max 200, oldest dropped) and POSTed as text/plain to the Apps Script URL in `config/analytics.cfg`. Redirects are followed (max 8) and any 2xx/3xx counts as sent, so the Apps Script 302 never causes endless retries; failures keep the file for the next launch or run end. Format in STATE.md "Run analytics".

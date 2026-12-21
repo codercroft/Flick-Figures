@@ -34,6 +34,7 @@ func _ready() -> void:
 	var available: float = get_viewport_rect().size.y - TopBar.height() - BOTTOM_AREA - insets.bottom
 	view.custom_minimum_size = Vector2(0.0, view.required_height(available))
 	view.node_tapped.connect(_go_to)
+	view.boss_tapped.connect(_show_boss_info)
 	scroll.add_child(view)
 
 	var hint := Label.new()
@@ -74,6 +75,15 @@ func _scroll_to_position() -> void:
 	if RunManager.current_node != -1:
 		target = view.node_center(RunManager.map.nodes[RunManager.current_node]).y + scroll.size.y * 0.35
 	scroll.scroll_vertical = int(clampf(target - scroll.size.y, 0.0, view.size.y))
+
+
+## Opens the Boss Info panel; with the boss as a next stop it also offers "Fight the boss".
+func _show_boss_info() -> void:
+	var boss_id: int = RunManager.map.boss().id
+	if RunManager.reachable_nodes().has(boss_id):
+		RunInfo.open_boss_info(_go_to.bind(boss_id))
+	else:
+		RunInfo.open_boss_info()
 
 
 func _go_to(id: int) -> void:

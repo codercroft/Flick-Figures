@@ -17,6 +17,7 @@ var _map_panel := PanelContainer.new()
 var _map_mini := MapMini.new()
 var _map_detail := Label.new()
 var _inventory := InventoryScreen.new()
+var _boss_root: Control  # the Boss Info panel (built fresh each time)
 var _compendium: Control  # the open Compendium overlay (built fresh each time it is opened)
 
 
@@ -55,7 +56,75 @@ func open_compendium() -> void:
 	is_open = true
 
 
+## The BOSS INFO panel: this act's boss (both bosses in the Double Boss act), rules and tip. `on_fight` (optional) adds a
+## "Fight" button, used when the boss is the next stop on the map.
+func open_boss_info(on_fight := Callable()) -> void:
+	_close_boss_info()
+	_boss_root = Control.new()
+	_boss_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(UiStyle.INK, 0.6)
+	_boss_root.add_child(dim)
+	var insets := SafeArea.insets()
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.offset_left = 28.0 + insets.left
+	panel.offset_right = -(28.0 + insets.right)
+	panel.offset_top = 70.0 + insets.top
+	panel.offset_bottom = -(70.0 + insets.bottom)
+	var box := UiStyle.outlined_box(UiStyle.PAPER, 12)
+	box.set_content_margin_all(18.0)
+	panel.add_theme_stylebox_override("panel", box)
+	_boss_root.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "Boss info"
+	TitleStyle.label(heading, 44)
+	column.add_child(heading)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 30)
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(stack)
+	var bosses: Array[BossData] = [RunManager.boss]
+	var second := RunManager.second_boss()
+	if second != null:
+		bosses.append(second)
+	for boss in bosses:
+		if boss != null:
+			stack.add_child(BossInfoView.make(boss))
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 16)
+	column.add_child(bottom)
+	bottom.add_child(IconTile.make_back(_close_boss_info))
+	if on_fight.is_valid():
+		var fight := UiStyle.pill("Fight the boss", false, func() -> void:
+			_close_boss_info()
+			close_overlay()
+			on_fight.call())
+		fight.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bottom.add_child(fight)
+	add_child(_boss_root)
+	is_open = true
+
+
+func _close_boss_info() -> void:
+	if is_instance_valid(_boss_root):
+		_boss_root.queue_free()
+		is_open = _map_root.visible or _inventory.visible or is_instance_valid(_compendium)
+	_boss_root = null
+
+
 func close_overlay() -> void:
+	if is_instance_valid(_boss_root):
+		_boss_root.queue_free()
+	_boss_root = null
 	if is_instance_valid(_compendium):
 		_compendium.queue_free()
 	_compendium = null
@@ -131,6 +200,7 @@ func _on_dim_input(event: InputEvent) -> void:
 func _on_map_node_picked(node: MapNode) -> void:
 	var text: String = MapIcons.DESCRIPTIONS[node.type]
 	if node.type == MapNode.Type.BOSS:
-		text = "Boss: %s. %s" % [RunManager.boss.display_name, RunManager.boss.description]
+		open_boss_info()  # the boss preview opens the same Boss Info panel
+		text = "Boss: %s. Tap it again for its rules." % RunManager.boss.display_name
 	var state := "You are here." if node.id == RunManager.current_node else ("Done." if node.visited else ("You can go here next." if RunManager.reachable_nodes().has(node.id) else "Not reachable yet."))
 	_map_detail.text = "%s\n%s" % [text, state]

@@ -5,6 +5,8 @@ extends Control
 ## small screen the map scrolls, and on a tall phone it simply fills the screen.
 
 signal node_tapped(id: int)
+## The boss icon or its "TAP TO VIEW" label was tapped (opens the Boss Info panel).
+signal boss_tapped
 
 const NODE_RADIUS := 38.0
 const BOSS_RADIUS := 56.0
@@ -46,11 +48,28 @@ func _gui_input(event: InputEvent) -> void:
 		if event.pressed:
 			_press_position = event.position
 		elif event.position.distance_to(_press_position) < TAP_SLOP:
+			if _boss_hit(event.position):
+				boss_tapped.emit()
+				return
 			for id in RunManager.reachable_nodes():
 				var node := RunManager.map.nodes[id]
 				if event.position.distance_to(node_center(node)) <= _node_radius(node) + TAP_PADDING:
 					node_tapped.emit(id)
 					return
+
+
+## The area of the boss icon plus its "TAP TO VIEW" pill.
+func _boss_hit(point: Vector2) -> bool:
+	var center := node_center(RunManager.map.boss())
+	return point.distance_to(center) <= BOSS_RADIUS + TAP_PADDING or _pill_rect(center).grow(TAP_PADDING * 0.5).has_point(point)
+
+
+func _pill_rect(boss_center: Vector2) -> Rect2:
+	var font := UiStyle.ui_font()
+	var size_px := UiStyle.ts_capped(26, 1.15)
+	var width := font.get_string_size("TAP TO VIEW", HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x + 40.0
+	var height := size_px + 22.0
+	return Rect2(boss_center + Vector2(-width * 0.5, BOSS_RADIUS + 14.0), Vector2(width, height))
 
 
 func _node_radius(node: MapNode) -> float:
@@ -87,6 +106,11 @@ func _draw() -> void:
 	var boss_node := map.boss()
 	var second := RunManager.second_boss()
 	var boss_center := node_center(boss_node)
+	var pill := _pill_rect(boss_center)
+	var pill_size := UiStyle.ts_capped(26, 1.15)
+	draw_style_box(UiStyle.outlined_box(UiStyle.CARD, 100, UiStyle.INK, 3), pill)
+	draw_string(font, pill.position + Vector2(0.0, pill.size.y * 0.5 + pill_size * 0.35), "TAP TO VIEW", HORIZONTAL_ALIGNMENT_CENTER,
+			pill.size.x, pill_size, UiStyle.INK)
 	if second == null:
 		draw_string(font, boss_center + Vector2(BOSS_RADIUS + 18.0, 14.0), "Boss: %s" % RunManager.boss.display_name,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.ts_capped(34, 1.15), dim_text_color)
