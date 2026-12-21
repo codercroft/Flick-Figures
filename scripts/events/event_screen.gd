@@ -45,6 +45,7 @@ func show_result(text: String) -> void:
 	frame.clear()
 	frame.title.text = "Done"
 	frame.subtitle.text = text
+	Analytics.event_result(text)
 	frame.add_action("Continue", leave)
 
 
@@ -55,5 +56,6 @@ func add_card(text: String, figure: FigureData, height: float, callback: Callabl
 	card.setup(figure, height, text, font_size)
 	card.disabled = disabled
 	card.pressed.connect(callback)
+	card.pressed.connect(Analytics.event_option.bind(text))
 	frame.content.add_child(card)
 	return card

@@ -4,6 +4,12 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-21 (5): Anonymous run analytics (opt-out)
+
+- NEW `Analytics` autoload: at the end of every run (won, lost, or abandoned when a new run starts) a compact JSON summary (team with upgrades/gear/finish/growth, relics, powers, fights, offers vs picks, shop buys, events, Shrine, Reset / Lizard's Foot) is queued in `user://analytics_queue` (max 200, oldest dropped) and POSTed as text/plain to the Apps Script URL in `config/analytics.cfg`. Redirects are followed (max 8) and any 2xx/3xx counts as sent, so the Apps Script 302 never causes endless retries; failures keep the file for the next launch or run end. Format in STATE.md "Run analytics".
+- CONSENT IS OPT-OUT (deviation from the first spec, by request): sharing is on by default; first launch shows a one-time notice (OK / Settings) instead of a Yes/No dialog. Settings has the "Share anonymous run data" toggle with a one-line explanation; off = nothing sent and the queue is cleared. Settings > Developer > "Send test run" posts a sample.
+- `config/version` 1.0.0 added; export filters include `config/*.cfg`. Tests: `tools/analytics_test.gd`; `menu_test` updated.
+
 ## 2026-12-21 (4): Menu labels above the bars, Text size setting
 
 - MAIN MENU: each label now sits above its bar (Doto Black pill, CARD fill, INK outline and text: readable on the art in night and day), centred over the bar. The tap area is label + bar + padding. Checked on 1080x1920, 1080x2424 (Pixel 10) and 1080x2640 (stretched art), Normal and Largest. `menu_test` updated.

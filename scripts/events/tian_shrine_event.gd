@@ -81,6 +81,7 @@ func sacrifice_figure(slot: int) -> void:
 	var value := figure_value(RunManager.deck[slot], _cfg())
 	if value <= 0:
 		return
+	Analytics.shrine("figure", Analytics.resource_id(RunManager.deck[slot]))
 	RunManager.replace_figure(slot, RunManager.config.starting_figure)
 	_add(value)
 	_main()
@@ -101,6 +102,7 @@ func _powers() -> void:
 func sacrifice_power(slot: int) -> void:
 	if slot < 0 or slot >= RunManager.powers.size() or RunManager.powers[slot] == null:
 		return
+	Analytics.shrine("power", Analytics.resource_id(RunManager.powers[slot]))
 	RunManager.use_power(slot)
 	_add(_cfg().shrine_power)
 	_main()
@@ -136,6 +138,7 @@ func _equipment() -> void:
 func sacrifice_equipment(choice: Dictionary) -> void:
 	var item: EquipmentData = choice.item
 	var slot: int = choice.slot
+	Analytics.shrine("equipment", Analytics.resource_id(item))
 	if slot < 0:
 		var index := RunManager.equipment_inventory.find(item)
 		if index < 0:

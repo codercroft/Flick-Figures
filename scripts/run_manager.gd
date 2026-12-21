@@ -193,6 +193,7 @@ func asc(level: int) -> bool:
 
 
 func start_new_run(ascension_level := 0) -> void:
+	Analytics.begin_run()  # (opt-in analytics: a run left unfinished is sent as "abandoned")
 	ascension = clampi(ascension_level, 0, config.ascension.max_level if config.ascension != null else 0)
 	in_second_boss = false
 	run_seed = randi()
@@ -273,6 +274,7 @@ func add_relic(relic: RelicData) -> bool:
 	if relic == null or relics.has(relic):
 		return false
 	relics.append(relic)
+	Analytics.picked("relic", Analytics.resource_id(relic))
 	if relic.effect != null:
 		relic.effect.on_acquired(self)
 	RunHistory.mark_item_seen(relic)
@@ -515,6 +517,7 @@ func add_power(power: PowerData) -> bool:
 	for i in powers.size():
 		if powers[i] == null:
 			powers[i] = power
+			Analytics.picked("power", Analytics.resource_id(power))
 			RunHistory.mark_item_seen(power)
 			return true
 	return false
@@ -523,6 +526,8 @@ func add_power(power: PowerData) -> bool:
 ## Uses up the power in a slot.
 func use_power(slot: int) -> void:
 	if slot >= 0 and slot < powers.size():
+		if powers[slot] != null:
+			Analytics.power_used(Analytics.resource_id(powers[slot]))
 		powers[slot] = null
 
 
@@ -551,6 +556,7 @@ func _start_act() -> void:
 func autosave() -> void:
 	if node == null and map != null:
 		RunSave.save(self)
+		Analytics.snapshot(self)
 
 
 ## True if Continue has something to load.
@@ -642,6 +648,7 @@ func lizards_foot() -> RelicData:
 
 ## Lizard's Foot: the lost fight starts over; the relic is used up (also in the snapshot, so a later Reset cannot bring it back).
 func lizard_restart() -> void:
+	Analytics.flag("lizards_foot")
 	var foot := lizards_foot()
 	_restore_combat_snapshot()
 	if foot == null:
@@ -653,6 +660,7 @@ func lizard_restart() -> void:
 
 
 func end_run(won: bool) -> void:
+	Analytics.end_run(self, won)
 	RunHistory.record_run(self, won)
 	RunSave.delete()
 	newly_unlocked_level = -1
@@ -697,6 +705,10 @@ func enter_node(id: int) -> bool:
 		MapNode.Type.SHOP:
 			shop_offers = ShopConfig.make_offers_for(config.shop, config.registry)
 			var discount := clampf(run_modifier("shop_discount"), 0.0, 0.8)  # upgrades like Cha-ching's Discount Card
+			var offered_titles := []
+			for offer in shop_offers:
+				offered_titles.append(offer.title)
+			Analytics.shop_offers(offered_titles)
 			for offer in shop_offers:
 				var price := float(offer.price)
 				if asc(config.ascension.level_economy):  # Leaner Economy
@@ -707,6 +719,8 @@ func enter_node(id: int) -> bool:
 			reward_steps = [{"kind": "treasure"}]
 		MapNode.Type.EVENT:
 			event = _pick_event()
+			if event != null:
+				Analytics.event_started(Analytics.resource_id(event))
 	return true
 
 
@@ -960,6 +974,10 @@ func offer_rewards(boss := false) -> Array[FigureData]:
 			if not rare.is_empty():
 				offered[randi() % offered.size()] = rare[0]
 	RunHistory.mark_seen_all(offered)
+	var offered_ids := []
+	for figure in offered:
+		offered_ids.append(Analytics.resource_id(figure))
+	Analytics.offered("figure", offered_ids)
 	return offered
 
 
@@ -999,6 +1017,7 @@ func draft_figures(count: int, weights := Vector3.ZERO) -> Array[FigureData]:
 
 ## Puts a new figure in a deck slot. Equipment the old figure held goes back to the inventory.
 func replace_figure(slot: int, new_figure: FigureData) -> void:
+	Analytics.picked("figure", Analytics.resource_id(new_figure))
 	_sync_flags()
 	if deck_equipment[slot] != null and not deck_locked[slot]:  # (a permanently attached item is lost with its figure)
 		equipment_inventory.append(deck_equipment[slot])
@@ -1020,6 +1039,8 @@ func replace_figure(slot: int, new_figure: FigureData) -> void:
 ## Puts a toy finish on the figure in `slot` (null removes it). It replaces any earlier finish.
 func set_finish(slot: int, finish: FinishData) -> void:
 	RunHistory.mark_item_seen(finish)
+	if finish != null:
+		Analytics.picked("finish", Analytics.resource_id(finish))
 	deck_finish[slot] = finish
 
 
@@ -1118,6 +1139,7 @@ func upgradable_slots() -> Array[int]:
 
 ## Takes the next tier of `path` on the figure in `slot` (the first pick chooses the path). False if it is not allowed.
 func take_upgrade(slot: int, path: int) -> bool:
+	Analytics.picked("upgrade", "%s:%d" % [Analytics.resource_id(deck[slot]) if slot >= 0 and slot < deck.size() else "", path])
 	for box in upgrade_boxes(deck[slot], deck_upgrade[slot]):
 		if box.path == path and box.state == "available":
 			if deck[slot].greed_factor > 0.0:
@@ -1634,6 +1656,7 @@ func clear_bruises() -> void:
 
 ## Adds an item to the inventory (rewards and shops can call this).
 func add_equipment(item: EquipmentData) -> void:
+	Analytics.picked("equipment", Analytics.resource_id(item))
 	RunHistory.mark_item_seen(item)
 	equipment_inventory.append(item)
 

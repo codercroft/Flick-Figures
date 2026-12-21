@@ -68,6 +68,8 @@ func _ready() -> void:
 		UiStyle.reopen_settings = false
 		_show_settings()
 	MusicManager.set_music_state(0, MusicManager.MENU)
+	if not Analytics.asked:
+		_show_consent()  # first launch with run analytics: one-time notice
 
 
 # --- The six bars ------------------------------------------------------------------------
@@ -335,6 +337,15 @@ func _show_settings(scroll_to := 0) -> void:
 	night.add_theme_font_size_override("font_size", 40)
 	night.toggled.connect(func(on: bool): UiTheme.set_night(on); UiStyle.reopen_settings = true; get_tree().reload_current_scene())
 	_page.add_child(night)
+	var share := CheckButton.new()  # run analytics, on by default (see Analytics)
+	share.text = "Share anonymous run data"
+	share.button_pressed = Analytics.consent
+	share.custom_minimum_size = Vector2(button_width, 90.0)
+	share.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	share.add_theme_font_size_override("font_size", 40)
+	share.toggled.connect(func(on: bool): Analytics.set_consent(on))
+	_page.add_child(share)
+	_label(CONSENT_TEXT, 28, UiStyle.INK_SOFT)
 	_label("Text size", 36, UiStyle.INK_SOFT)
 	var sizes := GridContainer.new()  # 4 choices, two per row so the words never get squeezed
 	sizes.columns = 2
@@ -350,10 +361,39 @@ func _show_settings(scroll_to := 0) -> void:
 	_page.add_child(sizes)
 	var preview := _label("The quick flick knocks Grunt off the table", 30, UiStyle.INK)  # live: scales with the setting
 	preview.name = "TextSizePreview"
+	_label("Developer", 36, UiStyle.INK_SOFT)
+	var test_button := _button("Send test run", SECONDARY, func() -> void: pass)
+	var test_result := _label("Posts a sample run summary to the analytics endpoint.", 28, UiStyle.INK_SOFT)
+	test_button.pressed.connect(func() -> void:
+		test_result.text = "Sending..."
+		Analytics.test_finished.connect(_on_test_finished.bind(test_result), CONNECT_ONE_SHOT)
+		Analytics.send_test_run())
 	_button("Credits", SECONDARY, _show_credits)
 	_button("Back", SECONDARY, _show_main)
 	if scroll_to > 0:
 		_scroll_settings.call_deferred(scroll_to)
+
+
+const NOTICE_TEXT := "Anonymous run data is shared to help balance the game. You can turn this off in Settings."
+const CONSENT_TEXT := "At the end of a run, sends your team, relics, choices and fight results. No name, no device info."
+
+
+func _on_test_finished(ok: bool, message: String, label: Label) -> void:
+	if is_instance_valid(label):
+		label.text = ("OK: " if ok else "Not sent: ") + message
+
+
+## First launch after the analytics update: a one-time notice (sharing is on by default; OK keeps it, Settings opens the toggle).
+func _show_consent() -> void:
+	_clear()
+	_scroll_page()
+	_title()
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page.add_child(spacer)
+	_label(NOTICE_TEXT, 40, UiStyle.INK, true)
+	_button("OK", INK, func() -> void: Analytics.mark_noticed(); _show_main())
+	_button("Settings", SECONDARY, func() -> void: Analytics.mark_noticed(); _show_settings())
 
 
 ## Applies the chosen text size at once (theme, every tracked control) and rebuilds the page so its own layout re-measures.

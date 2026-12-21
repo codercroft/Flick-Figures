@@ -15,6 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Flick Figures"
+config/version="1.0.0"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -26,6 +27,7 @@ RunManager="*res://scripts/run_manager.gd"
 RunInfo="*res://scripts/run_info.gd"
 AudioManager="*res://scripts/audio_manager.gd"
 MusicManager="*res://scripts/music_manager.gd"
+Analytics="*res://scripts/analytics.gd"
 
 [display]
 

@@ -2152,6 +2152,7 @@ func _end_game(won: bool) -> void:
 		RunManager.lizard_restart()
 		get_tree().reload_current_scene()
 		return
+	Analytics.fight_ended(self, won)  # (opt-in run analytics)
 	if won:
 		AudioManager.play_fanfare()
 		# Money for every win (elites and bosses pay a bonus on top: see RewardConfig).

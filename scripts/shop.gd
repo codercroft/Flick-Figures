@@ -167,6 +167,7 @@ func _buy(offer: ShopOffer, slot: int) -> void:
 		_show_offers("Not enough money.")
 		return
 	AudioManager.play_purchase()
+	Analytics.shop_bought(offer.title, offer.price)
 	if offer.equipment != null:
 		offer.sold = true
 		var item := offer.equipment

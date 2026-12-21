@@ -163,6 +163,7 @@ func _show_relic_choices() -> void:
 	else:
 		choices = RunManager.random_boss_relics(RunManager.config.rewards.boss_relic_choices)
 	RunHistory.mark_items_seen(choices)
+	Analytics.offered("relic", choices.map(func(r): return Analytics.resource_id(r)))
 	if choices.is_empty():
 		_next_step()
 		return
@@ -183,6 +184,7 @@ func _show_found_relic(heading: String, rare := false) -> void:
 	else:
 		found = RunManager.random_new_relics(1)
 	RunHistory.mark_items_seen(found)
+	Analytics.offered("relic", found.map(func(r): return Analytics.resource_id(r)))
 	if found.is_empty():
 		_next_step()
 		return
@@ -199,6 +201,8 @@ func _take_relic(relic: RelicData) -> void:
 func _show_power() -> void:
 	var power := RunManager.random_power()
 	RunHistory.mark_item_seen(power)
+	if power != null:
+		Analytics.offered("power", [Analytics.resource_id(power)])
 	if power == null:
 		_next_step()
 		return
@@ -237,6 +241,8 @@ func _replace_power(slot: int, power: PowerData) -> void:
 func _show_equipment(heading: String) -> void:
 	var item := RunManager.random_equipment()
 	RunHistory.mark_item_seen(item)
+	if item != null:
+		Analytics.offered("equipment", [Analytics.resource_id(item)])
 	if item == null:
 		_next_step()
 		return
@@ -252,6 +258,8 @@ func _equip_offer_done(text: String) -> void:
 func _show_finish() -> void:
 	var finish := RunManager.random_finish()
 	RunHistory.mark_item_seen(finish)
+	if finish != null:
+		Analytics.offered("finish", [Analytics.resource_id(finish)])
 	if finish == null:
 		_next_step()
 		return

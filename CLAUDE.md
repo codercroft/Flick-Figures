@@ -410,3 +410,7 @@ Mobile game built in Godot 4 with GDScript.
 ## Reset, Lizard's Foot, No Training Wheels (2026-12-21)
 
 - RESET (base game only, below `AscensionConfig.level_training` 4; levels 4-13 were shifted to 5-14, `AscensionProgress.VERSION` 4): `Main._ready` -> `RunManager.take_combat_snapshot()` stores every RunManager script variable (a NEW RunManager variable is covered automatically; exclude one in `SNAPSHOT_SKIP` only if a restart must not undo it); `reset_combat()` (TopBar tile, once per run, `reset_used` saved) and `lizard_restart()` (`Main._end_game(false)` with the Lizard's Foot relic, `RelicEffect.restarts_on_loss`) restore it and reload the scene; `resuming_snapshot` keeps the first snapshot. Test `tools/reset_test.gd`.
+
+## Run analytics (2026-12-21)
+
+- `Analytics` autoload: opt-OUT (on by default, Settings toggle, one-time notice). New things worth recording call `Analytics.offered/picked/flag/...` (see STATE.md "Run analytics" for hooks and JSON). Endpoint in `config/analytics.cfg`; tests set `Analytics.endpoint_override = ""` so nothing is ever posted. Never send anything from the sandbox or when `consent` is off.
