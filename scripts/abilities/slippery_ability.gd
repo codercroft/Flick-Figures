@@ -6,6 +6,7 @@ extends FigureAbility
 ## separates); hits on its own side's turn are nullified for free.
 ## A Blastoid rocket PIERCES the coat: it strips one stack (its direct hit and blast together count once, only on the player's turn) and
 ## still pushes him with full force (a "Pierced!" starburst shows it).
+## A hit and the hits of the pieces it split into (Splitter minis, Slime pieces, `Figure.hit_group`) from the same flick count as ONE hit.
 ## Works for either side (a Slippery Ball on the player's side is hit by ENEMY figures on the enemy's turn).
 ## Stacks never come back. At 0 it is a normal figure. Pips show the stacks left.
 
@@ -35,6 +36,7 @@ var _heavy_on := false  # the mass bonus is applied right now
 var _left := -1
 var _max := 0
 var _shared := {}  # teammates that already got their stack
+var _group_serial := {}  # hit group id -> {serial, body} of the hit that already cost a stack (a split's pieces are one hit)
 var _touching := {}  # figure instance id -> figure whose hit already counted and that is still in contact
 var _flash_ms := -100000
 var _pierce_ms := -100000
@@ -160,6 +162,15 @@ func _lose_stack(figure: Figure, hitter: Figure, pierced := false) -> void:
 		if _touching.has(hitter.get_instance_id()):
 			return  # the same contact, still grinding
 		_touching[hitter.get_instance_id()] = hitter
+		var combat = RunManager.combat
+		var serial := 0  # (the demo stage has no flick counters: serial stays 0 there)
+		if combat != null and "player_flicks" in combat and "enemy_flicks_made" in combat:
+			serial = int(combat.player_flicks) + int(combat.enemy_flicks_made)
+		var group := hitter.hit_group()
+		var seen: Dictionary = _group_serial.get(group, {})
+		if seen.get("serial", -1) == serial and seen.get("body", 0) != hitter.get_instance_id():
+			return  # a Splitter's pieces and the original hit it in the SAME flick: one stack in all
+		_group_serial[group] = {"serial": serial, "body": hitter.get_instance_id()}
 	_flash_ms = Time.get_ticks_msec()
 	_left -= 1
 	if pierced:

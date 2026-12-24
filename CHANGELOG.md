@@ -4,6 +4,15 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-24 (14): Fights and AI changes
+
+- ASSASSIN + THE WALL: `Figure.stab_immunity()` no longer treats creeping pieces as immune, so with Big Game Hunter a Wall piece is stabbed like other boss bodies (5% a turn, Open Wound / Repeated Assault as usual); below the minimum size it disappears and counts as knocked off. Fat Man's stomach and other non-figure parts are not figures, so they stay immune. Test: `tools/new_figures_test.gd`.
+- COUNT DOWNULA: UNSTOPPABLE from countdown 0 until the last minion is off (`DownulaAbility.is_unstoppable()`): +100% knockback dealt (`unstoppable_knockback` 1.0), +25% flick power (`unstoppable_power` 1.25), red "UNSTOPPABLE" tag, and an all-out AI (new hook `FigureAbility.ai_all_out`; `EnemyAI._best_shot_for` drops the self-knock-off penalty, searches at depth 3 and always takes the best attack). Released = bonuses end. Figure description updated. Test: `tools/new_elites_test.gd`.
+- SPLITTER vs SLIPPERY JIM: a split's original hit and the pieces' hits from one flick cost ONE stack (`Figure.impact_group` set in `Main._on_split_requested`, `SlipperyAbility._group_serial`); Slime pieces share the rule, Cluster tosses (shed pieces) still count separately. Test: `tools/new_bosses_test.gd`.
+- MAD CREATOR: `flick_per_unit` on, `enemy_flicks_per_turn` 1: flicks = the Creator + 1 per living summon, max 5; the Creator flicks first, then each minion once per turn (`Main._minion_flicked`, the no-repeat rule is off in his fight); the counter shows "Enemy flicks: n/total - k left". Boss info text and the boss demo (a Grunt minion now flicks too, regenerated) updated. Test: `tools/new_bosses_test.gd`.
+- BUMMER TAKEOVER: a taken-over figure never aims at or hits the Bummer (`EnemyAI._is_bummer_of`, also after aim error); with no useful shot it flicks itself straight off the nearest free edge (`_edge_exit_shot`). New test `tools/bummer_takeover_test.gd`.
+- Open issue: `run_sims.py --check-ai` already showed 36 of 60 positions differing BEFORE this task (identical with the old `enemy_ai.gd`), so the AI baseline was stale from earlier work; I did not update it.
+
 ## 2026-12-21 (13): Greedy Gus common
 
 - `greedy_gus.tres` rarity back to Common (0): draft odds, shop price ($3) and the card border follow.

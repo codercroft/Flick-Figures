@@ -114,6 +114,7 @@ func _all() -> void:
 	await _slippery(grunt, jim, jim_boss)
 	await _fat_man(grunt, fat_boss)
 	await _later_changes(grunt, jim_boss, fat_boss)
+	await _mad_creator(grunt)
 
 	if is_instance_valid(_main):
 		_main.queue_free()
@@ -154,6 +155,41 @@ func _slippery(grunt, jim, jim_boss) -> void:
 	_check(ability.stacks_left() == 0, "the last stack goes")
 	ability._lose_stack(jimf, null)
 	_check(ability.stacks_left() == 0, "stacks never regenerate")
+	# SPLITTER: the original hit and its pieces' hits from the same flick are ONE hit
+	var splitter = load("res://resources/figures/splitter.tres")
+	await _start([_entry(splitter, 0, Vector2(540, 1500)), _entry(jim, 1, Vector2(540, 800))])
+	var jim2 = _main._enemies[0]
+	var sp = _main._players[0]
+	var ab5 = jim2.ability
+	ab5._ensure()
+	_main.turret_side = 0
+	var before_stacks: int = ab5.stacks_left()
+	ab5._lose_stack(jim2, sp)  # the Splitter's own hit
+	var mini_data = load("res://resources/figures/splitter_mini.tres")
+	var kids := []
+	for i in 2:
+		var kid = _main._spawn_figure(0, mini_data, jim2.global_position + Vector2(0, 160 + 60 * i))
+		kid.impact_group = sp.hit_group()
+		kids.append(kid)
+	for kid in kids:
+		ab5._lose_stack(jim2, kid)
+	_check(ab5.stacks_left() == before_stacks - 1, "Splitter + 2 pieces in one flick: ONE stack (%d -> %d)" % [before_stacks, ab5.stacks_left()])
+	_main.player_flicks += 1  # the next flick: a fresh hit counts again
+	ab5._touching.clear()
+	ab5._lose_stack(jim2, kids[0])
+	_check(ab5.stacks_left() == before_stacks - 2, "a piece hitting in a LATER flick costs a stack (%d)" % ab5.stacks_left())
+	var stranger = _main._spawn_figure(0, mini_data, jim2.global_position + Vector2(200, 300))
+	ab5._lose_stack(jim2, stranger)
+	_check(ab5.stacks_left() == before_stacks - 3, "an unrelated figure in the same flick still counts (%d)" % ab5.stacks_left())
+	# a real split gives the pieces the parent's group
+	await _start([_entry(splitter, 0, Vector2(540, 1100)), _entry(load("res://resources/figures/grunt.tres"), 1, Vector2(540, 700))])
+	var real = _main._players[0]
+	var parent_group: int = real.hit_group()
+	var count_before: int = _main._players.size()
+	real.split_into([{"data": mini_data, "position": real.global_position, "velocity": Vector2.ZERO}, {"data": mini_data, "position": real.global_position + Vector2(90, 0), "velocity": Vector2.ZERO}])
+	await _frames(3)
+	print("    players %d -> %d, groups %s (parent %d)" % [count_before, _main._players.size(), str(_main._players.map(func(f): return f.hit_group())), parent_group])
+	_check(_main._players.size() == count_before + 1 and _main._players.all(func(f): return f.hit_group() == parent_group), "split pieces carry the parent's hit group")
 	# own side's turn: nullified but free
 	var own = jim.ability.duplicate()
 	own._left = 5
@@ -306,3 +342,44 @@ func _later_changes(grunt, jim_boss, fat_boss) -> void:
 	a.collision_mask = Figure.LAYER_ENEMY | Figure.LAYER_FLICKED | Figure.LAYER_ON_DECK | Figure.LAYER_ARENA
 	await _until(func(): return _main._all_figures_resting(), 20.0)
 	_check(not is_instance_valid(b) or b.knocked_off or b.global_position.distance_to(start) > 40.0, "the thrown figure knocked back a figure on the deck")
+
+
+## Mad Creator: the Creator flicks first, then EVERY living minion gets its own flick (1 + minions, at most 5).
+func _mad_creator(grunt) -> void:
+	print("Mad Creator: one flick per minion")
+	var boss = load("res://resources/figures/boss_mad_creator.tres")
+	_check(boss.flick_per_unit and boss.enemy_flicks_per_turn == 1, "the boss flicks once per unit on the table")
+	await _start([_entry(grunt, 0, Vector2(450, 1500)), _entry(grunt, 0, Vector2(250, 1500))], boss, false)
+	for e in _main._enemies.duplicate():  # (the sandbox may add a stray Grunt next to the Creator)
+		if e != _main._creator_box.creator:
+			_main._enemies.erase(e)
+			e.queue_free()
+	_check(_main._creator_box != null and _main._enemies.size() == 1, "the Creator alone")
+	_check(_main._enemy_flicks_now() == 1, "alone: 1 flick (the Creator's)")
+	var minions := []
+	for i in 6:
+		var m = _main._spawn_figure(1, grunt, Vector2(80 + 130 * i, 700))
+		_main._enemies.append(m)
+		minions.append(m)
+		var expected := mini(2 + i, 5)
+		if i < 4 or i == 5:
+			_check(_main._enemy_flicks_now() == expected, "Creator + %d minion(s): %d flicks (got %d)" % [i + 1, expected, _main._enemy_flicks_now()])
+	_check(_main._enemy_flicks_now() == 5, "never more than 5 flicks in total")
+	# only 2 minions: a real enemy turn gives each exactly one flick
+	for i in range(2, 6):
+		_main._enemies.erase(minions[i])
+		minions[i].queue_free()
+	_main._minion_flicked.clear()
+	Engine.time_scale = 3.0
+	var flicks_before: int = _main.enemy_flicks_made
+	_main._run_enemy_turn()
+	var waited := 0.0
+	while _main._state != _main.State.PLAYER_TURN and _main._state != _main.State.GAME_OVER and waited < 120.0:
+		await create_timer(0.25).timeout
+		waited += 0.25
+	Engine.time_scale = 1.0
+	var made: int = _main.enemy_flicks_made - flicks_before
+	var summoned: int = _main._enemies.filter(func(e): return e != _main._creator_box.creator and not minions.has(e)).size()
+	print("    minion flicks %d, flicked set %d, extra summons %d" % [made, _main._minion_flicked.size(), summoned])
+	_check(_main._minion_flicked.size() >= 2 and made == _main._minion_flicked.size(), "every minion flicked exactly once (%d)" % made)
+	_check(made <= 4, "the Creator + minions never exceed 5 flicks")

@@ -82,7 +82,7 @@ static func lines(boss: BossData, cfg: AscensionConfig = null) -> Dictionary:
 		"Mad Creator":
 			result.win = "Knock the Creator himself off; the fight ends at once."
 			result.rules = [
-				"He goes FIRST.",
+				"He goes FIRST, and EVERY helper he has out gets its own flick each turn: the enemy flicks 1 + one per helper (at most 5).",
 				"He starts in a box of breakable walls, and glass guards the back and sides.",
 				"Once the box is open, he runs to new spots and summons helpers (up to %d out at once)." % boss.max_summons,
 			]

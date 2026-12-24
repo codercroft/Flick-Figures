@@ -58,6 +58,30 @@ func _all() -> void:
 	dd.take_knockback(Vector2(0, 5000), main._players[0])
 	await create_timer(0.5).timeout
 	_check(dd.global_position.distance_to(start) < 1.0, "he cannot be moved")
+	# UNSTOPPABLE: countdown 0 with minions alive
+	_check(not dd.ability.is_unstoppable() and dd.ability.get_dealt_knockback_bonus(dd, null) == 0.0 and dd.ability.get_flick_power_multiplier(dd) == 1.0 and not dd.ability.ai_all_out(dd), "countdown above 0: no bonus, normal AI")
+	main.player_turns_done = 5
+	_check(dd.ability.is_unstoppable(), "countdown 0 with minions alive: unstoppable")
+	_check(is_equal_approx(dd.ability.get_dealt_knockback_bonus(dd, null), 1.0), "+100% knockback dealt")
+	_check(is_equal_approx(dd.ability.get_flick_power_multiplier(dd), 1.25), "+25% flick power")
+	_check(dd.ability.ai_all_out(dd), "his AI plays all-out")
+	dd.queue_redraw()
+	await process_frame
+	var tbl: Rect2 = main.board.get_table_rect()
+	dd.ability.begin_flick(dd)
+	await get_root().get_tree().physics_frame
+	var nearest = main._players[0]
+	nearest.global_position = Vector2(tbl.position.x + 500.0, dd.global_position.y + 300.0)
+	dd.global_position = Vector2(tbl.position.x + 70.0, dd.global_position.y)  # right at the table edge
+	var pick: Dictionary = main.ai.choose_flick([dd], main._targets(), tbl, main.max_flick_force)
+	_check(main.ai._self_penalty == 0.0, "all-out: no self-preservation penalty (%.0f)" % main.ai._self_penalty)
+	_check(pick.has("impulse") and str(pick.get("kind", "attack")) == "attack", "he always takes an attack (%s)" % str(pick.keys()))
+	dd.ability.end_flick(dd)
+	main.player_turns_done = 3
+	await process_frame
+	var again: Dictionary = main.ai.choose_flick([main._enemies.filter(func(e): return e != dd)[0]], main._targets(), tbl, main.max_flick_force)
+	_check(main.ai._self_penalty > 0.0, "a normal minion keeps its self-preservation (%.0f)" % main.ai._self_penalty)
+	main.player_turns_done = 2
 	# the countdown reaches 0 but a minion-free board releases him first
 	var released_main = main
 	for e in main._enemies.duplicate():
@@ -66,6 +90,7 @@ func _all() -> void:
 	await create_timer(0.3).timeout
 	_check(dd.ability.released and not dd.freeze and dd.data.can_flick, "all minions gone: he is released and can flick")
 	_check(is_equal_approx(dd.ability.get_knockback_multiplier(dd, null), 2.5), "he takes x2.5 knockback")
+	_check(not dd.ability.is_unstoppable() and dd.ability.get_dealt_knockback_bonus(dd, null) == 0.0 and dd.ability.get_flick_power_multiplier(dd) == 1.0, "released: the bonuses end")
 	main.player_turns_done = 99
 	main.turret_side = 1
 	await create_timer(0.5).timeout

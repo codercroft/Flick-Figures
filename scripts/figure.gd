@@ -93,6 +93,8 @@ var nudged_flick := false
 var last_touched_by: Figure
 ## Set by main for a boss fight's own bodies (Bomb Duo's stock figures, Jim...): the Swap power refuses them.
 var boss_unit := false
+## Pieces from one split (Splitter minis, Slime pieces) share their parent's group: Slippery Jim counts one flick's hits by a group once.
+var impact_group := 0
 ## Flicks this figure has taken this turn (main.gd resets it each turn; Speedo can take 2).
 var turn_flicks := 0
 ## True once this figure has touched anything (a figure or a wall) since it was last flicked.
@@ -1195,15 +1197,20 @@ var _stab_power := 1.0
 var _blood_travel := 0.0
 
 
+## The id that hits by this figure and its split pieces share (see `impact_group`).
+func hit_group() -> int:
+	return impact_group if impact_group != 0 else get_instance_id()
+
+
 func is_stabbed() -> bool:
 	return not stab_stacks.is_empty()
 
 
-## 0 = can be stabbed, 1 = elites and bosses (only with Big Game Hunter), 2 = never (Wall pieces, snipers, Slime pieces, Fat Man's
+## 0 = can be stabbed, 1 = elites and bosses (only with Big Game Hunter; The Wall's pieces count), 2 = never (snipers, Slime pieces, Fat Man's
 ## hands (`uneatable` non-bosses), custom-shaped bodies (Skull-o-tron, Trangle, Cluster), the Hat Man, Count Downula, Ultimate
 ## Shieldon, held or inert figures, decoys).
 func stab_immunity() -> int:
-	if data.neutral or data.unique_enemy or data.decoy or inert or _circle == null or data.creep_distance > 0.0 \
+	if data.neutral or data.unique_enemy or data.decoy or inert or _circle == null \
 			or (data.uneatable and not data.boss_body):
 		return 2
 	if elite or boss_unit or data.boss_body:

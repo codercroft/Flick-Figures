@@ -8,6 +8,8 @@ extends FigureAbility
 ## `flicks_after` flick per enemy turn, on top of his minions' normal flick. He stays unmovable and cannot be knocked off
 ## (he is frozen between his own flicks; one that would leave the table is put back) until every minion is gone. Then he is
 ## released: a normal movable figure that takes heavy knockback and flicks like a Grunt.
+## UNSTOPPABLE: from countdown 0 until released he deals +100% knockback and has +25% flick power, his AI goes all-out, and a red
+## tag shows on him.
 
 ## The countdown at the start of the fight.
 @export var start_count := 5
@@ -16,6 +18,10 @@ extends FigureAbility
 ## Flicks in a row the first time the countdown is at 0, and flicks per enemy turn after that.
 @export var burst_flicks := 5
 @export var flicks_after := 1
+## UNSTOPPABLE (countdown at 0 and minions still alive, until the last one is gone): extra knockback dealt (1.0 = +100%) and
+## flick power (1.25 = +25%), and the AI plays all-out (`ai_all_out`).
+@export var unstoppable_knockback := 1.0
+@export var unstoppable_power := 1.25
 ## From this number down the countdown pulses and turns red.
 @export var warning_at := 3
 @export var number_color := Color(1.0, 1.0, 1.0)
@@ -43,6 +49,23 @@ func countdown() -> int:
 	var combat = RunManager.combat
 	var turns: int = combat.player_turns_done if combat != null else 0
 	return maxi(start_count - turns, 0)
+
+
+## True while the countdown is at 0 and he is still invincible (minions alive): the bonuses and the all-out AI apply.
+func is_unstoppable() -> bool:
+	return not released and countdown() <= 0
+
+
+func get_dealt_knockback_bonus(_figure: Figure, _other: Figure) -> float:
+	return unstoppable_knockback if is_unstoppable() else 0.0
+
+
+func get_flick_power_multiplier(_figure: Figure) -> float:
+	return unstoppable_power if is_unstoppable() else 1.0
+
+
+func ai_all_out(_figure: Figure) -> bool:
+	return is_unstoppable()
 
 
 func get_knockback_multiplier(_figure: Figure, _source: Figure) -> float:
@@ -147,9 +170,22 @@ func _draw_tile(canvas: CanvasItem, frame_rect: Rect2, frame_width: int, left: i
 
 
 ## The big number (and, once released, nothing: he is a plain figure). With sprite art the number is on his head tile.
+func _draw_unstoppable_tag(figure: Figure) -> void:
+	var font := ThemeDB.fallback_font
+	var size := UiStyle.ts_capped(maxf(figure.radius * 0.3, 22.0))
+	var text := "UNSTOPPABLE"
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, size).x
+	var box := Rect2(Vector2(-width / 2.0 - 12.0, -figure.radius - size - 26.0), Vector2(width + 24.0, size + 12.0))
+	figure.draw_rect(box, Color(0.85, 0.08, 0.1, 0.95))
+	figure.draw_rect(box, Color(1, 1, 1, 0.9), false, 3.0)
+	figure.draw_string(font, box.position + Vector2(12.0, size + 1.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(1, 1, 1))
+
+
 func draw_overlay(figure: Figure) -> void:
 	if released or figure.knocked_off:
 		return
+	if is_unstoppable():
+		_draw_unstoppable_tag(figure)
 	var left := countdown()
 	if figure.data.sprite != null:
 		if left <= warning_at:  # sprite art: only the pulsing warning ring

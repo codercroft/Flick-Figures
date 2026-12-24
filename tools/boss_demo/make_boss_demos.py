@@ -46,9 +46,9 @@ demo("boss_skull_o_tron", (900, 700), 9.0, "Break the arms first",
      [P("skull_o_tron", 1, 450, 270), P(G, 0, 200, 640), P(G, 0, 700, 640)],
      [A(0.7, "flick", 1, pt=(303, 355), power=0.55), A(4.2, "flick", 2, to=0, power=0.8)], back_wall=True)
 # MAD CREATOR (weak walls in the demo: one gentle flick breaks the bottom one)
-demo("boss_mad_creator", (900, 900), 9.0, "Only the Creator matters",
-     [P("mad_creator", 1, 450, 290), P(G, 0, 450, 720), P(G, 0, 120, 720)],
-     [A(0.5, "flick", 0, pt=(420, 330), power=0.1), A(1.4, "flick", 1, pt=(450, 520), power=0.3),
+demo("boss_mad_creator", (900, 900), 9.0, "Every helper flicks too - but only the Creator matters",
+     [P("mad_creator", 1, 450, 290), P(G, 0, 450, 720), P(G, 0, 120, 720), P(G, 1, 780, 640)],
+     [A(0.5, "flick", 0, pt=(420, 330), power=0.1), A(0.9, "flick", 3, pt=(780, 540), power=0.25), A(1.4, "flick", 1, pt=(450, 520), power=0.3),
       A(3.4, "flick", 0, pt=(600, 720), power=0.6), A(5.6, "flick", 2, to=0, power=0.7)], creator_box=True, creator_wall_health=150.0)
 # FAT MAN: hands are placements 3 and 4
 demo("boss_fat_man", (900, 760), 10.0, "Every touch on the stomach counts - or knock both hands off",

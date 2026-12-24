@@ -134,7 +134,27 @@ func _all() -> void:
 	ab.hits_bosses = true
 	_check(e1.apply_stab(a, ab) and is_equal_approx(e1.stab_stacks[0].rate, 0.05), "Big Game Hunter: elites take it at 5%")
 	var wall = load("res://resources/figures/wall_piece.tres")
-	_check(wall.creep_distance > 0.0, "Wall pieces are hard-immune (they creep)")
+	await _start([_entry(assassin, PLAYER, Vector2(540, 1100)), _entry(wall, ENEMY, Vector2(300, 400)), _entry(wall, ENEMY, Vector2(780, 400))])
+	var wp = _main._enemies[0]
+	var ab4 = load("res://scripts/abilities/assassin_ability.gd").new()
+	_check(wall.creep_distance > 0.0 and wp.stab_immunity() == 1, "The Wall's pieces count as bosses (immunity 1)")
+	_check(not wp.apply_stab(_main._players[0], ab4), "a Wall piece resists a normal stab")
+	ab4.hits_bosses = true
+	var wr0: float = wp.radius
+	var wm0: float = wp.mass
+	_check(wp.apply_stab(_main._players[0], ab4), "Big Game Hunter stabs a Wall piece")
+	_main._tick_stabs(ENEMY)
+	_check(is_equal_approx(wp.radius, wr0 * 0.95) and is_equal_approx(wp.mass, wm0 * 0.95), "5%% size and mass per turn (%.1f / %.2f)" % [wp.radius, wp.mass])
+	ab4.unlimited = true
+	wp.stab_stacks.clear()
+	wp.apply_stab(_main._players[0], ab4)
+	var wturns := 0
+	while is_instance_valid(wp) and not wp.knocked_off and wturns < 80:
+		_main._tick_stabs(ENEMY)
+		wturns += 1
+	await _frames(3)
+	_check(wp.knocked_off or not is_instance_valid(wp), "a Wall piece shrinking below the minimum disappears (%d turns)" % wturns)
+	_check(not _main._enemies.has(wp), "and counts as knocked off")
 	await _start([_entry(assassin, PLAYER, Vector2(540, 1100)), _entry(grunt, ENEMY, Vector2(540, 380)), _entry(hat, ENEMY, Vector2(540, 600))])
 	var hat_fig = _main._hat_man
 	_check(hat_fig != null and hat_fig.stab_immunity() == 2 and not hat_fig.apply_stab(_main._players[0], ab), "the Hat Man can never be stabbed")

@@ -4,7 +4,7 @@ extends FigureAbility
 ## each of ITS side's turns it loses `stab_rate` of its mass AND size (compounding), for `stab_turns` turns, and bleeds red while it
 ## moves. Below `min_radius` the figure bleeds out: it disappears and counts as Assassin's kill. Works for either side.
 ## Elites and bosses are immune unless `hits_bosses` (Big Game Hunter: they lose only `boss_rate`). Some bodies can never be
-## stabbed (see `Figure.stab_immunity`: Wall pieces, snipers, Slime pieces, Fat Man's hands, Skull-o-tron, Trangle, Cluster,
+## stabbed (see `Figure.stab_immunity`: snipers, Slime pieces, Fat Man's hands, Skull-o-tron, Trangle, Cluster,
 ## the Hat Man, Count Downula, Ultimate Shieldon, decoys).
 ## Bleed path: Bloodloss (`power_loss` per turn), Multi Stab (`multi_stab`), Killing Frenzy (`victim_knockback`).
 ## Hunter path: Big Game Hunter (`hits_bosses`), Repeated Assault (`stacking`), Open Wound (`unlimited`).

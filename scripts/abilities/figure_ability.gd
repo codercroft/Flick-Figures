@@ -388,6 +388,12 @@ func get_ai_decoy(_figure: Figure) -> Dictionary:
 	return {}
 
 
+## Count Downula, for the AI: while true this figure plays ALL-OUT (no self-preservation or edge fear, deepest search, always takes the
+## best attack because nobody can knock it off).
+func ai_all_out(_figure: Figure) -> bool:
+	return false
+
+
 ## Shieldon and Ultimate Shieldon, for the AI: when the opponent is down to ONE figure this one hunts it (attacks instead of walling up).
 func ai_hunts_lone_target(_figure: Figure) -> bool:
 	return false

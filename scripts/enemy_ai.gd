@@ -488,6 +488,9 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 	var shape := CircleShape2D.new()
 	shape.radius = enemy.radius
 	_self_penalty = self_knock_off_penalty
+	var all_out := enemy.ability.ai_all_out(enemy)  # Count Downula while unstoppable: nobody can knock him off
+	if all_out:
+		_self_penalty = 0.0
 	var power := enemy.data.flick_power_multiplier * enemy.aura_flick_multiplier() * enemy.ability.get_flick_power_multiplier(enemy)
 	var max_speed := max_force * power / enemy.mass
 	var top_speed := minf(max_speed, reference_speed * power)
@@ -495,6 +498,8 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 	_cur_ignored = _ignored_walls.get(enemy.team, [] as Array[RID])
 	var tier := _tier(enemy)
 	var depth := _depth(tier)
+	if all_out:
+		depth = maxi(depth, 3)  # the widest search: fine and wide angles, extra power levels (big bank shots)
 	var offsets := _angle_offsets(depth)
 	var levels := _power_levels(depth)
 
@@ -588,7 +593,7 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 			best = toss
 
 	var hunting := _hunting_lone_target(enemy, players)
-	if best.is_empty() or (best.score < min_attack_score and not ((_aggressive or hunting) and best.kind == "attack")):
+	if best.is_empty() or (best.score < min_attack_score and not ((_aggressive or hunting or all_out) and best.kind == "attack")):
 		# A loose clustling with nothing better walks home to its cluster.
 		var home := _rejoin_move(enemy)
 		if not home.is_empty():
@@ -1905,11 +1910,50 @@ func choose_takeover(figure: Figure, allies: Array[Figure], table: Rect2, max_fo
 			var shot := _score_takeover(figure, shape, direction, speed, allies, table, bummers)
 			if not shot.is_empty() and (best.is_empty() or shot.score > best.score):
 				best = shot
-	if best.is_empty():
-		return {"enemy": figure, "pass": true} if boss else {}  # no safe shot: the boss just passes
+	if boss and best.is_empty():
+		return {"enemy": figure, "pass": true}  # no safe shot: the boss just passes
+	if not boss and (best.is_empty() or best.score <= 0.0):
+		# Nothing that avoids the Bummer and hurts anyone: it flicks itself straight off the nearest edge.
+		var off := _edge_exit_shot(figure, shape, table, top_speed)
+		if not off.is_empty():
+			return off
+		if best.is_empty():
+			return {}
 	var error := _aim_error(figure)
 	var aimed: Vector2 = best.direction.rotated(randf_range(-error, error))
+	if _is_bummer_of(figure, _shot_path(figure, shape, aimed, best.speed).get("collider")):
+		aimed = best.direction  # (the aim error must not swing it onto the Bummer)
 	return {"enemy": figure, "impulse": aimed * best.speed * figure.mass, "score": best.score}
+
+
+## True if `body` is an opposing Bummer (the figure a taken-over flick must never touch).
+func _is_bummer_of(figure: Figure, body) -> bool:
+	var other := body as Figure
+	return other != null and other != figure and not other.knocked_off and other.team != figure.team \
+			and not other.ability.get_bummer_stats(other).is_empty()
+
+
+## A flick that carries `figure` off the table by the nearest edge whose path does not touch the Bummer (the next nearest
+## edge otherwise). Empty if the table is out of reach.
+func _edge_exit_shot(figure: Figure, shape: CircleShape2D, table: Rect2, top_speed: float) -> Dictionary:
+	var pos := figure.global_position
+	var edges: Array[Dictionary] = [
+		{"dir": Vector2.LEFT, "gap": pos.x - table.position.x},
+		{"dir": Vector2.RIGHT, "gap": table.end.x - pos.x},
+		{"dir": Vector2.UP, "gap": pos.y - table.position.y},
+		{"dir": Vector2.DOWN, "gap": table.end.y - pos.y},
+	]
+	edges.sort_custom(func(a, b): return a.gap < b.gap)
+	for edge in edges:
+		var need: float = edge.gap + figure.radius + 40.0
+		var speed := minf(need * figure.linear_damp + figure.stop_speed + 60.0, top_speed)
+		if _travel_distance(figure, speed) < edge.gap + figure.radius * 0.5:
+			continue  # too far for this edge
+		var hit := _shot_path(figure, shape, edge.dir, speed)
+		if _is_bummer_of(figure, hit.get("collider")):
+			continue
+		return {"enemy": figure, "impulse": edge.dir * speed * figure.mass, "score": 0.0, "edge_exit": true}
+	return {}
 
 
 func _score_takeover(figure: Figure, shape: CircleShape2D, direction: Vector2, speed: float,
@@ -1919,6 +1963,8 @@ func _score_takeover(figure: Figure, shape: CircleShape2D, direction: Vector2, s
 	var boss := figure.data.boss_body
 	var self_weight := -takeover_boss_self_penalty if boss else takeover_self_bonus  # a boss body must never fall
 	var hit := _shot_path(figure, shape, direction, speed)
+	if _is_bummer_of(figure, hit.get("collider")):
+		return {}  # a taken-over figure never aims at or hits the Bummer
 	var score := 0.0
 	var end_point := figure.global_position
 	if hit.is_empty() or hit.collider == null:

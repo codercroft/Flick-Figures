@@ -79,6 +79,7 @@ var _bonus_mode := "flick"
 var _bonus_figure: Figure  # Speedo: the figure that may take its extra flick right now
 var _enemy_flicks := 1  # flicks the enemy side takes per turn (from RunManager; per-unit bosses: see _enemy_flicks_now)
 var _last_flicker: Figure  # the enemy that flicked last (for no_repeat_enemy)
+var _minion_flicked := {}  # Mad Creator fight: the minions that already flicked this enemy turn (each gets its own flick)
 var _enemy_cycle := {}  # enemies that have flicked since the enemy side's flicks last reset (instance ids)
 var _aim_figure: Figure
 var _selected: Figure  # the figure chosen for aiming (highlighted)
@@ -1202,6 +1203,7 @@ func _run_enemy_turn() -> void:
 		if serial != _turn_serial:
 			return
 	_enemy_turns_taken += 1
+	_minion_flicked.clear()
 	if _fat_man != null and _fat_man.slugger_pending:  # phase 2: this turn is Lil' Slugger's entrance
 		_spawn_slugger()
 		ui.show_enemy_turn("Lil' Slugger bursts out!")
@@ -1227,7 +1229,8 @@ func _run_enemy_turn() -> void:
 		flicks_taken += 1
 		var total := _enemy_flicks_now()
 		if total > 1:
-			ui.show_enemy_turn("Enemy flicks: %d/%d" % [flicks_taken, total])
+			var left_text := " - %d left" % (total - flicks_taken) if _creator_box != null else ""
+			ui.show_enemy_turn("Enemy flicks: %d/%d%s" % [flicks_taken, total, left_text])
 		_refresh_enemy_cycle()
 		if _fat_man != null and _fat_man.phase == 1:
 			if await _fat_man_turn(serial):  # Fat Man's whole action: grab or throw
@@ -1248,6 +1251,7 @@ func _run_enemy_turn() -> void:
 			break  # nothing good and nothing safe: the enemy side passes
 		_last_flicker = choice.enemy
 		_enemy_cycle[choice.enemy.get_instance_id()] = true
+		_minion_flicked[choice.enemy.get_instance_id()] = true
 		choice = await _takeover_choice(choice, serial)  # a Bummer's aura replaces the shot
 		if serial != _turn_serial or not _is_alive(choice.enemy):
 			return
@@ -1997,8 +2001,10 @@ func _flick_candidates() -> Array:
 		if _is_alive(enemy) and enemy.data.can_flick and not enemy.is_frozen() and enemy.stunned_rounds == 0:
 			if _creator_box != null and enemy == _creator_box.creator:
 				continue  # the Creator only makes its own summon flick (_creator_turn)
+			if _creator_box != null and _minion_flicked.has(enemy.get_instance_id()):
+				continue  # Mad Creator fight: each minion flicks once per enemy turn
 			able.append(enemy)
-	if no_repeat_enemy and able.size() > 1 and _is_alive(_last_flicker):
+	if _creator_box == null and no_repeat_enemy and able.size() > 1 and _is_alive(_last_flicker):
 		able.erase(_last_flicker)
 	return able
 
@@ -2389,6 +2395,7 @@ func _on_split_requested(parent: Figure, pieces: Array, grants_flicks: bool) -> 
 	for piece in pieces:
 		var spawned := _spawn_figure(parent.team, piece.data, piece.position, piece.get("equipment", null), piece.get("finish", null), RunManager.NO_UPGRADE, parent.scale_factors)
 		spawned.apply_central_impulse(piece.velocity * spawned.mass)
+		spawned.impact_group = parent.hit_group()  # (Slippery Jim: the pieces and the original are ONE hit)
 		if parent.team == Figure.Team.ENEMY:
 			_enemies.append(spawned)
 		else:

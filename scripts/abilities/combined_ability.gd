@@ -156,6 +156,10 @@ func ai_hunts_lone_target(figure: Figure) -> bool:
 	return first.ai_hunts_lone_target(figure) or second.ai_hunts_lone_target(figure)
 
 
+func ai_all_out(figure: Figure) -> bool:
+	return first.ai_all_out(figure) or second.ai_all_out(figure)
+
+
 func has_active_wall(figure: Figure) -> bool:
 	return first.has_active_wall(figure) or second.has_active_wall(figure)
 
