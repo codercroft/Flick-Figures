@@ -24,7 +24,8 @@ var _greed := false  # Greedy Gus' endless upgrade
 
 ## `state` = (path, tier) the figure has now (RunManager.NO_UPGRADE for none).
 ## `greed_level` = Greedy Gus' Greed level (shown on his one endless box).
-func setup(figure: FigureData, state: Vector2i, greed_level := 0) -> void:
+## `both_paths` = the figure may take both paths (the Two-Tone finish; `RunManager.slot_both_paths(slot)`).
+func setup(figure: FigureData, state: Vector2i, greed_level := 0, both_paths := false) -> void:
 	for child in get_children():
 		child.queue_free()
 	_buttons.clear()
@@ -41,14 +42,14 @@ func setup(figure: FigureData, state: Vector2i, greed_level := 0) -> void:
 			_add_wild_row(state)
 			add_child(_description)
 		return
-	_boxes = RunManager.upgrade_boxes(figure, state)
+	_boxes = RunManager.upgrade_boxes(figure, state, both_paths)
 	_greed = figure.greed_factor > 0.0
 	add_theme_constant_override("separation", 6)
 	for path in 2:
 		if _tree.tiers(path).is_empty():
 			continue  # a one-path figure (Upgradler, Tian Tian, Greedy Gus): no second row
 		var title := Label.new()
-		title.text = "%s%s" % [_tree.path_name(path), "  (locked)" if state.x >= 0 and state.x != path and not RunManager.relic_both_paths() else ""]
+		title.text = "%s%s" % [_tree.path_name(path), "  (locked)" if state.x >= 0 and state.x != path and not both_paths and not RunManager.relic_both_paths() else ""]
 		if figure.greed_factor > 0.0:
 			title.text = "%s (endless): level %d" % [_tree.path_name(path), greed_level]
 		title.add_theme_font_size_override("font_size", font_size)

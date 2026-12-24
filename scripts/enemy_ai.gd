@@ -390,11 +390,26 @@ func _rarity_pick_bonus(enemy: Figure) -> float:
 ## Attacks (and ally shots) always outrank repositioning; the score breaks ties inside a kind.
 func _shot_rank(shot: Dictionary) -> float:
 	var tier := 0.0 if shot.kind == "reposition" else 1.0
+	if shot.get("forced", false):
+		tier = 2.0  # Friendly Fire: a shot at a figure in a player Bummer's aura goes before everything else
 	return tier * 1000000.0 + shot.score
+
+
+## Bummer's Turncoat: the shooter's TEAMMATES that stand inside an opposing Bummer's aura whose Bummer has Turncoat (or Friendly Fire).
+func _turncoat_targets(enemy: Figure) -> Array[Figure]:
+	var found: Array[Figure] = []
+	for node in get_tree().get_nodes_in_group("figures"):
+		var ally := node as Figure
+		if ally == null or ally == enemy or ally.knocked_off or ally.team != enemy.team or ally.on_deck or ally.data.neutral:
+			continue
+		if int(ally.bummer_effect_at(ally.global_position).get("turncoat", 0)) >= 1:
+			found.append(ally)
+	return found
 
 
 ## Looks at the arena once per decision: is there anything on the floor that bends or speeds up a path,
 ## and which figures pull moving figures (Magnets)?
+var _traitors: Array[Figure] = []  # teammates of the current shooter inside a player Bummer's aura with Turncoat (valid targets)
 var _aggressive := false  # set by choose_aggressive_flick: no minimum score, but skip shots that clearly knock the shooter off
 
 
@@ -488,6 +503,7 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 	var shape := CircleShape2D.new()
 	shape.radius = enemy.radius
 	_self_penalty = self_knock_off_penalty
+	_traitors = _turncoat_targets(enemy)  # (Bummer Turncoat; empty without one)
 	var all_out := enemy.ability.ai_all_out(enemy)  # Count Downula while unstoppable: nobody can knock him off
 	if all_out:
 		_self_penalty = 0.0
@@ -520,19 +536,34 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 			return jolt
 
 	var best := {}
-	for target in players:
-		var to_target := target.global_position - enemy.global_position
-		if to_target.is_zero_approx():
-			continue
-		for offset in offsets:
-			var direction := to_target.normalized().rotated(deg_to_rad(offset))
-			for level in levels:
-				var shot := _score_attack(enemy, shape, direction, level * top_speed, top_speed, players, table, tier)
-				if _aggressive and not shot.is_empty() and shot.get("self_risk", 0.0) > multi_flick_max_self_risk:
-					continue  # would clearly knock the shooter itself off
-				if not shot.is_empty() and (best.is_empty() or shot.score > best.score):
-					shot["target"] = target  # who it is aimed at (Lucky Charm adds aim error)
-					best = shot
+	# Bummer's Turncoat / Friendly Fire: teammates inside a player Bummer's aura are targets too (Friendly Fire: the FIRST choice).
+	var target_lists: Array = []
+	var priority: Array[Figure] = []
+	for traitor in _traitors:
+		if int(traitor.bummer_effect_at(traitor.global_position).get("turncoat", 0)) >= 2:
+			priority.append(traitor)
+	if not priority.is_empty():
+		target_lists.append(priority)
+	var general: Array[Figure] = players.duplicate()
+	general.append_array(_traitors)
+	target_lists.append(general)
+	for list in target_lists:
+		for target in list:
+			var to_target: Vector2 = target.global_position - enemy.global_position
+			if to_target.is_zero_approx():
+				continue
+			for offset in offsets:
+				var direction := to_target.normalized().rotated(deg_to_rad(offset))
+				for level in levels:
+					var shot := _score_attack(enemy, shape, direction, level * top_speed, top_speed, players, table, tier)
+					if _aggressive and not shot.is_empty() and shot.get("self_risk", 0.0) > multi_flick_max_self_risk:
+						continue  # would clearly knock the shooter itself off
+					if not shot.is_empty() and (best.is_empty() or shot.score > best.score):
+						shot["target"] = target  # who it is aimed at (Lucky Charm adds aim error)
+						best = shot
+		if list == priority and not best.is_empty():
+			best["forced"] = true  # Friendly Fire: a shot at one exists, so it is taken
+			break
 
 	# Lil' Slugger: flicks whose BAT SWEEP hits player figures (toward the edges) compete with its straight shots.
 	var slugger := enemy.ability.get_ai_slugger(enemy)
@@ -593,7 +624,7 @@ func _best_shot_for(enemy: Figure, players: Array[Figure], table: Rect2, max_for
 			best = toss
 
 	var hunting := _hunting_lone_target(enemy, players)
-	if best.is_empty() or (best.score < min_attack_score and not ((_aggressive or hunting or all_out) and best.kind == "attack")):
+	if best.is_empty() or (best.score < min_attack_score and not ((_aggressive or hunting or all_out or best.get("forced", false)) and best.kind == "attack")):
 		# A loose clustling with nothing better walks home to its cluster.
 		var home := _rejoin_move(enemy)
 		if not home.is_empty():
@@ -638,7 +669,7 @@ func _score_attack(enemy: Figure, shape: CircleShape2D, direction: Vector2, spee
 	if not blast.is_empty() and blast.when == "hit":
 		combo += _blast_value(contact, blast, enemy, null, players, table)
 	combo += _aggro_value(enemy, direction, _travel_distance(enemy, speed), players, table)  # Aggro-bom
-	if other.team == _foe:
+	if other.team == _foe or _traitors.has(other):  # (a Turncoat target counts like a player figure)
 		var knocked_off := _leave_chance(other, other.global_position, target_velocity, table)
 		var pushed_toward_edge := _push_progress(other, other.global_position, target_velocity, table)
 		var edge_weight := shove_edge_multiplier if enemy.ability.cancels_rebound(enemy) else 1.0

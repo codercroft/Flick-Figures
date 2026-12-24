@@ -4,7 +4,7 @@ extends Resource
 ## numbers cover the simple ones; `effect` (any FigureAbility) covers the rest.
 ## Add a new one by duplicating a .tres in resources/finishes/ and listing it in RunConfig.finish_pool.
 
-enum Look { SPARKLE, SHEEN, GLOW, TRANSLUCENT, RUBBER }
+enum Look { SPARKLE, SHEEN, GLOW, TRANSLUCENT, RUBBER, TWO_TONE }
 
 @export var display_name := "Finish"
 @export_multiline var description := ""
@@ -22,6 +22,12 @@ enum Look { SPARKLE, SHEEN, GLOW, TRANSLUCENT, RUBBER }
 @export var ability_strength := 1.0
 ## Optional special behavior using the ability hooks.
 @export var effect: FigureAbility
+
+## Two-Tone: the figure may take upgrades from BOTH paths of its tree (up to all 6 tiers, each path in order), like the Crossroads relic.
+## The upgrades already taken stay when the finish goes.
+@export var both_paths := false
+## True for finishes that only make sense on the player's figures (enemies never roll them).
+@export var player_only := false
 
 @export_group("Who it suits (enemy gear rules)")
 ## Only useful on figures whose ability has numbers it can scale (explosion radius, pull, bounce...).

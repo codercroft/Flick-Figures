@@ -13,6 +13,10 @@ static func fits(item: Resource, figure: FigureData) -> bool:
 	for script in item.incompatible_abilities:
 		if figure.ability != null and figure.ability.get_script() == script:
 			return false
+	if item is FinishData and item.both_paths:  # Two-Tone only helps a figure whose tree has two paths
+		var tree := RunManager.tree_for(figure)
+		if tree == null or tree.path_a.is_empty() or tree.path_b.is_empty():
+			return false
 	if item is EquipmentData:
 		# A bounce bonus does nothing on a figure that already bounces perfectly (Godot caps it at 1).
 		if item.bounce_bonus > 0.0 and figure.bounce >= 1.0:

@@ -39,13 +39,13 @@ func _all() -> void:
 	var a = b.ability
 	var base_r: float = a.explosion_radius
 	var base_f: float = a.explosion_force
-	_check(is_equal_approx(a.growth_per_explosion, 0.1) and is_equal_approx(a.radius_growth_per_explosion, 0.05), "tier 3 sets force +10% and radius +5%")
+	_check(is_equal_approx(a.growth_per_explosion, 0.1) and is_equal_approx(a.radius_growth_per_explosion, 0.1), "tier 3 sets force +10% and radius +10%")
 	var first: Dictionary = a.get_ai_blast(b)
 	_check(is_equal_approx(first.radius, base_r) and is_equal_approx(first.force, base_f), "the first blast is the base size")
 	for i in 20:
 		a.detonate(b)
 	var later: Dictionary = a.get_ai_blast(b)
-	_check(absf(later.radius - base_r * pow(1.05, 20)) < 0.01, "after 20 blasts the radius is x1.05^20 = %.1f (got %.1f): compounding, no cap" % [base_r * pow(1.05, 20), later.radius])
+	_check(absf(later.radius - base_r * pow(1.1, 20)) < 0.01, "after 20 blasts the radius is x1.1^20 = %.1f (got %.1f): compounding, no cap" % [base_r * pow(1.1, 20), later.radius])
 	_check(absf(later.force - base_f * pow(1.1, 20)) < 0.1, "force is x1.1^20 (got %.0f)" % later.force)
 	if _fails.is_empty():
 		print("ALL OK")

@@ -115,7 +115,6 @@ func _fire(direction: Vector2) -> void:
 	pellet.impulse = stats.impulse
 	pellet.radius = stats.pellet_radius
 	pellet.douse = stats.get("douse", 1.0)
-	pellet.slow = stats.get("slow", 1.0)
 	pellet.position = position + direction * (radius + stats.pellet_radius + 2.0)
 	get_parent().add_child(pellet)
 
@@ -124,6 +123,7 @@ func _fire_rocket(target: Figure) -> void:
 	var offset := target.global_position - global_position
 	var rocket := Projectile.new()
 	rocket.owner_figure = owner_figure
+	rocket.chains = stats.get("chain_rockets", false)  # Chain Rockets: its blast sets off allied explosives
 	rocket.direction = offset.normalized()
 	rocket.speed = 900.0
 	rocket.range_left = maxf(offset.length() - radius - 20.0, 0.0)

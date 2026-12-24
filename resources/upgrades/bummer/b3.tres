@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Painful Gloom"
-description = "Enemies in its aura take +25% knockback."
-ability_overrides = {"enemy_knockback_taken": 1.25}
+display_name = "Friendly Fire"
+description = "Enemies in its aura are always targeted by other enemies first, before any of your figures."
+ability_overrides = {"friendly_fire": true}

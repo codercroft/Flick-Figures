@@ -447,6 +447,15 @@ func _draw_finish() -> void:
 			var pulse := 0.75 + 0.25 * sin(_fx_time * 3.0)
 			for i in 3:
 				draw_arc(Vector2.ZERO, radius + 6.0 + i * 9.0, 0.0, TAU, 40, Color(finish.color, (0.55 - 0.15 * i) * pulse), 8.0, true)
+		FinishData.Look.TWO_TONE:  # two halves, split on a diagonal: the figure wears two colors (two upgrade paths)
+			var half_a := PackedVector2Array()
+			var half_b := PackedVector2Array()
+			for i in 21:
+				half_a.append(Vector2.from_angle(-PI * 0.75 + PI * i / 20.0) * (radius - 3.0))
+				half_b.append(Vector2.from_angle(PI * 0.25 + PI * i / 20.0) * (radius - 3.0))
+			draw_colored_polygon(half_a, Color(finish.color, 0.42))
+			draw_colored_polygon(half_b, Color(0.95, 0.5, 0.2, 0.42))
+			draw_line(Vector2.from_angle(-PI * 0.75) * (radius - 3.0), Vector2.from_angle(PI * 0.25) * (radius - 3.0), Color(1, 1, 1, 0.7), 3.0)
 		FinishData.Look.RUBBER:
 			draw_arc(Vector2.ZERO, radius - 2.0, 0.0, TAU, 40, Color(0.12, 0.12, 0.14, 0.9), 10.0, true)
 			for i in 10:

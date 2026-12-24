@@ -12,6 +12,8 @@ extends Resource
 ## The figure drawn for this encounter in the Compendium (empty = the first enemy's figure).
 @export var display_figure: FigureData
 @export var enemy_flicks_per_turn := 1
+## Optional own music: the fight's music context becomes "elite:<music_id>" and a `MusicRule` with that context picks the track (Nunchucks: "nunchucks").
+@export var music_id := ""
 ## Which acts it can appear in (1 = act 1, 2 = act 2, 3 = act 3).
 @export var acts: Array[int] = [1, 2, 3]
 ## The arena layout this fight is played on (null = a random one).

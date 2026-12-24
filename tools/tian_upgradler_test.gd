@@ -89,7 +89,7 @@ func _all() -> void:
 	print("Data")
 	for f in [gus, upg, tian]:
 		_check(f.sprite != null and (f.mass == 1.0 or f == gus) and f.radius == 60.0 and (f.flick_power_multiplier == 1.0 or f == gus), "%s: Grunt stats (Gus 0.7x) and a sprite" % f.display_name)
-	_check(upg.rarity == 1 and gus.rarity == 1 and tian.rarity == 2, "rarities Uncommon / Uncommon / Rare")
+	_check(upg.rarity == 1 and gus.rarity == 0 and tian.rarity == 2, "rarities Uncommon / Common / Rare")
 	var registry = run.config.registry
 	_check(registry.draftable.has(gus) and registry.draftable.has(upg) and registry.secret.has(tian) and not registry.draftable.has(tian), "Gus and Upgradler are draftable, Tian Tian is secret")
 	var tree_names := {}
@@ -97,7 +97,7 @@ func _all() -> void:
 		var tree = run.tree_for(f)
 		tree_names[f.display_name] = [tree.path_a.size(), tree.path_b.size()]
 	_check(tree_names["Upgradler"] == [3, 0] and tree_names["Tian Tian"] == [3, 0] and tree_names["Greedy Gus"] == [1, 0], "one path only %s" % str(tree_names))
-	_check(run.tree_for(upg).path_a.map(func(u): return u.display_name) == ["XP Gamble", "Soul Harvest", "Collective Soul Harvest"], "Upgradler tiers")
+	_check(run.tree_for(upg).path_a.map(func(u): return u.display_name) == ["XP Gamble", "Soul Harvest", "Coup de Grace"], "Upgradler tiers")
 	_check(run.tree_for(tian).path_a.map(func(u): return u.display_name) == ["Spirit of the Deer", "Tiger Spirit", "Light God"], "Tian Tian tiers")
 
 	_check(gus.mass == 0.7 and gus.flick_power_multiplier == 0.7 and gus.ability.base_knockback == 0.7 and gus.bounce == 0.7 and gus.damping_multiplier == 1.0, "Gus starts at x0.7 mass / power / knockback; size, bounce, damping unchanged")
@@ -146,15 +146,13 @@ func _all() -> void:
 	_check(run.upgradler_deaths == 0 and run.upgrade_grants == 1 and run.upgradler_kills == 4 and run.upgradler_squad_kills == 7, "counters and the waiting grant survive save / load")
 	# Soul Harvest (tier 2) and Collective (tier 3) counters
 	run.deck_upgrade[0] = Vector2i(0, 3)
-	_check(run.slot_has_override(0, "xp_gamble") and run.slot_has_override(0, "soul_harvest") and run.slot_has_override(0, "collective_harvest"), "tiers 1-3 switch the three features on")
-	_check("4/5 own kills" in run.slot_progress_text(0) and "7/20 squad kills" in run.slot_progress_text(0), "counter text: %s" % run.slot_progress_text(0))
+	_check(run.slot_has_override(0, "xp_gamble") and run.slot_has_override(0, "soul_harvest") and run.slot_has_override(0, "coup_de_grace"), "tiers 1-3 switch the three features on")
+	_check("7/15 team kills" in run.slot_progress_text(0), "counter text: %s" % run.slot_progress_text(0))
 	run.upgrade_grants = 0
-	for i in 6:
-		run.add_upgradler_kill(5)
-	_check(run.upgrade_grants == 2 and run.upgradler_kills == 0, "every 5 own kills earn a grant (4 + 6 = 10 -> 2 grants)")
-	for i in 13:
-		run.add_squad_kill(20)
-	_check(run.upgrade_grants == 3 and run.upgradler_squad_kills == 0, "20 squad kills earn a grant (7 + 13)")
+	for i in 8:
+		run.add_squad_kill(15)
+	_check(run.upgrade_grants == 1 and run.upgradler_squad_kills == 0, "15 team kills earn a grant (7 + 8)")
+	run.upgrade_grants = 3
 	# the grant waits when nobody can take an upgrade
 	run.deck.assign([upg, grunt])
 	run.deck_equipment.assign([null, null])

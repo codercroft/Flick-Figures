@@ -75,7 +75,7 @@ func _all() -> void:
 	var E := 1
 
 	print("Trees")
-	_check(_names("blastoid", 0) == ["Chain Rockets", "Big Rockets", "Rapid Fire"], "Blastoid Artillery %s" % str(_names("blastoid", 0)))
+	_check(_names("blastoid", 0) == ["Big Rockets", "Chain Rockets", "Rapid Fire"], "Blastoid Artillery %s" % str(_names("blastoid", 0)))
 	_check(_names("blastoid", 1) == ["Hot Warheads", "Dense Warheads", "Quake Warheads"], "Nuke unchanged")
 	_check(_names("homing_homer", 0) == ["Advanced Homing", "Super Advanced Homing", "Trick Shot"], "Homer Guided %s" % str(_names("homing_homer", 0)))
 	_check(_names("homing_homer", 1) == ["Fan of Dousing", "Hitter", "Dousing Hater"], "Douse Hunter unchanged")
@@ -99,12 +99,15 @@ func _all() -> void:
 		_check(ok, "%s: every upgrade key exists on its ability" % f)
 
 	print("Blastoid: Big Rockets +50% radius")
-	await _start([_entry(_fig("blastoid"), P, Vector2(540, 1300), Vector2i(0, 2)), _entry(grunt, E, Vector2(540, 400))])
+	await _start([_entry(_fig("blastoid"), P, Vector2(540, 1300), Vector2i(0, 1)), _entry(grunt, E, Vector2(540, 400))])
 	var bl = _main._players[0]
+	_check(is_equal_approx(bl.core_ability().blast_radius, 170.0 * 1.5) and not bl.core_ability().chain_rockets, "radius 255 at tier 1, no chain yet")
+	await _start([_entry(_fig("blastoid"), P, Vector2(540, 1300), Vector2i(0, 2)), _entry(grunt, E, Vector2(540, 400))])
+	bl = _main._players[0]
 	_check(is_equal_approx(bl.core_ability().blast_radius, 170.0 * 1.5) and bl.core_ability().chain_rockets, "radius 255 and chain on at tier 2")
 
 	print("Blastoid: Chain Rockets set off a Bombo")
-	await _start([_entry(_fig("blastoid"), P, Vector2(540, 1300), Vector2i(0, 1)), _entry(_fig("bombo"), P, Vector2(150, 1150)), _entry(grunt, E, Vector2(300, 500)), _entry(grunt, E, Vector2(540, 500))])
+	await _start([_entry(_fig("blastoid"), P, Vector2(540, 1300), Vector2i(0, 2)), _entry(_fig("bombo"), P, Vector2(150, 1150)), _entry(grunt, E, Vector2(300, 500)), _entry(grunt, E, Vector2(540, 500))])
 	bl = _main._players[0]
 	var bombo = _main._players[1]
 	_main.turret_side = P
@@ -120,7 +123,7 @@ func _all() -> void:
 	# Direct check: a rocket explosion calls detonate on the Bombo
 	var count := [0]
 	var bo = bombo.core_ability()
-	await _start([_entry(_fig("blastoid"), P, Vector2(540, 1300), Vector2i(0, 1)), _entry(_fig("bombo"), P, Vector2(150, 1150)), _entry(grunt, E, Vector2(540, 500))])
+	await _start([_entry(_fig("blastoid"), P, Vector2(540, 1300), Vector2i(0, 2)), _entry(_fig("bombo"), P, Vector2(150, 1150)), _entry(grunt, E, Vector2(540, 500))])
 	bl = _main._players[0]
 	bombo = _main._players[1]
 	var ee = _main._enemies[0]

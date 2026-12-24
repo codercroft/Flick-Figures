@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Slowing Pellets"
-description = "Pellets also slow moving enemies."
-ability_overrides = {"pellet_slow": 0.6}
+display_name = "Rocket Turret"
+description = "The turret also fires a small rocket every 4 s."
+ability_overrides = {"rocket_interval": 4.0}

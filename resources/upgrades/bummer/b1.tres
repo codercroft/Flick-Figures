@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Weak Aura"
-description = "Enemies in its aura flick 20% weaker."
-ability_overrides = {"enemy_flick_power": 0.8}
+display_name = "Turncoat"
+description = "Enemies in its aura become valid targets for other enemies."
+ability_overrides = {"turncoat": true}

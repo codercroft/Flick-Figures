@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Growing Explosion"
-description = "Each explosion makes the next one 10% stronger and its radius 5% bigger; no limit."
-ability_overrides = {"growth_per_explosion": 0.1, "radius_growth_per_explosion": 0.05}
+description = "Each explosion makes the next one 10% stronger and 10% bigger (multiplying, no limit)."
+ability_overrides = {"growth_per_explosion": 0.1, "radius_growth_per_explosion": 0.1}

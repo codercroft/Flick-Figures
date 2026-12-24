@@ -4,6 +4,16 @@ One dated entry per prompt/task: a few lines on what changed, plus any deviation
 The code is the source of truth (see CLAUDE.md): where an entry says "deviation", the code keeps that behaviour on purpose.
 Full current behaviour lives in STATE.md.
 
+## 2026-12-24 (15): Upgrade changes and new items
+
+- ENGINEER Tech: Rocket Turret moved to tier 2, new tier 3 Chain Rockets (turret rockets set off allied explosives); Slowing Pellets removed. BLASTOID Artillery order: Big Rockets, Chain Rockets, Rapid Fire. BOMBO Growing Explosion: radius growth 5% -> 10% per explosion (compounding, no cap), text updated.
+- UPGRADLER: Soul Harvest = every 15 kills the whole team makes; Coup de Grace (replaces Collective Soul Harvest) = a grant when he makes the final kill of a combat. Counters: deaths x/10, team kills x/15. The own-kill counter is gone (`upgradler_kills` unused, kept in saves).
+- BUMMER Downer: Turncoat, Painful Gloom (moved to tier 2), Friendly Fire; Weak Aura and Slowing Aura removed. `enemy_ai.gd` changed (`_turncoat_targets`, forced shots).
+- NEW equipment COUP DE GRACE (Rare, player-only, in the pool, Compendium and sandbox through the pools): 50% to gain the next upgrade tier after a final kill. NEW finish TWO-TONE (both upgrade paths, 6 tiers; player-only; only fits two-path figures; upgrades survive removing it).
+- MUSIC: the new Nunchucks song plays in the Nunchucks elite fight (`EncounterData.music_id`, `elite:nunchucks` rule).
+- Deviations: finishes have no rarity in the code, so Two-Tone is just in the pool; placeholder icon "CG" for Coup de Grace; Nunchucks track BPM guessed (125). Tests: new `tools/upgrade_changes_test.gd`; updated bombo_growth, upgrade_rework, tian_upgradler, upgradler_badge, music tests.
+- Open issues: `--check-ai` baseline was already stale (36/60 differ, same as before); `tian_upgradler_test` "rarities" (Gus is Common again), `act1_elites_test` Hardened Elites checks and music_test "keep amb_1" fail independently of this task.
+
 ## 2026-12-24 (14): Fights and AI changes
 
 - ASSASSIN + THE WALL: `Figure.stab_immunity()` no longer treats creeping pieces as immune, so with Big Game Hunter a Wall piece is stabbed like other boss bodies (5% a turn, Open Wound / Repeated Assault as usual); below the minimum size it disappears and counts as knocked off. Fat Man's stomach and other non-figure parts are not figures, so they stay immune. Test: `tools/new_figures_test.gd`.

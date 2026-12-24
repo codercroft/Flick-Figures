@@ -1,7 +1,7 @@
 class_name UpgradlerBadge
 extends RefCounted
-## The Upgradler's live counters drawn as little chips (icon + "4/10"): ally deaths toward the next squad upgrade, his own kills (Soul
-## Harvest) and squad kills (Collective Soul Harvest, the last two only once owned). Shared by the figure in combat
+## The Upgradler's live counters drawn as little chips (icon + "4/10"): ally deaths toward the next squad upgrade and team kills
+## ("x/15", Soul Harvest, only once owned). Shared by the figure in combat
 ## (`UpgradlerAbility.draw_overlay`) and the roster badges (`FigureBadge.counters_slot`). A counter POPS (grows a little) when it
 ## ticks up and FLASHES orange when it triggers an upgrade: the timestamps live in `RunManager.counter_pop` / `counter_flash`.
 
@@ -11,11 +11,9 @@ const KINDS := ["deaths", "kills", "squad"]
 
 
 ## The counters to show for an Upgradler ability (the upgrade flags may come from a combat copy or from a deck slot).
-static func counters(ability, soul_harvest: bool, collective: bool) -> Array[Dictionary]:
+static func counters(ability, soul_harvest: bool) -> Array[Dictionary]:
 	var list: Array[Dictionary] = [{"kind": "deaths", "value": RunManager.upgradler_deaths, "max": ability.deaths_needed}]
 	if soul_harvest:
-		list.append({"kind": "kills", "value": RunManager.upgradler_kills, "max": ability.kills_needed})
-	if collective:
 		list.append({"kind": "squad", "value": RunManager.upgradler_squad_kills, "max": ability.squad_kills_needed})
 	return list
 
@@ -27,7 +25,7 @@ static func for_slot(slot: int) -> Array[Dictionary]:
 	var ability = RunManager.deck[slot].ability
 	if ability == null or not "deaths_needed" in ability:
 		return []
-	return counters(ability, RunManager.slot_has_override(slot, "soul_harvest"), RunManager.slot_has_override(slot, "collective_harvest"))
+	return counters(ability, RunManager.slot_has_override(slot, "soul_harvest"))
 
 
 ## True while any counter is popping or flashing (the owner keeps redrawing).

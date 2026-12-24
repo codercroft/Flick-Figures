@@ -41,6 +41,8 @@ var upgradler_squad_kills := 0
 var counter_pop := {}
 var counter_flash := {}
 var upgrade_grants := 0
+## Coup de Grace (equipment): deck slots whose wearer made the final kill and rolled a level-up; each becomes an Upgrade step of the rewards.
+var coup_slots: Array[int] = []
 var team_power_bonus := 0.0
 var team_knock_bonus := 0.0
 ## Clean Sheet: the next figure reward offers one extra choice, guaranteed Rare.
@@ -213,6 +215,7 @@ func start_new_run(ascension_level := 0) -> void:
 	upgradler_kills = 0
 	upgradler_squad_kills = 0
 	upgrade_grants = 0
+	coup_slots.clear()
 	clean_sheet_rare = false
 	power_drop_chance = config.rewards.drop_start_chance
 	equipment_drop_chance = config.rewards.drop_start_chance
@@ -760,6 +763,10 @@ func build_rewards() -> void:
 	_add_harder_fight_bonus()
 	for i in upgrade_grants:  # Upgradler: permanent upgrades earned so far (each waits if nobody can take one)
 		reward_steps.append({"kind": "grant"})
+	for slot in coup_slots:  # Coup de Grace: that figure's next tier (it picks the path itself when it has none)
+		if slot < deck.size() and can_upgrade(slot):
+			reward_steps.append({"kind": "upgrade", "slot": slot, "coup": true})
+	coup_slots.clear()
 	match node.type:
 		MapNode.Type.ELITE:
 			var choices: int = config.elite_config.reward_choices(act) if config.elite_config != null else 1
@@ -937,6 +944,15 @@ func random_equipment() -> EquipmentData:
 	return config.equipment_pool.pick_random() if not config.equipment_pool.is_empty() else null
 
 
+## The finishes enemies may carry (never player-only ones such as Two-Tone, which only matters for upgrades).
+func enemy_finish_pool() -> Array:
+	var pool: Array = []
+	for finish in config.finish_pool:
+		if not finish.player_only:
+			pool.append(finish)
+	return pool
+
+
 func random_finish() -> FinishData:
 	return config.finish_pool.pick_random() if not config.finish_pool.is_empty() else null
 
@@ -1098,7 +1114,7 @@ func owned_upgrades(figure: FigureData, state: Vector2i) -> Array[UpgradeData]:
 ## box of both paths (an empty list if the figure has no tree). Before the first pick both paths show their tier 1 as
 ## available; afterwards only the chosen path is open and the other is locked, unless Crossroads is held: then both
 ## paths stay open and each offers its next tier.
-func upgrade_boxes(figure: FigureData, state: Vector2i) -> Array[Dictionary]:
+func upgrade_boxes(figure: FigureData, state: Vector2i, both_paths := false) -> Array[Dictionary]:
 	var boxes: Array[Dictionary] = []
 	var tree := tree_for(figure)
 	if tree == null:
@@ -1106,7 +1122,7 @@ func upgrade_boxes(figure: FigureData, state: Vector2i) -> Array[Dictionary]:
 	if figure.greed_factor > 0.0 and not tree.path_a.is_empty():  # Greedy Gus: Greed is always on offer, never "owned"
 		boxes.append({"path": 0, "tier": 1, "upgrade": tree.path_a[0], "state": "available"})
 		return boxes
-	var both := relic_both_paths()
+	var both := both_paths or relic_both_paths()  # (Crossroads, or the figure's Two-Tone finish: see slot_both_paths)
 	for path in 2:
 		var tiers := tree.tiers(path)
 		var owned_count := state_tiers(state, path)
@@ -1120,9 +1136,15 @@ func upgrade_boxes(figure: FigureData, state: Vector2i) -> Array[Dictionary]:
 	return boxes
 
 
+## True if the figure in `slot` may take upgrades from both paths: it wears the Two-Tone finish (the Crossroads relic works for
+## everyone, see relic_both_paths). Taking the finish off keeps every upgrade already taken.
+func slot_both_paths(slot: int) -> bool:
+	return slot >= 0 and slot < deck_finish.size() and deck_finish[slot] != null and deck_finish[slot].both_paths
+
+
 ## True if the figure in `slot` can still take an upgrade.
 func can_upgrade(slot: int) -> bool:
-	for box in upgrade_boxes(deck[slot], deck_upgrade[slot]):
+	for box in upgrade_boxes(deck[slot], deck_upgrade[slot], slot_both_paths(slot)):
 		if box.state == "available":
 			return true
 	return false
@@ -1140,7 +1162,7 @@ func upgradable_slots() -> Array[int]:
 ## Takes the next tier of `path` on the figure in `slot` (the first pick chooses the path). False if it is not allowed.
 func take_upgrade(slot: int, path: int) -> bool:
 	Analytics.picked("upgrade", "%s:%d" % [Analytics.resource_id(deck[slot]) if slot >= 0 and slot < deck.size() else "", path])
-	for box in upgrade_boxes(deck[slot], deck_upgrade[slot]):
+	for box in upgrade_boxes(deck[slot], deck_upgrade[slot], slot_both_paths(slot)):
 		if box.path == path and box.state == "available":
 			if deck[slot].greed_factor > 0.0:
 				apply_greed(slot)
@@ -1186,7 +1208,7 @@ func upgradler_slots() -> Array[int]:
 	return slots
 
 
-## True if the Upgradler in `slot` owns an upgrade whose ability override `key` is on (xp_gamble / soul_harvest / collective_harvest).
+## True if the Upgradler in `slot` owns an upgrade whose ability override `key` is on (xp_gamble / soul_harvest / coup_de_grace).
 func slot_has_override(slot: int, key: String) -> bool:
 	for upgrade in owned_upgrades(deck[slot], deck_upgrade[slot]):
 		if upgrade.ability_overrides.get(key, false):
@@ -1208,22 +1230,37 @@ func note_ally_death() -> void:
 		_add_upgrade_grant("%d ally deaths: upgrade after the fight!" % needed)
 
 
-## Soul Harvest: one more kill by an Upgradler (`needed` per grant).
-func add_upgradler_kill(needed: int) -> void:
-	upgradler_kills += 1
-	_counter_ticked("kills", upgradler_kills >= needed)
-	if upgradler_kills >= needed:
-		upgradler_kills -= needed
-		_add_upgrade_grant("%d kills: upgrade after the fight!" % needed)
-
-
-## Collective Soul Harvest: one more kill by the squad (`needed` per grant).
+## Soul Harvest: one more kill by the squad (`needed` per grant).
 func add_squad_kill(needed: int) -> void:
 	upgradler_squad_kills += 1
 	_counter_ticked("squad", upgradler_squad_kills >= needed)
 	if upgradler_squad_kills >= needed:
 		upgradler_squad_kills -= needed
 		_add_upgrade_grant("%d squad kills: upgrade after the fight!" % needed)
+
+
+## Coup de Grace (Upgradler tier 3): he made the final kill of the combat.
+func add_final_kill_grant() -> void:
+	_add_upgrade_grant("Coup de Grace! Upgrade after the fight!")
+
+
+## Coup de Grace (equipment): the wearer in `slot` levels up after the fight.
+func add_coup_level_up(slot: int) -> void:
+	if not coup_slots.has(slot):
+		coup_slots.append(slot)
+
+
+## The path of the ONE upgrade `slot` can take next (-1 if none or if it has a choice: no path yet, or two open paths).
+func only_open_path(slot: int) -> int:
+	var path := -1
+	for box in upgrade_boxes(deck[slot], deck_upgrade[slot], slot_both_paths(slot)):
+		if box.state == "available":
+			if path >= 0 and path != box.path:
+				return -1
+			if deck_upgrade[slot].x < 0:
+				return -1  # no path yet: the player chooses
+			path = box.path
+	return path
 
 
 ## Remembers when a counter ticked (pop) and whether it triggered an upgrade (flash).
@@ -1264,7 +1301,7 @@ func roll_xp_gamble() -> Dictionary:
 		return result
 	var chosen: int = eligible.pick_random()
 	var boxes: Array[Dictionary] = []
-	for box in upgrade_boxes(deck[chosen], deck_upgrade[chosen]):
+	for box in upgrade_boxes(deck[chosen], deck_upgrade[chosen], slot_both_paths(chosen)):
 		if box.state == "available":
 			boxes.append(box)
 	var box: Dictionary = boxes.pick_random()
@@ -1285,9 +1322,7 @@ func slot_progress_text(slot: int) -> String:
 	var ability = deck[slot].ability
 	var parts: PackedStringArray = ["%d/%d ally deaths" % [upgradler_deaths, ability.deaths_needed]]
 	if slot_has_override(slot, "soul_harvest"):
-		parts.append("%d/%d own kills" % [upgradler_kills, ability.kills_needed])
-	if slot_has_override(slot, "collective_harvest"):
-		parts.append("%d/%d squad kills" % [upgradler_squad_kills, ability.squad_kills_needed])
+		parts.append("%d/%d team kills" % [upgradler_squad_kills, ability.squad_kills_needed])
 	if upgrade_grants > 0:
 		parts.append("%d upgrade%s waiting" % [upgrade_grants, "" if upgrade_grants == 1 else "s"])
 	return ", ".join(parts)
@@ -1340,14 +1375,14 @@ func upgrade_summary(slot: int) -> String:
 	if tree == null or state.x < 0:
 		return wild_text
 	var text := "%s %d/3" % [tree.path_name(state.x), state_tiers(state, state.x)]
-	if state_tiers(state, 1 - state.x) > 0:  # (Crossroads)
+	if state_tiers(state, 1 - state.x) > 0:  # (Crossroads, Two-Tone)
 		text += " + %s %d/3" % [tree.path_name(1 - state.x), state_tiers(state, 1 - state.x)]
 	return text if wild_text == "" else text + " + " + wild_text
 
 
 ## The tier the next upgrade on `path` would be (1-3), or 0 if that path is not open.
 func next_tier(slot: int, path: int) -> int:
-	for box in upgrade_boxes(deck[slot], deck_upgrade[slot]):
+	for box in upgrade_boxes(deck[slot], deck_upgrade[slot], slot_both_paths(slot)):
 		if box.path == path and box.state == "available":
 			return box.tier
 	return 0
@@ -2030,9 +2065,9 @@ func _guaranteed_gear(figure: FigureData) -> Dictionary:
 	if want_equipment:
 		gear.equipment = GearRules.pick(items, figure)
 		if gear.equipment == null:
-			gear.finish = GearRules.pick(config.finish_pool, figure)
+			gear.finish = GearRules.pick(enemy_finish_pool(), figure)
 	else:
-		gear.finish = GearRules.pick(config.finish_pool, figure)
+		gear.finish = GearRules.pick(enemy_finish_pool(), figure)
 		if gear.finish == null:
 			gear.equipment = GearRules.pick(items, figure)
 	return gear
@@ -2059,7 +2094,7 @@ func _roll_enemy_gear(figure: FigureData, tougher: bool) -> Dictionary:
 		return gear
 	var rates := gear_config.rates(act, tougher)
 	if randf() < rates.finish:
-		gear.finish = GearRules.pick(config.finish_pool, figure)
+		gear.finish = GearRules.pick(enemy_finish_pool(), figure)
 	if randf() < rates.equipment:
 		var items: Array[EquipmentData] = []
 		for item in config.equipment_pool:
@@ -2215,7 +2250,7 @@ func _add_mirror_enemies(encounter: EncounterData) -> void:
 		# Copies of the player's equipment (never economy / player-only items), finish and upgrade for that figure.
 		var item := deck_equipment[slot]
 		enemy_forced_equipment.append(item if item != null and not economy and not item.economy and not item.player_only else null)
-		enemy_forced_finish.append(null if economy else deck_finish[slot])
+		enemy_forced_finish.append(null if economy or (deck_finish[slot] != null and deck_finish[slot].player_only) else deck_finish[slot])
 		var mirrored := deck_upgrade[slot]
 		var mirror_tree := tree_for(figure)
 		if economy or (mirror_tree != null and mirror_tree.enemy_excluded_paths.has(mirrored.x)):
@@ -2280,7 +2315,7 @@ func _apply_minigame_penalty() -> void:
 	var index := randi_range(0, enemies.size() - 1)
 	var figure := enemies[index]
 	var choices: Array[String] = []
-	if enemy_gear[index].finish == null and GearRules.pick(config.finish_pool, figure) != null:
+	if enemy_gear[index].finish == null and GearRules.pick(enemy_finish_pool(), figure) != null:
 		choices.append("finish")
 	if enemy_gear[index].equipment == null:
 		choices.append("equipment")
@@ -2292,7 +2327,7 @@ func _apply_minigame_penalty() -> void:
 		return
 	match choices.pick_random():
 		"finish":
-			enemy_gear[index].finish = GearRules.pick(config.finish_pool, figure)
+			enemy_gear[index].finish = GearRules.pick(enemy_finish_pool(), figure)
 		"equipment":
 			var items: Array[EquipmentData] = []
 			for item in config.equipment_pool:

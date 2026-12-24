@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Soul Harvest"
-description = "Every 5 kills Upgradler makes also earns one permanent upgrade of your choice."
+description = "Every 15 kills your team makes (any squad figure, whole run) also earns one permanent upgrade of your choice for a random squad figure."
 ability_overrides = {"soul_harvest": true}

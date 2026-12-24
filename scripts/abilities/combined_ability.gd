@@ -156,6 +156,11 @@ func ai_hunts_lone_target(figure: Figure) -> bool:
 	return first.ai_hunts_lone_target(figure) or second.ai_hunts_lone_target(figure)
 
 
+func on_final_kill(figure: Figure) -> void:
+	first.on_final_kill(figure)
+	second.on_final_kill(figure)
+
+
 func ai_all_out(figure: Figure) -> bool:
 	return first.ai_all_out(figure) or second.ai_all_out(figure)
 

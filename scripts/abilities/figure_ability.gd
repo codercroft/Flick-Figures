@@ -164,6 +164,11 @@ func get_stuck_enemy_flick_multiplier(_figure: Figure) -> float:
 	return 1.0
 
 
+## Called on the figure that made the FINAL kill of a won combat (the last enemy fell to it): Upgradler's Coup de Grace, the equipment.
+func on_final_kill(_figure: Figure) -> void:
+	pass
+
+
 ## Blastoid: one of this figure's rockets exploded (Chain Rockets).
 func on_rocket_exploded(_figure: Figure) -> void:
 	pass

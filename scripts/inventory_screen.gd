@@ -291,7 +291,7 @@ func _show_demo(slot: int) -> void:
 
 func _show_tree(slot: int) -> void:
 	_tree_view.show()
-	_tree_view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot], RunManager.greed_level(slot))
+	_tree_view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot], RunManager.greed_level(slot), RunManager.slot_both_paths(slot))
 
 
 func _on_slot_pressed(slot: int) -> void:

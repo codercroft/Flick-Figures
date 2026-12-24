@@ -22,5 +22,6 @@ display_name = "Nunchucks"
 description = "Two Nunchucks tied together by a stretchy rope. Each jolts forward and stops dead, and the rope whips its partner around in a swing. Hit the rope hard a couple of times and it snaps; then they are easy to knock off."
 enemies = Array[ExtResource("1")]([SubResource("enemy_0"), SubResource("enemy_1")])
 enemy_flicks_per_turn = 1
+music_id = "nunchucks"
 acts = Array[int]([1])
 arena_difficulties = Array[int]([0, 1])

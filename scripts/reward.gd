@@ -277,6 +277,11 @@ func _show_upgrade(show_list := false) -> void:
 	var slot: int = _relic_step.get("slot", -1)
 	if not show_list:
 		if slot >= 0 and slot < RunManager.deck.size() and RunManager.can_upgrade(slot):
+			var auto_path := RunManager.only_open_path(slot) if _relic_step.get("coup", false) else -1
+			if auto_path >= 0:  # Coup de Grace: its locked path simply continues
+				RunManager.take_upgrade(slot, auto_path)
+				_show_message("COUP DE GRACE! %s levelled up!" % RunManager.deck[slot].display_name)
+				return
 			_show_upgrade_tree(slot)
 			return
 		if only != null:  # a duplicate figure: just the copies of it
@@ -328,7 +333,7 @@ func _show_upgrade_tree(slot: int, grant := false) -> void:
 		title.text = "Upgradler: %s earned an upgrade! Choose it" % RunManager.deck[slot].display_name
 	var view := UpgradeTreeView.new()
 	column.add_child(view)
-	view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot], RunManager.greed_level(slot))
+	view.setup(RunManager.deck[slot], RunManager.deck_upgrade[slot], RunManager.greed_level(slot), RunManager.slot_both_paths(slot))
 	var take := func() -> void:
 		if view.selected_state() != "available":
 			title.text = "Pick a gold (available) box first"

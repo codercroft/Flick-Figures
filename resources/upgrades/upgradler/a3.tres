@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Collective Soul Harvest"
-description = "Every 20 kills your whole squad makes also earns one permanent upgrade of your choice."
-ability_overrides = {"collective_harvest": true}
+display_name = "Coup de Grace"
+description = "If Upgradler makes the final kill of a combat, a random squad figure earns a permanent upgrade of your choice."
+ability_overrides = {"coup_de_grace": true}

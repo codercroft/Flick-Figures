@@ -426,3 +426,7 @@ Mobile game built in Godot 4 with GDScript.
 ## Scrolling (2026-12-21)
 
 - Any new ScrollContainer full of buttons/cards must call `TouchScroll.attach(scroll)` (a Button eats the drag otherwise). `ScreenFrame` and the sandbox drawer already do.
+
+## Upgrade changes, Coup de Grace, Two-Tone (2026-12-24)
+
+- `FigureAbility.on_final_kill(figure)` fires on the player figure that made a combat's last kill (`Main._final_kill_credit`); Upgradler Coup de Grace and the Coup de Grace equipment use it. Two-Tone finish: use `RunManager.slot_both_paths(slot)` wherever a tree's open boxes are computed; `player_only` finishes never reach enemies (`RunManager.enemy_finish_pool()`). Bummer Turncoat: `EnemyAI._traitors` / `_turncoat_targets`. Nunchucks fight music: `EncounterData.music_id`. See STATE.md "Upgrade changes and new items".

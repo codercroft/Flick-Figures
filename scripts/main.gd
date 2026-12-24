@@ -79,6 +79,7 @@ var _bonus_mode := "flick"
 var _bonus_figure: Figure  # Speedo: the figure that may take its extra flick right now
 var _enemy_flicks := 1  # flicks the enemy side takes per turn (from RunManager; per-unit bosses: see _enemy_flicks_now)
 var _last_flicker: Figure  # the enemy that flicked last (for no_repeat_enemy)
+var _final_kill_credit   # the player figure that made the latest enemy kill (Coup de Grace: the last one ends the combat)
 var _minion_flicked := {}  # Mad Creator fight: the minions that already flicked this enemy turn (each gets its own flick)
 var _enemy_cycle := {}  # enemies that have flicked since the enemy side's flicks last reset (instance ids)
 var _aim_figure: Figure
@@ -2157,6 +2158,8 @@ func _music_context() -> String:
 			return MusicManager.BOSS + ":" + RunManager.boss.music_id  # (a boss with its own track, e.g. "boss:the_wall")
 		return MusicManager.BOSS
 	if RunManager.node != null and RunManager.node.type == MapNode.Type.ELITE:
+		if RunManager.current_encounter != null and RunManager.current_encounter.music_id != "":
+			return MusicManager.ELITE + ":" + RunManager.current_encounter.music_id  # (an elite with its own track, e.g. "elite:nunchucks")
 		return MusicManager.ELITE
 	return MusicManager.COMBAT
 
@@ -2193,6 +2196,8 @@ func _end_game(won: bool) -> void:
 			if _is_alive(figure):
 				RunManager.pending_choice_bonus += figure.ability.get_reward_choice_bonus(figure)
 		RunManager.award_income(on_table, equipment_bonus)
+		if _is_alive(_final_kill_credit):  # Coup de Grace: the player figure that made the last kill
+			_final_kill_credit.ability.on_final_kill(_final_kill_credit)
 		RunManager.notify_combat_won({"figures_lost": _figures_lost})
 		var income: int = RunManager.last_income.total
 		var run_complete := RunManager.combat_won()
@@ -2679,6 +2684,12 @@ func _on_any_flick(figure: Figure, _impulse: Vector2) -> void:
 
 
 func _count_kill(fallen: Figure, credit: Figure = null) -> void:
+	if fallen.team == Figure.Team.ENEMY and not fallen.data.decoy:
+		_final_kill_credit = null  # (set again below when a player figure gets this kill)
+		if is_instance_valid(credit) and credit.team == Figure.Team.PLAYER:
+			_final_kill_credit = credit
+		elif credit == null and is_instance_valid(_flicker) and _flicker.team == Figure.Team.PLAYER and turret_side == Figure.Team.PLAYER:
+			_final_kill_credit = _flicker
 	if credit != null:  # a kill that is not a flick's (an Assassin's bleed-out): straight to its owner
 		if is_instance_valid(credit) and not credit.knocked_off and fallen.team != credit.team and not fallen.data.decoy:
 			credit.ability.on_kill_made(credit, fallen)

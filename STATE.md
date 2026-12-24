@@ -153,7 +153,7 @@ Explosion rule: explosions set off by the player's side never push player figure
 | Assassin | Stabs the first opposing figure he touches on his side's turn: it loses 10% mass and size at the start of each of its turns for 3 turns and bleeds; too small = bleeds out (his kill). Not elites or bosses. |
 | Homing Homer | After the flick he steers toward the nearest opposing figure while he moves (turning force, speed kept), around walls, pins, bunkers and glass in his way. |
 | Slippery Ball | Starts with 2 Slippery stacks (Slippery Jim's coat). Paths: Slick (Dousing Armor, More Slippery = 4 stacks, Sharing the Slip) and Heavy (Armor Slam +25% mass and flick power, Heavy Slip half knockback, Bouncy +50% dealt, all while he has stacks). |
-| Upgradler | Grunt stats. Every 20 flicks your squad makes (whole run, saved) one random squad figure with an open upgrade slot earns a permanent upgrade of your choice, taken after the combat. One path: XP Gamble, Soul Harvest, Collective Soul Harvest. |
+| Upgradler | Grunt stats. Every 10 ally deaths (whole run, saved) one random squad figure with an open upgrade slot earns a permanent upgrade of your choice, taken after the combat. One path: XP Gamble, Soul Harvest (every 15 kills your team makes), Coup de Grace (his final kill of a combat). |
 | Greedy Gus | Starts weak (mass, flick power and knockback dealt x0.7 of a Grunt). One endless upgrade, Greed: each level multiplies them by 1.25 (compounding, size unchanged). |
 | Tian Tian | Grunt stats. His first hit on an opposing figure in a flick makes him vanish and smash back into it from off screen through walls and pins (Powerhouse force). One path: Spirit of the Deer, Tiger Spirit, Light God. Works for either side. |
 | Energizer | EVERY allied figure it hits during its flick becomes flickable again (enemy: removed from the cycle). |
@@ -207,8 +207,8 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Aggro-bom | Rage | 1 | Hit Fury | +20% knockback for each hit counted. |
 | Aggro-bom | Rage | 2 | Hit Bulk | +20% mass and flick power for each hit counted. |
 | Aggro-bom | Rage | 3 | Big Bang | Takes 5 hits to explode; the explosion has +50% power. |
-| Blastoid | Artillery | 1 | Chain Rockets | Its rockets set off allied explosives (like Bombo's Chain Blast). |
-| Blastoid | Artillery | 2 | Big Rockets | Rocket explosion radius +50%. |
+| Blastoid | Artillery | 1 | Big Rockets | Rocket explosion radius +50%. |
+| Blastoid | Artillery | 2 | Chain Rockets | Its rockets set off allied explosives (like Bombo's Chain Blast). |
 | Blastoid | Artillery | 3 | Rapid Fire | Can shoot twice in one turn: after a rocket shot, tap to fire a second one. |
 | Blastoid | Nuke | 1 | Hot Warheads | Rocket power +25%. |
 | Blastoid | Nuke | 2 | Dense Warheads | Rocket radius -50%, rocket power +50%. |
@@ -294,9 +294,9 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Bummer | Gloom | 1 | Wide Gloom | Aura radius +30%. |
 | Bummer | Gloom | 2 | Rough Takeover | Takeover shots deal +25% knockback. |
 | Bummer | Gloom | 3 | Lingering Gloom | Taken-over figures stay bummed for one more flick. |
-| Bummer | Downer | 1 | Weak Aura | Enemies in its aura flick 20% weaker. |
-| Bummer | Downer | 2 | Slowing Aura | The aura slows moving enemies. |
-| Bummer | Downer | 3 | Painful Gloom | Enemies in its aura take +25% knockback. |
+| Bummer | Downer | 1 | Turncoat | Enemies in its aura become valid targets for other enemies. |
+| Bummer | Downer | 2 | Painful Gloom | Enemies in its aura take +25% knockback. |
+| Bummer | Downer | 3 | Friendly Fire | Enemies in its aura are always targeted by other enemies first, before any of your figures. |
 | Cluster | Swarm | 1 | Big Bunch | Starts with 4 clustlings. |
 | Cluster | Swarm | 2 | Heirloom | Tossed clustlings keep a copy of its equipment and finish. |
 | Cluster | Swarm | 3 | Full Swarm | 5 clustlings. |
@@ -368,7 +368,7 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Bombo | Boom | 3 | Heavy Charge | Explosion force +40%. |
 | Bombo | Shrapnel | 1 | Chain Blast | Its explosion sets off allied explosives. |
 | Bombo | Shrapnel | 2 | Boom Boom | Explodes on every hit. |
-| Bombo | Shrapnel | 3 | Growing Explosion | Each explosion makes the next one 10% stronger and its radius 5% bigger; no limit. |
+| Bombo | Shrapnel | 3 | Growing Explosion | Each explosion makes the next one 10% stronger and 10% bigger (multiplying, no limit). |
 | Bumper | Spring | 1 | Springier | Launch x1.3 (from x1.18). |
 | Bumper | Spring | 2 | Springiest | Launch x1.48 and increased flick power. |
 | Bumper | Spring | 3 | Ultra Spring | Launch x1.6. |
@@ -385,8 +385,8 @@ Every draftable figure (not the Grunt) has an `UpgradeTree` (`resources/upgrades
 | Engineer | Turret | 2 | Two Turrets | 2 turrets. |
 | Engineer | Turret | 3 | Heavy Turrets | Heavier turrets with stronger pellets. |
 | Engineer | Tech | 1 | Wet Pellets | Pellets Douse. |
-| Engineer | Tech | 2 | Slowing Pellets | Pellets also slow moving enemies. |
-| Engineer | Tech | 3 | Rocket Turret | The turret also fires a small rocket every 4 s. |
+| Engineer | Tech | 2 | Rocket Turret | The turret also fires a small rocket every 4 s. |
+| Engineer | Tech | 3 | Chain Rockets | The turret's rockets set off allied explosives. |
 
 
 ---
@@ -473,10 +473,11 @@ Powers can be discarded in the Inventory at any time (including mid-combat).
 
 Numbers: Anchor ignores impacts under 500 px/s; Spiked Helmet +40% knockback dealt; Short Fuse implosion radius 300, strength 1800, 0.4 s; Jet Pack one 0.5-power flick per combat; Lucky Charm +15 deg aim error for enemy shots at it; Mr Potential's Skull takes x2 knockback from its own team; Magnet Charm radius 320, inner 90, pull 380 (no implosion). Equipment is equipped/unequipped in the Inventory (outside combat); replacing a figure returns its item to storage.
 
-### Finishes (5; one per figure; lost when the figure is replaced)
+### Finishes (6; one per figure; lost when the figure is replaced)
 | Finish | Effect |
 |---|---|
 | Glitter | +25% knockback dealt. |
+| Two-Tone | Can take upgrades from BOTH paths (up to 6 tiers). Player-only, only fits figures with two paths. |
 | Metallic | Mass x1.5, takes 25% less knockback. |
 | Glow-in-the-dark | Ability numbers x1.5 (explosion/blast radius, pull radius/acceleration, bounce boost, bump ratio, nudge speed, aura radius). Only offered for figures with such numbers. |
 | Translucent | Passes through ALL allies on every flick (alpha 0.55). |
@@ -898,7 +899,7 @@ FIGURE ART: every figure picture goes through `FigureSprite.draw_display` (rest 
 
 - `EncounterData.excluded_arenas`: layouts an encounter is never rolled on (Brainrot Bros: Side Rails).
 - `Main.recharge_figure`: the player figure that is flicking right now (settling) is made flickable for the next turn but keeps its flick count, so Always On never gives an immediate re-flick; only Instant Recharge does (`grant_bonus_flick`).
-- UPGRADLER COUNTERS: `UpgradlerBadge` draws flick / own-kill / squad-kill chips ("7/20") on the table figure and on roster badges (`FigureBadge.counters_slot`); pop on a tick, orange flash on a trigger (`RunManager.counter_pop/flash`). Kill and squad chips appear only once Soul Harvest / Collective Soul Harvest is owned.
+- UPGRADLER COUNTERS (2026-12-24: own-kill counter gone; deaths "x/10", team kills "x/15" only with Soul Harvest): `UpgradlerBadge` draws death / team-kill chips ("7/15") on the table figure and on roster badges (`FigureBadge.counters_slot`); pop on a tick, orange flash on a trigger (`RunManager.counter_pop/flash`). Kill and squad chips appear only once Soul Harvest / Collective Soul Harvest is owned.
 - Greedy Gus is Common.
 
 ## Reset, extra Grunt, No Training Wheels, Lizard's Foot (2026-12-21)
@@ -941,3 +942,13 @@ Settings > Text size: Normal 100% / Large 115% / Larger 130% / Largest 150% (`Ui
 ## Drag to scroll over buttons (2026-12-21)
 
 - `TouchScroll` (`scripts/touch_scroll.gd`, `TouchScroll.attach(scroll)`): a ScrollContainer scrolls by dragging anywhere, also when the finger starts on a button or card. A press over a plain tappable control is held back; moving more than `slop` (16 px) scrolls (the control never sees the touch), otherwise press and release are replayed to it as a normal tap (`viewport.push_input(.., true)`). Not intercepted: sliders, text fields, OptionButtons, nested scrolls and anything with `_get_drag_data` (equipment tiles). Attached to `ScreenFrame.scroll` (shop, rewards, equip, upgrade, events) and the sandbox drawer. A tap shows no pressed look. Test: `tools/touch_scroll_test.gd`.
+
+
+## Upgrade changes and new items (2026-12-24)
+
+- ENGINEER Tech: Wet Pellets, Rocket Turret (rocket every 4 s), Chain Rockets (`chain_rockets` in the turret stats: the turret's rockets set off allied explosives via `EngineerAbility.on_rocket_exploded` -> `detonate_allies`). Slowing Pellets is gone. BLASTOID Artillery: Big Rockets, Chain Rockets, Rapid Fire. BOMBO Growing Explosion: force AND radius +10% per explosion, compounding.
+- UPGRADLER: `soul_harvest` = every `squad_kills_needed` (15) kills the team makes (any squad figure, `RunManager.add_squad_kill`, saved), `coup_de_grace` = if he makes the combat's FINAL kill, `RunManager.add_final_kill_grant()` queues a grant after the fight. Hook `FigureAbility.on_final_kill(figure)`, called from `Main._end_game` on the player figure `Main._final_kill_credit` (set by `_count_kill`; a kill on the enemy's own turn clears it). `upgradler_kills` is unused now (kept in saves).
+- BUMMER Downer: Turncoat (`turncoat`: `get_bummer_stats` carries `turncoat` 1 / 2; `EnemyAI._turncoat_targets(enemy)` = teammates of the shooter inside a player Bummer's aura, added to its target list and scored like player figures in `_score_attack` through `_traitors`), Painful Gloom (`enemy_knockback_taken` 1.25), Friendly Fire (`friendly_fire`: those targets are tried first and a shot at one is flagged `forced`, ranked above everything and taken even below the minimum score). Weak Aura and Slowing Aura are removed (`enemy_flick_power`, `aura_slow`).
+- COUP DE GRACE (Rare equipment, player-only, `coup_de_grace_effect.gd`): if the wearer makes the final kill of a combat, 50% (`chance`) to level up: `RunManager.add_coup_level_up(slot)` -> `coup_slots`; `build_rewards` adds `{kind: upgrade, slot, coup: true}`. With a path already chosen and one open box the reward screen takes it by itself ("COUP DE GRACE! ... levelled up!"), otherwise (no path yet, or Two-Tone with two open paths) you choose. Popup "COUP DE GRACE! Level up!". Nothing when fully upgraded. Placeholder icon (letter tile "CG", `icon_name` "coup_de_grace", no art yet).
+- TWO-TONE (finish, `FinishData.both_paths` + `player_only`, `Look.TWO_TONE`: half-and-half disc): `RunManager.slot_both_paths(slot)` makes `upgrade_boxes` / `can_upgrade` / `take_upgrade` / `next_tier` / XP Gamble treat both paths as open (same machinery as the Crossroads relic); `UpgradeTreeView.setup(..., both_paths)` in the Inventory, reward and shop. Taken upgrades are read from the state, so removing or replacing the finish keeps them (only new picks lock again). `GearRules.fits` only allows it on figures with two non-empty paths; `RunManager.enemy_finish_pool()` leaves out `player_only` finishes (also Mirror Match copies). Finishes have no rarity in the code: it is simply in `finish_pool`.
+- MUSIC: Nunchucks elite fight has its own looping track (`audio/music/nunchucks_elite_fight.ogg`, rule context `elite:nunchucks` via `EncounterData.music_id`, BPM 125 guessed). Test `tools/upgrade_changes_test.gd`.

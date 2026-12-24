@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Chain Rockets"
-description = "Its rockets set off allied explosives (like Bombo's Chain Blast)."
-ability_overrides = {"chain_rockets": true}
+display_name = "Big Rockets"
+description = "Rocket explosion radius +50%."
+ability_multipliers = {"blast_radius": 1.5}

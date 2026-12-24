@@ -25,11 +25,11 @@ func _all() -> void:
 	var kinds := func(): return Badge.for_slot(1).map(func(c): return c.kind)
 	_check(kinds.call() == ["deaths"], "tier 0: only the ally-deaths counter")
 	run.deck_upgrade[1] = Vector2i(0, 2)
-	_check(kinds.call() == ["deaths", "kills"], "Soul Harvest adds the own-kills counter")
+	_check(kinds.call() == ["deaths", "squad"], "Soul Harvest adds the team-kills counter")
 	run.deck_upgrade[1] = Vector2i(0, 3)
-	_check(kinds.call() == ["deaths", "kills", "squad"], "Collective Soul Harvest adds the squad counter")
+	_check(kinds.call() == ["deaths", "squad"], "Coup de Grace adds no counter")
 	_check(Badge.for_slot(0).is_empty(), "a Grunt shows no counters")
-	_check(Badge.for_slot(1)[0].max == 10 and Badge.for_slot(1)[1].max == 5 and Badge.for_slot(1)[2].max == 20, "10 / 5 / 20 needed")
+	_check(Badge.for_slot(1)[0].max == 10 and Badge.for_slot(1)[1].max == 15, "10 deaths / 15 team kills needed")
 	# ticks
 	run.upgradler_deaths = 3
 	run.note_ally_death()
@@ -39,12 +39,11 @@ func _all() -> void:
 	run.upgradler_deaths = 9
 	run.note_ally_death()
 	_check(run.counter_flash.has("deaths") and run.upgradler_deaths == 0 and run.upgrade_grants == 1, "reaching 10 flashes, wraps to 0 and grants an upgrade")
-	run.add_upgradler_kill(5)
-	run.add_squad_kill(20)
-	_check(run.counter_pop.has("kills") and run.counter_pop.has("squad") and Badge.for_slot(1)[1].value == 1, "kill counters pop too")
-	run.upgradler_kills = 9
-	run.add_upgradler_kill(5)
-	_check(run.counter_flash.has("kills"), "kills flash on trigger")
+	run.add_squad_kill(15)
+	_check(run.counter_pop.has("squad") and Badge.for_slot(1)[1].value == 1, "the team-kill counter pops too")
+	run.upgradler_squad_kills = 14
+	run.add_squad_kill(15)
+	_check(run.counter_flash.has("squad"), "team kills flash on trigger")
 	var t0 := Time.get_ticks_msec()
 	while Badge.animating() and Time.get_ticks_msec() - t0 < 3000:
 		await process_frame  # (real clock: the headless fixed-fps timers run on game time)

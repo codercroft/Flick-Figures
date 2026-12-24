@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Slowing Aura"
-description = "The aura slows moving enemies."
-ability_overrides = {"aura_slow": 2.0}
+display_name = "Painful Gloom"
+description = "Enemies in its aura take +25% knockback."
+ability_overrides = {"enemy_knockback_taken": 1.25}
